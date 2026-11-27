@@ -51,6 +51,12 @@ use their output where each is named below.]` and replaces each value with `[out
 so the skill still runs correctly at the cost of one extra round trip. Distinguish the two when
 diagnosing — a deferred line renders a bracketed instruction, a failing line stops the skill loading.
 
+That deferral is auto mode. In manual permission mode the same range is refused before the skill loads,
+seen 2026-10-27 on Windows during a /wrap-up from the since-removed /commit skill:
+`Shell command permission check failed for pattern ... git rev-list --count HEAD..@{upstream} ...: Brace
+expansion (unquoted { in concatenation with ,/..)`. The checker reads the unquoted `{` beside `..` as
+brace expansion, so there the range is a failing line, not a deferred one.
+
 What was measured is `@{upstream}` **bare** against `@{upstream}` **inside a range**, two cases each.
 Whether a range of plain refs also defers is untested: `release` carried
 `git rev-list HEAD..origin/main --count` in its Context on 2026-09-17, which suggests it does not, but
@@ -67,7 +73,7 @@ third rendered **empty** against a remote four commits ahead, and the identical 
 later in a process step returned 56 paths. The diff had read the tracking ref as it stood before the
 fetch moved it.
 
-This is nastier than the deferral above, because nothing looks wrong. A deferred line renders a visible
+This is nastier than the revision-range deferral, because nothing looks wrong. A deferred line renders a visible
 bracketed instruction; this one renders a plausible, confident, empty answer — and "no incoming files"
 is exactly the value that makes the skill decide there is nothing to do.
 
@@ -121,11 +127,11 @@ after an edit between the second invocation and the third. The `Skill` tool refu
 The cost of a test is what bites, not its availability. Invoking a skill to watch one Context
 line render runs the whole body, which is rarely acceptable: `release` cuts a release,
 `commit` commits. A throwaway probe — a minimal skill holding just the candidate `!` lines,
-invoked once and deleted — follows from the mid-session pickup above, but nobody has run one.
+invoked once and deleted — follows from the mid-session pickup this section opens with, but nobody has run one.
 
 This matters because the failure is not local: a non-zero exit kills skill loading before
 the body is read, so one bad Context line makes the whole skill unusable until someone
-edits the file. Combined with the quoting hazards above, that argues for keeping Context
+edits the file. Combined with the quoting hazards under "Shell environment differences", that argues for keeping Context
 lines to shapes already proven in the file, and **moving anything novel into a process
 step**, where the Bash tool runs it in an environment you can exercise immediately.
 
@@ -153,7 +159,7 @@ complex command behind the gate.
 ## Commands that fail or are unreliable in context
 
 - `gh pr view` — fails when no PR exists (non-zero exit)
-- `git log HEAD..@{upstream}`, `git rev-list @{upstream}...HEAD` — `@{upstream}` inside a revision range; deferred to a manual run rather than preprocessed. A range of plain refs (`HEAD..origin/main`) is untested, not known-bad
+- `git log HEAD..@{upstream}`, `git rev-list @{upstream}...HEAD` — `@{upstream}` inside a revision range; deferred to a manual run in auto mode, and refused before the skill loads in manual mode. A range of plain refs (`HEAD..origin/main`) is untested, not known-bad
 - Commands with `--format="%h %ai %s"` — nested quotes parsed incorrectly
 - Any command that can legitimately return non-zero
 
@@ -243,7 +249,7 @@ partway through, and its *earlier* refusals — ordinary Bash calls, not probes 
 auto mode classifier" in so many words, so the modes in play were different at the two moments. Nobody has
 read the mode back programmatically at the moment of a refusal, so this stays a lead.
 
-That matters for how much weight the shape reading above carries. If the checker's strictness is a property
+That matters for how much weight the three-shape reading carries. If the checker's strictness is a property
 of the mode, then "an assignment and a quoted argument load while a bare argument does not" is one mode's
 threshold rather than a rule about the three shapes, and the advice survives while its stated reason does
 not. **Settle it by invoking one skill carrying a `$(…)` probe from the same checkout under each mode and

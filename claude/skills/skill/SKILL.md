@@ -189,7 +189,8 @@ For commands too complex for a single line, use a script:
 ### What qualifies as a context command
 
 - **Read-only** — avoid mutations. Exception: idempotent setup commands (e.g. `git reset HEAD` to unstage) are allowed if they must run before the data-collection commands that follow.
-- **No command substitution** — `$()` inside `!` commands is blocked by the permission checker. Use simple commands or fallback chains with `||` (e.g. `git log @{upstream}..HEAD 2>/dev/null`).
+- **No command substitution** — `$()` inside `!` commands is blocked by the permission checker. Use simple commands or fallback chains with `||` (e.g. `git rev-parse --abbrev-ref @{upstream} 2>/dev/null || echo NO-UPSTREAM`).
+- **No revision range against `@{upstream}`** — `HEAD..@{upstream}` or `@{upstream}..HEAD` in a `!` line is refused before the skill loads in manual permission mode (the checker reads the unquoted `{` beside `..` as brace expansion), and handed back to be run as a numbered command in auto mode. The bare ref is fine. A range goes in a process step, as `pull` step 1 does; `~/.claude/learnings/skill-context-evaluator.md` has the measurements.
 - **Deterministic** — runs the same way on every invocation, not conditional on prior results. Commands that can legitimately fail (e.g. `gh pr view` when no PR exists) must go in the skill body, not in context — the context evaluator treats any non-zero exit as a fatal error.
 - **Labeled** — the label describes what data the command provides
 - **Output-scoped** — limit output to what the skill actually needs. Use flags (`--short`, `--oneline`, `--stat`, `--format`), line limits (`-n`, `--limit`, `head -n`), field selectors (`--json ... --jq`), or filters (`grep`, `tail`) to trim noise. Unbounded output wastes context.
@@ -241,7 +242,7 @@ Working examples: `~/.claude/skills/github-status` (a bordered table) and `~/.cl
 
 ## Is the destination published?
 
-Ask this **before writing the skill's content**, not before committing it. The Gitignore section below answers "will this be tracked?"; it does not answer "will this be *public*?", and a skill can be correctly tracked straight into a public repo.
+Ask this **before writing the skill's content**, not before committing it. The Gitignore section answers "will this be tracked?"; it does not answer "will this be *public*?", and a skill can be correctly tracked straight into a public repo.
 
 ```bash
 gh repo view --json isPrivate,nameWithOwner,visibility
