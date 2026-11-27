@@ -73,7 +73,9 @@ A line beginning `reviewed tree: none` means there is nothing to split; group as
 
 ## Messages
 
-Draft each message to a file under the repo's gitignored `tmp/` and pass it to `commit.py -F`, which runs
+Draft each message to a file under the repo's gitignored `tmp/`, named for its own commit (`tmp/commit-msg-<subject-slug>.txt`)
+and never a generic `m1.txt`: a forked skill running beside you writes into the same `tmp/`, and a name both can
+pick lets its draft overwrite yours, which `commit.py` then commits as a valid message about different code. Pass it to `commit.py -F`, which runs
 `check-commit-message.py` and refuses a failing message. What the checker cannot judge stays yours: the imperative
 mood, a body that restates a comment the diff already carries, and a reason that is not yours to give. Most commits
 need no body.

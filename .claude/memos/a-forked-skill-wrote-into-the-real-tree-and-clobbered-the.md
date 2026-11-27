@@ -19,3 +19,7 @@ Both sides wrote commit-message drafts to `/tmp/m1.txt` and `/tmp/m2.txt`. The f
 Cheap fix for this half: scratch and message files go to the repo's own `tmp/` under a per-agent name, never a bare `/tmp/<short>.txt`. The repo `tmp/` is already the documented home for agent scratch and is gitignored. Worth applying wherever a skill writes a message file — `/yolo` and `/wrap-up` both do, through `shared/commit-grouping.md`.
 
 Why this is worth fixing rather than remembering: both failures produced output that looked correct. The stray tree write arrived as a plausible fix, and the clobbered message passed `check-commit-message.py` — it is a valid Conventional Commit, just about different code.
+
+## Status, 2026-11-27 (Windows session)
+
+The /tmp half is closed. `shared/commit-grouping.md` already sent message drafts to the repo's `tmp/`, and now also requires a per-commit name (`tmp/commit-msg-<subject-slug>.txt`), never a generic `m1.txt`, and says why. The enforcement half is still open: nothing stops an agent inside a `worktree-sandbox.py` worktree from writing to a path in the caller's tree, and how to enforce that is a design question.
