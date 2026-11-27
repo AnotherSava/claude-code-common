@@ -91,7 +91,10 @@ def _find_bash() -> str:
 
 
 def _run_gate(root: str, bash: str) -> int:
-    done = subprocess.run([bash, GATE], cwd=root, capture_output=True, text=True)
+    # A gate runs whatever the repo builds with, and a native Windows tool prints in the console codepage. With a
+    # strict decode that raises on the reader thread, where nothing catches it, and stdout comes back None; escaping
+    # the odd byte keeps the gate's verdict and the rest of its output (learnings/python-windows-console-encoding.md).
+    done = subprocess.run([bash, GATE], cwd=root, capture_output=True, encoding="utf-8", errors="backslashreplace")
     sys.stdout.write(done.stdout)
     sys.stderr.write(done.stderr)
     return done.returncode
