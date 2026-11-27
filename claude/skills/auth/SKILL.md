@@ -221,7 +221,7 @@ variable **Register the app with the service** sets.
 
 ## 7. Register the app with the service
 
-This writes to the service and to the app's secret store. Show the user the values step 2 collects and get their
+This writes to the service and to the app's secret store. Show the user the values item 2 collects and get their
 go-ahead first.
 
 1. Read the issuer from the contract and confirm the service answers:

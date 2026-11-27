@@ -1338,7 +1338,7 @@ _LIVE_TIME: ModuleType | None = None
 def _live_time() -> ModuleType:
     """The shared relative-timestamp helpers: `compact_age`, `rel_time` and `LIVE_TIME_SCRIPT`.
 
-    Imported on first use, as `terminal_width` is in `table_width`: the peer runs this script from stdin, where a
+    Imported on first use, as `terminal_width` is in `target_width`: the peer runs this script from stdin, where a
     module beside it cannot be found, and only the rendering side ever formats an interval.
     """
     global _LIVE_TIME
