@@ -1,0 +1,8 @@
+# Third-party packages for the image tools under claude/skills/. The hooks stay stdlib-only, because
+# they run under `python -S` (README "Python interpreter"); nothing here is importable from a hook.
+#   claude/skills/screenshot/scripts/hairline.py, outline.py  -> Pillow
+#   claude/skills/screenshot/scripts/winframe.py              -> Pillow, numpy, scipy
+#   claude/skills/docs-screenshot/scripts/contact-sheet.py    -> Pillow
+Pillow
+numpy
+scipy
