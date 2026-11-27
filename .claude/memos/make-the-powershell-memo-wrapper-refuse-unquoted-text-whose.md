@@ -32,3 +32,11 @@ Shared with bash, so not a parity gap: `$word` is expanded by both shells, and a
 ## Why this needs that box
 
 The parse is PowerShell-side, so reproducing it or proving either fix needs pwsh. The capture-guards memo in this same backlog records that the Mac which measured it had no pwsh. Only the doc half of fix 1 is portable.
+
+## Status, 2026-11-27 (Windows session)
+
+Both candidate fixes are now in the documented wrapper in `claude/learnings/shell-environment.md`, under "PowerShell `memo` wrapper": it refuses an argument that arrived as an array (a folded comma list) or that holds a control character (a backtick escape), naming the fix. It was tested under pwsh 7.6.10 against a stub `python`: both cases are refused, and quoted text, flags, brackets, an em-dash, a bare number and no arguments all pass.
+
+Still open, both needing the user:
+- The live PowerShell 7 profile still holds the old function. Copying the documented one over it edits the user's shell config, which an unattended run does not do.
+- Whether Windows PowerShell 5.1 is still in use on that box, and so whether its profile should get `memo` at all.

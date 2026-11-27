@@ -116,12 +116,22 @@ Same behavior as the bash version. PowerShell re-asserts its own title on each p
 ```powershell
 function memo {
     $py = "$HOME\.claude\skills\memo\memos.py"
+    # PowerShell parses an unquoted `a, b` as an array and an unquoted backtick-n as a newline, so
+    # either reaches here altered with nothing to show for it; refuse rather than file the changed text.
+    foreach ($a in $args) {
+        if ($a -is [array] -or ($a -is [string] -and $a -match '\p{Cc}')) {
+            Write-Error "memo: quote the text - a comma or a backtick in unquoted words is rewritten by PowerShell: memo 'like, this'"
+            return
+        }
+    }
     $w = if ($env:MEMO_WIDTH) { [int]$env:MEMO_WIDTH } else { [Math]::Max(40, $Host.UI.RawUI.WindowSize.Width - 2) }
     python $py page-or-add --width $w @args
 }
 ```
 
-Same as the bash `memo` — fast, model-free backlog access (`memo` to show the backlog, `memo <text>` to add).
+Same as the bash `memo` — fast, model-free backlog access (`memo` to show the backlog, `memo <text>` to add) — except for two characters the bash half passes through unquoted. In argument mode PowerShell reads `a, b, c` as an array literal, so the commas vanish when `@args` flattens it, and it applies its own escapes, so a backtick followed by `n` arrives as a newline. Both used to exit 0 with a plausible memo holding the changed text. The loop refuses either case before anything is filed: a folded comma list reaches `$args` as one array element, and no unquoted word can hold a control character except through a backtick escape. Quote the text when it carries a comma or a backtick. Measured 2026-11-27 under pwsh 7.6.10 against a stub `python`: both cases are refused, while quoted text, `-v` and `--verbose`, square brackets, an em-dash, a bare number (which arrives as an integer, so the test is for an array rather than for anything that is not a string) and a call with no arguments all pass through. An `@`, a bare apostrophe, parentheses or braces are parse errors that stop the command before the function runs.
+
+The Windows PowerShell 5.1 profile defines `claude` but not `memo`, so item 5 of the verification checklist fails there.
 
 ## Verification checklist
 
