@@ -65,3 +65,5 @@ Phrase it there as a gate on *adding a capture feature*, not as a periodic audit
 ## Provenance
 
 The absence claims are from grep over the committed files and are solid. Nothing about the PowerShell scripts' runtime behaviour was verified by running them — there is no pwsh on the Mac that measured this, and those scripts are twenty user32 P/Invokes deep regardless — so every runtime claim here is the Windows session's word, credited as such.
+
+STATUS, 2026-11-27 (Windows session). **Item 1 is done.** The parity rule is a bullet in step 4 of `claude/skills/docs-screenshot/SKILL.md`, beside "The machinery lives in the shared skills": a capture feature added on one platform is added to the other in the same change or recorded as not applicable there, and the parity is checked in the frames as well as in the code. **Item 4 is still open** and lives in tauri-dashboard (`Set-CompactMode` in `compact-mode-windows.ps1`), so that repo's session does it. Whether the shared config-staging helper goes into this repo's `skills/screenshot/scripts/` or tauri-dashboard's `capture/lib/` is still undecided.
