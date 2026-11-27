@@ -250,6 +250,7 @@ Takes a picture of a window, a region or a menu on this machine, for any purpose
 - Asks once before a capture that takes the machine, covering every action from the first one that touches the screen through the shutter
 - Probes the macOS grant with DocShot's `--check` rather than reading a blank capture as "nothing on screen"
 - Holds the machinery every project's capture scripts call by path, under `claude/skills/screenshot/scripts/` — the shutter on each platform and the framing tools; moving it is a convention version, since nothing else reports a caller left on the old path
+- The framing tools need Pillow, numpy and SciPy (see [Image tool packages](#image-tool-packages))
 
 ---
 

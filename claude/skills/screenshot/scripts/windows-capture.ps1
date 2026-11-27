@@ -170,7 +170,7 @@ function Add-WindowFrame {
     Move-Item -Force $raw $kept
     $raw = $kept
     $suggest = "$(if ($py) { $py } else { 'python' }) `"$winframe`" $($flags -join ' ') `"$raw`" --out `"$Path`""
-    if (-not $py) { throw "Captured $Path but python is not on PATH, so it has no frame. The capture is kept at $raw. Install python (with numpy and scipy) and run: $suggest" }
+    if (-not $py) { throw "Captured $Path but python is not on PATH, so it has no frame. The capture is kept at $raw. Install python with Pillow, numpy and scipy (the dotfiles repo's requirements.txt) and run: $suggest" }
     if (-not (Test-Path $winframe)) { throw "Captured $Path but $winframe is missing, so it has no frame. The capture is kept at $raw. Install the dotfiles and run: $suggest" }
     & $py $winframe @flags $Path
     if ($LASTEXITCODE -ne 0) { throw "winframe.py failed on $Path; the frame was not drawn. The capture is kept at $raw. Reproduce with: $suggest" }
