@@ -1,6 +1,6 @@
 # Running child processes with JSON over stdio from .NET on Windows
 
-A host that starts a helper process per request, writes one JSON request to its stdin and reads one JSON answer from its stdout looks like ten lines of `Process` code. Every item below broke a real implementation of that (the url-cleaner plugin runner, 2026-09-24), and most of them fail silently or only under a misbehaving child.
+A host that starts a helper process per request, writes one JSON request to its stdin and reads one JSON answer from its stdout looks like ten lines of `Process` code. Every item in this file broke a real implementation of that (the url-cleaner plugin runner, 2026-09-24), and most of them fail silently or only under a misbehaving child.
 
 ## Start settings
 

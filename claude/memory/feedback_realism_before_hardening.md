@@ -42,7 +42,7 @@ thousand of those lines again.
 - This narrows [[feedback_loud_errors]] beside its self-healing exception: a rare case that is cheap
   to handle by hand gets a log line and a docs sentence without the in-UI error row. Loud surfacing
   still applies to a failure the user cannot notice and act on, and a case whose unhandled path
-  would silently lose or corrupt core output is not harmless — it belongs in the code list above.
+  would silently lose or corrupt core output is not harmless — it belongs among the ones worth code.
 - **A rare case may fail fast, but only with its explanation in the log.** Ending startup or
   throwing on a rare bad input is acceptable when the log names what was wrong and where — the
   setting and the entry, not a framework message through a stack trace. Check it by producing

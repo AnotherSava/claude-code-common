@@ -118,7 +118,7 @@ unset parameter:
 cmd 2>&1 | tail -3; echo "exit: ${PIPESTATUS[0]}"   # bash: "exit: 2".  zsh: "exit: "
 ```
 
-Same shape as the splitting cases above: the line runs, prints something, and the
+Same shape as the zsh word-splitting cases: the line runs, prints something, and the
 something is empty where a number would have been read. Reach for neither spelling —
 redirect to a file, read `$?` on its own line, then print the file:
 
@@ -651,7 +651,7 @@ legitimate outcome rather than an error.
 
 ## Two per-line loops that report zero rather than failing
 
-A repo sweep counting crypt-marked files reported zero for repos that had them. Both constructs below
+A repo sweep counting crypt-marked files reported zero for repos that had them. Both constructs in this section
 produce an empty iteration, and an empty iteration is indistinguishable from an empty input — so the
 result reads as a measurement of "nothing here" rather than as a loop that never ran.
 
@@ -760,7 +760,7 @@ surfaced it.
 ## `grep` and `/usr/bin/grep` can be different programs with opposite defaults
 
 A search for non-text bytes answers "no match" on a file that provably contains them — exit 1, nothing on
-stderr. The `A && B || C` idiom above then reports a constant rather than a measurement, and which constant
+stderr. The `A && B || C` idiom then reports a constant rather than a measurement, and which constant
 depends on which `grep` the shell resolved.
 
 Measured 2026-09-29 on this Mac against 64 bytes of `/dev/urandom` that contain bytes in `0x00`–`0x08` and

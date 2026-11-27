@@ -70,7 +70,7 @@ refactored out of that expression, at which point it is asserting nothing.
 ### The second vacuity mode: the test can match its own source
 
 `include_str!("thing.rs")` pulls in the **whole file, the test module included**, so every literal the
-test searches for and asserts on is itself present in the text being searched. The test above is safe by
+test searches for and asserts on is itself present in the text being searched. The route-order test is safe by
 construction — its slice is bounded to the router expression, well above the `mod tests` block — but that
 is a property of the bounds, not of the technique, and it is easy to lose.
 

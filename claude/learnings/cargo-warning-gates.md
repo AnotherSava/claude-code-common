@@ -2,7 +2,7 @@
 
 A project that commits straight to `main` wants its warnings failed on rather than printed —
 a warning nobody must act on is a warning nobody reads, and the next real one hides among them.
-The command that does it is less obvious than it looks, and every blind spot below reports success
+The command that does it is less obvious than it looks, and every blind spot in this file reports success
 just as confidently as a clean run — which is why each one here was measured rather than reasoned
 out from the flag names.
 
@@ -147,7 +147,7 @@ Same for a `let mut` whose only mutation is behind a `#[cfg]`:
 
 ## Each platform's CI leg is the only thing that can see the other's dead code
 
-The consequence of the above: a matrix build is not redundancy here, it is the check. macOS cannot
+The consequence of silencing per platform: a matrix build is not redundancy here, it is the check. macOS cannot
 see code dead only on Windows and vice versa, so both legs must run the gate. Adding it to CI and
 finding it clean on one machine settles nothing about the other — unless the target has no platform
 axis at all. That is checkable rather than hopeful: a `build.rs` with no `cfg` of any kind and a

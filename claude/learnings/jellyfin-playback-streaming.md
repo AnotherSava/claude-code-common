@@ -294,7 +294,7 @@ cold item, 2622 segments of ~3.003s
   further from the playhead. Warm caches hide all of this: re-probing an item an earlier run already transcoded
   returns instantly for every index and looks like confirmation.
 
-The frontier is knowable only from the server side, via the session route above.
+The frontier is knowable only from the server side, via the session route in "Reporting playback is a silent no-op under an API key".
 
 ## Encoder settings are readable, and the defaults are not what a tuned box uses
 
@@ -514,7 +514,7 @@ Two consequences:
 
 - **The probe is destructive during real playback**, and worst exactly when you would reach for it. It only lands
   past the frontier when the encoder is *behind*, which is the one moment repositioning it hurts the viewer.
-- **The TTFB signal above is still sound**, because a real player requests sequentially at the playhead and never
+- **The TTFB signal from "Segment requests BLOCK until the file exists" is still sound**, because a real player requests sequentially at the playhead and never
   jumps ahead of the encoder. The distinction is between passively timing what the player asked for (valid) and
   actively fetching to find out (invalid and harmful).
 

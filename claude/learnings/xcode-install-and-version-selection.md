@@ -2,7 +2,7 @@
 
 Picking an Xcode is constrained from two directions at once. The App Store serves exactly one
 version and gates it on the OS, while a project may need an older one — and getting it wrong costs a
-multi-gigabyte download or an OS upgrade nobody asked for. Everything below was measured on
+multi-gigabyte download or an OS upgrade nobody asked for. Everything in this file was measured on
 2026-10-04.
 
 ## The App Store offers one version, gated on the OS

@@ -6,7 +6,7 @@ holder outside the view a normal process listing gives. On macOS the usual one i
 a port nothing can bind. Five restart attempts and a log read went into one of these before anyone tried a
 bind directly.
 
-Everything below was measured on macOS, tailscale 1.102.1, 2026-10-05, on scratch ports in the 41xxx range.
+Everything in this file was measured on macOS, tailscale 1.102.1, 2026-10-05, on scratch ports in the 41xxx range.
 
 ## What the mapping takes
 

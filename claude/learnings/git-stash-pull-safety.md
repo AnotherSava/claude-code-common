@@ -79,7 +79,7 @@ restored all eight.
 
 **A diverged branch needs the whole tracked tree stashed, because `git rebase` refuses any change at all.** Stash
 every tracked change, then rebase, then pop: unlike `merge --ff-only`, which refuses only a path the incoming commits
-touch, a rebase stops on any staged or unstaged edit, so the path-scoped stash above is not enough unless the overlap
+touch, a rebase stops on any staged or unstaged edit, so the path-scoped stash of "A partial intersection wants a path-scoped stash" is not enough unless the overlap
 happens to be the only dirty path. Untracked files stay on disk, as for any stash:
 
 ```bash
@@ -225,7 +225,7 @@ distinctive phrase from each side and *counting* the hits, so a silent duplicati
 alongside a silent loss.
 
 **Triage several conflicts at once before reading any of them.** The dangling-cross-reference tell
-above is per-file and subtle; a cheaper first screen sorts a whole pop's worth in one command. Print
+of "When both sides rewrote the same rule" is per-file and subtle; a cheaper first screen sorts a whole pop's worth in one command. Print
 each half's section headings — or its bold bullet leads — tagged by side:
 
 ```bash
@@ -243,7 +243,7 @@ introduces drift nobody can audit, and the extract-and-order form makes the impo
 bullets did I drop* — answerable by listing what was not selected.
 
 **Expect the whole-patch line check to report the dropped duplicates as missing, and say so.** The stash-SHA
-baseline below is the right verification for a mechanical resolution and is *wrong to trust blindly* here: an
+baseline of "A dropped stash is still recoverable" is the right verification for a mechanical resolution and is *wrong to trust blindly* here: an
 editorial merge deliberately discards each side's superseded bullet, so those lines are legitimately absent
 and the check counts them as losses. Report the count with its explanation rather than letting it read as a
 failure — or, worse, "repairing" it by pasting the duplicates back. This is the one resolution a mechanical
@@ -274,10 +274,10 @@ into whichever one is better placed, taking each side's strongest parts; do not 
 not pick a side, for the same reason the both-sides-rewrote section gives. The risk scales with how many
 sessions write to one knowledge base, and it is highest exactly where the base is most useful.
 
-**The same duplication happens across two files, where no table of contents can see it.** The check
-above is per-document and assumes the duplicate is a *section*. A pull that **adds a file** on a
+**The same duplication happens across two files, where no table of contents can see it.** The table-of-contents
+check is per-document and assumes the duplicate is a *section*. A pull that **adds a file** on a
 subject an existing file already covers yields two documents that are each internally coherent,
-share no heading, and conflict in no line — so every instrument above reports clean. Measured
+share no heading, and conflict in no line — so the line, conflict and heading checks all report clean. Measured
 2026-09-14: a pull added a learnings file on cargo's target scope while an uncommitted one on cargo
 warning gates sat in the tree, covering the same finding with the same measured probe table, reached
 independently by two sessions. Neither `git status`, the merge output, nor either file's headings
@@ -315,7 +315,7 @@ section kept a rule and a pointer.
 
 ## A local migration that deletes the file upstream just appended to
 
-Everything above assumes the contested file survives on both sides. The asymmetric case is a local
+Every other case in this file assumes the contested file survives on both sides. The asymmetric case is a local
 change that **removes** it — a format migration fanning one list file out into a directory of
 per-item files, a config split, a document replaced by a folder — while upstream appended to the
 old file because the other machine was still using it.
@@ -349,7 +349,7 @@ Verified 2026-09-14: the migration had produced four files from the four-item li
 while upstream's copy of that list held five. The fifth came back only because the two sides were
 compared item by item after the merge. A count check happens to catch that particular shape, and
 stops working the moment one item is lost while another is migrated twice — which is why the
-assertion above matches text rather than tallies.
+`len(hits) == 1` assertion matches text rather than tallies.
 
 ## Clearing the merge state after a conflicted pop
 

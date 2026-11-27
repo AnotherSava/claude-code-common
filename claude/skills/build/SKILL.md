@@ -44,7 +44,7 @@ If **GitHub workflow** is `none`:
 
 1. Ask the user: "No GitHub Actions workflow found. Set up CI for push/PR builds?"
 2. If declined, skip to step 4.
-3. Detect project type and parameters (see below).
+3. Detect project type and parameters (see **Project type detection** and **Parameter detection**).
 4. Generate the workflow, show it to the user for approval.
 5. On approval: `mkdir -p .github/workflows`, then write `.github/workflows/build.yml`.
 
@@ -77,7 +77,7 @@ If **GitHub workflow** is `none`:
 
 Generate `.github/workflows/build.yml` following these patterns. Omit commented lines that don't apply; do not leave comments in the output.
 
-**Read each action's current major before emitting it — the pins below are a sample, not a currency claim.** They were correct on 2026-10-08 and each action versions independently, so a copied set goes stale a major at a time with nothing reporting it: this skill shipped `checkout@v5`/`setup-node@v5`/`setup-dotnet@v4` for long enough that a generated workflow's first run was its own staleness check. `github-action-version-bumps.md` carries the one-command query and the inputs to re-confirm at the new ref; `ci-workflow-local-rehearsal.md` carries how to run the result before pushing it.
+**Read each action's current major before emitting it — the pins in these templates are a sample, not a currency claim.** They were correct on 2026-10-08 and each action versions independently, so a copied set goes stale a major at a time with nothing reporting it: this skill shipped `checkout@v5`/`setup-node@v5`/`setup-dotnet@v4` for long enough that a generated workflow's first run was its own staleness check. `github-action-version-bumps.md` carries the one-command query and the inputs to re-confirm at the new ref; `ci-workflow-local-rehearsal.md` carries how to run the result before pushing it.
 
 **npm** (reference: bga-assistant):
 ```yaml
@@ -171,7 +171,7 @@ jobs:
         with:
           workspaces: src-tauri -> target
 
-      - run: corepack enable npm   # see the npm template above for why npm needs naming
+      - run: corepack enable npm   # see the **npm** template for why npm needs naming
 
       - run: npm ci
 

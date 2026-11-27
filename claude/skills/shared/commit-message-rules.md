@@ -32,8 +32,8 @@ the reason is the author's to give — are below it and stay with the reader.
 - Type prefix not repeated in description (e.g. not "refactor: refactor...")
 - No capitalized first word after type prefix
 - Do not list files or file-level descriptions in the body
-- **Body is at most one short paragraph, and usually absent** (see below)
-- Explain *why* only where the reason is yours to explain (see below)
+- **Body is at most one short paragraph, and usually absent** (see *Match the body to the change's reach*)
+- Explain *why* only where the reason is yours to explain (see *Match the body to the change's reach*)
 
 ## Match the body to the change's reach
 

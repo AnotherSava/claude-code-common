@@ -49,7 +49,7 @@ fragLoadPolicy: {
 
 The **deprecated** single-value keys (`fragLoadingTimeOut`, `manifestLoadingTimeOut`, …) are *safer* in this one
 respect: the deprecation shim mutates a deep copy of the defaults, so retries survive. It just spends one number on
-both budgets — see below.
+both budgets — see "`maxLoadTimeMs` is a TOTAL budget".
 
 ## `maxLoadTimeMs` is a TOTAL budget, not a transfer budget
 
@@ -82,11 +82,11 @@ the event.
 
 ```js
 hls.on(Hls.Events.FRAG_LOADED, (_e, data) => {
-  if ((data.frag.type as string) !== "main") return;   // see below
+  if ((data.frag.type as string) !== "main") return;   // see "Filter to the main rendition"
   const { loading, loaded } = data.frag.stats;
   const ttfbMs     = loading.first - loading.start;    // server think-time
   const transferMs = loading.end   - loading.first;    // wire time
-  const bytes      = loaded;                           // NOT `total` — see below
+  const bytes      = loaded;                           // NOT `total` — see the `loaded` bullet
   const duration   = data.frag.duration;
 });
 ```
@@ -191,7 +191,7 @@ guard once (`if (!this.cancelled || true)`) and watch the teardown test fail, or
 
 - `Events` is a plain `declare enum` (not `const`), so `Hls.Events.X` off a dynamically-imported `Hls` needs no static
   import — the code split survives.
-- `bandwidthEstimate` exists and is maintained even with a single level, but it is the EWMA described above; prefer
+- `bandwidthEstimate` exists and is maintained even with a single level, but it is the EWMA described under "`FRAG_LOADED`, not `FRAG_BUFFERED`"; prefer
   per-fragment arithmetic when you need to attribute a delay to a cause.
 
 ## `crossOrigin` on the `<video>` also governs the POSTER fetch — and can make it fail from cache

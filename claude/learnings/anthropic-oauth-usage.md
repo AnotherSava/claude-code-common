@@ -72,8 +72,8 @@ inference-only for security reasons."*
 `claude setup-token` on macOS completes the browser flow and **writes to the Keychain without printing
 anything** — so there may be no token to copy anywhere, and the credential sitting in the Keychain afterwards
 can still be the short-lived interactive one. Check before assuming you have a long-lived token:
-`claude auth status` prints JSON (`loggedIn`, `authMethod`, `email`, `subscriptionType`), and the scope list
-above settles it.
+`claude auth status` prints JSON (`loggedIn`, `authMethod`, `email`, `subscriptionType`), and the Scopes row of the
+two-credentials table settles it.
 
 **But `auth status` answers which credential is CONFIGURED, never whether it works.** Measured 2026-09-03 on
 2.1.238:
@@ -113,7 +113,7 @@ there run `rm -f "$LOG"` by hand once the token is stored. `script` passes the c
 records, so the token is still drawn on the terminal: run it in a plain terminal, never through Claude Code's `!`
 (which puts the output in the session transcript), and clear the screen afterwards. The same goes for any line
 that prints the grep's match: a bare `grep -ao … "$LOG"` puts the token on stdout, so keep the match in a
-variable as above. Three things broke the hand-run version, so put it in a script that reads the recording and
+variable as the `TOK=` line does. Three things broke the hand-run version, so put it in a script that reads the recording and
 writes the secret store itself, ending with `STORED` or `NOT STORED`:
 
 - **The flow waits for a pasted code.** The sign-in page shows a code to paste back at `Paste code here if
@@ -150,7 +150,7 @@ Authenticate **in place** rather than transporting a token:
   "nobody has run setup-token yet". Collapsing either into a generic error hides a one-off setup step behind a
   per-item failure.
 - **There is a third state, and it is the one that bites: a credential that is present and rejected.** A
-  pre-flight check cannot see it (see above — nothing local validates), so the request that fails IS the check.
+  pre-flight check cannot see it (see "But `auth status` answers which credential is CONFIGURED" — nothing local validates), so the request that fails IS the check.
   Classify a 401 from the CLI as its own outcome alongside the rate limit, or an expired token arrives as N
   identical parse failures with nothing pointing at the one fix. Gate that classification on a **non-zero
   exit**: the text being matched includes the model's own answer, so a document mentioning "unauthorized"

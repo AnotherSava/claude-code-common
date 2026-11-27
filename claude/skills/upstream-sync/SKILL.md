@@ -25,7 +25,7 @@ Read `~/.claude/skills/shared/bash-rules.md` for bash command constraints, and
 
 ## 1. Establish the topology
 
-**Context** is gathered before the fetch below, so its ahead/behind counts are stale; measure after fetching.
+**Context** is gathered before this skill's `git fetch --all`, so its ahead/behind counts are stale; measure after fetching.
 
 Read the project memory first (`.claude/memory/`): a fork note usually records which remote is the
 user's, which is the third party's, which branch carries the patches, and how the app is installed.
@@ -38,7 +38,7 @@ Confirm it against **Remotes** and **Branches** rather than trusting it. Name, f
   `git log --merges --oneline <upstream ref>..<patch branch>` empty means rebase. Unscoped, the log lists
   upstream's own PR merges and reads as "merge". Do not switch methods unasked.
 
-Fetch with `git fetch --all || echo FETCH-FAILED`. A failed fetch makes every count below unmeasured; stop
+Fetch with `git fetch --all || echo FETCH-FAILED`. A failed fetch makes every later count unmeasured; stop
 and say so.
 
 Trust git for "is there anything new", never the app's own update check: a fork's version string can blind it.

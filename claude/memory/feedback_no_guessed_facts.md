@@ -31,7 +31,7 @@ A sixth vector, and the one with the most instances behind it: **substituting a 
 
 **How to apply:** before reporting a measurement, name what the claim is about and what you actually measured, and check they are the same noun. Content → hash it, don't size it. The repo → `git show origin/main:path`, not `cat`. Current → fetch first and check the exit status. Their bug → read their source. And when a count is the claim, print the list and count the printed list rather than counting while reading.
 
-A seventh vector, and the one that spreads: **an unmeasured claim written into a durable shared artifact.** The six above mislead one reader in one reply; a learnings file, a convention or a skill is written in the declarative voice by genre, so an inference put there is typographically identical to a measurement and becomes a rule other sessions cite and follow.
+A seventh vector, and the one that spreads: **an unmeasured claim written into a durable shared artifact.** The first six vectors mislead one reader in one reply; a learnings file, a convention or a skill is written in the declarative voice by genre, so an inference put there is typographically identical to a measurement and becomes a rule other sessions cite and follow.
 
 **Why:** 2026-10-08, a learnings file I wrote claimed that adding Caddy health checking "would mark the single upstream down, leaving nothing available to retry". Reasoned, never run. I then sent it as prescriptive guidance to three sibling sessions. A peer disproved it with one agent per claim and a control; three of the file's four testable claims were wrong or imprecise, including a status code it named. Every one was one local experiment away — I had the binary installed.
 

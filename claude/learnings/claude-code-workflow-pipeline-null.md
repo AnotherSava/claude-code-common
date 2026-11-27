@@ -24,5 +24,5 @@ A `review-auto` run in another repo, on 2026-10-28, had two of three reviewers f
 ## Handling it
 
 - Decide what a `null` means inside the same stage that made the call, and return a non-null value that carries the decision (for example `{ findings: [] }` after recording the silent lens).
-- A test harness that stubs `pipeline` must also stop an item on a returned `null`. A stub that passes `null` on to the next stage keeps the buggy shape above green. In this repo, `claude/tests/review-auto.mjs` models it.
+- A test harness that stubs `pipeline` must also stop an item on a returned `null`. A stub that passes `null` on to the next stage keeps the buggy `.flat().filter(Boolean)` shape green. In this repo, `claude/tests/review-auto.mjs` models it.
 - Retrying a `null` once is safe only for read-only calls. An agent that edits files may have finished its edits before the response was lost, so a second run applies them twice.

@@ -35,9 +35,9 @@ date automatically, on approval, or never. Without it that question is re-asked 
 | `id` | yes | Stable kebab-case key, and the name of the capture script. Never reuse it for a different screen — the history of a decision is keyed to it. |
 | `files` | yes | Paths **relative to the manifest's own directory**. More than one means a series captured together. |
 | `shows` | yes | One line naming what is in the frame, specific enough to tell two shots of the same app apart. |
-| `policy` | no | `auto`, `confirm` or `never`. **Absent means the user has not decided yet** — see below. |
-| `precision` | no | `impressionistic` when the frame argues breadth rather than fact — a hero collage, a marquee. Absent means literal, the default. **The user's to give, like `policy`** — it lowers what future runs catch. See below. |
-| `verifiedAt` | no | When this shot was last actually examined: a short sha, or `at-capture` when it was examined by being re-taken. **Absent means never examined** — see below. |
+| `policy` | no | `auto`, `confirm` or `never`. **Absent means the user has not decided yet** — see *What each policy permits*. |
+| `precision` | no | `impressionistic` when the frame argues breadth rather than fact — a hero collage, a marquee. Absent means literal, the default. **The user's to give, like `policy`** — it lowers what future runs catch. See *What `precision` is for*. |
+| `verifiedAt` | no | When this shot was last actually examined: a short sha, or `at-capture` when it was examined by being re-taken. **Absent means never examined** — see *What `verifiedAt` is for*. |
 | `capture` | `command` only for `auto` / `confirm` | `command` is the reproducible way to produce the image; `steps` are the ordered instructions used to write that command the first time. A `never` entry has no `command` — nothing here may run one — but `steps` are worth keeping there, since on a `never` entry they are the setup handed to the person who takes the picture. |
 
 `capture.steps` is also where the shot's **subject** is recorded — which session, which week, which scroll
@@ -119,7 +119,7 @@ fine" is exactly the fact worth not re-deriving.
 
 | value | means |
 |---|---|
-| absent | never examined — this is what the scoping rule above reads |
+| absent | never examined — this is what the diff-scoping rule reads |
 | `at-capture` | examined as part of the commit that introduces this image |
 | `<short sha>` | examined and found current **without** being re-captured |
 

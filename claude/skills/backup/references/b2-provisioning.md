@@ -4,7 +4,7 @@ Read this when a project needs a repository it does not have yet. Everything her
 over B2's **native** API — HTTP Basic to `b2_authorize_account`, then plain JSON. No SigV4 signer, no
 `b2` CLI, no console.
 
-`~/.claude/learnings/restic-backblaze-b2-backups.md` has the reasoning behind every choice below. This
+`~/.claude/learnings/restic-backblaze-b2-backups.md` has the reasoning behind every choice in this file. This
 file is the procedure only.
 
 ## The credential, and what it may do

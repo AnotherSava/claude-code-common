@@ -58,7 +58,7 @@ on Unix. One config value has to work on both — `-X utf8` does, the prefix doe
 
 ## Reading is the opposite failure: it never raises
 
-Everything above is about *writing*. Reading non-ASCII on the same machine fails in the mirror-image
+The entry-point fix, the redirect trap and `-X utf8` are all about *writing*. Reading non-ASCII on the same machine fails in the mirror-image
 way, and the difference matters because one of them is loud and the other is not. Measured 2026-09-13,
 CPython 3.13.5, Russian-locale Windows.
 
@@ -80,7 +80,7 @@ rather than raising.
 The practical consequence is that a `try` around the read catches nothing, so "we handle bad input"
 is false by construction: there is no bad-input path to take. Guard by **decoding explicitly**
 (`sys.stdin.reconfigure(encoding="utf-8", errors="replace")` at the entry point, the input twin of
-the fix above), not by catching.
+the entry-point fix), not by catching.
 
 Worth stating because the wrong mechanism is easy to write down confidently and is self-consistent:
 a plausible chain of *"raises `UnicodeDecodeError` → a broad `except` swallows it → the program runs

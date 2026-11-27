@@ -74,12 +74,12 @@ Environment:
                   how the scope reaches the scan several calls below main()
 
 Config keys — config/config.env, per-machine and gitignored:
-  PROJECTS_ROOT — as above
+  PROJECTS_ROOT — as under Environment
   MACHINE_NAME  — what this machine is called in the report (default: hostname)
   PEER_SSH      — `user@host` for the other machine; omit to scan only this one
   PEER_PYTHON   — the interpreter name on the peer (default python3; a Windows
                   peer has `python` and no `python3`)
-  GHS_WIDTH     — as above
+  GHS_WIDTH     — as under Environment
 
 If PROJECTS_ROOT is not set and config/config.env is missing, exits with status
 2 — the github-status SKILL.md is expected to prompt the user and create the
@@ -420,7 +420,7 @@ class ConventionState:
     adopted: int = 0  # the committed record: the highest version this repo has adopted
     recorded: bool = True  # whether a record file exists at all; False means /adopt never ran there
     pending: list[str] = field(default_factory=list)  # "v3 <title>", ascending
-    note: str = ""  # why the numbers above cannot be trusted; empty when they can
+    note: str = ""  # why `behind` and `adopted` cannot be trusted; empty when they can
 
     @property
     def anything(self) -> bool:
@@ -495,7 +495,7 @@ def read_conventions(module: ModuleType, versions: list, repo: Path) -> Conventi
         newest = versions[-1].number
         if record.number > newest:
             # This machine's dotfiles checkout is the behind one, so its version set is
-            # older than the record it is reading and the count below would be wrong.
+            # older than the record it is reading and its `behind` count would be wrong.
             return ConventionState(note=f"records v{record.number}, above the newest version in this "
                                         f"machine's dotfiles checkout (v{newest}) — pull the dotfiles "
                                         f"repo there")
@@ -548,12 +548,12 @@ class RepoState:
     commits: list[str]  # "hash subject" for @{upstream}..HEAD
     open_issues: int | None  # via `gh` on that machine; None when it could not answer
     # Content hash of the pending work — see compute_work_digest. Empty where the clone has none.
-    # Defaulted, like `conventions` below, so a state file written before this field existed still
+    # Defaulted, like `conventions`, so a state file written before this field existed still
     # loads under `--report`; an empty digest never matches a cached one, so it re-describes.
     work_digest: str = ""
     # Whether this clone's `git fetch` failed. `behind` is then counted against a ref nothing
     # updated, so it is unmeasured rather than zero, and the report says `?` instead of a number.
-    # Defaulted like the fields below it, so an older state file still loads under `--report`.
+    # Defaulted like `cached_description` and `conventions`, so an older state file still loads under `--report`.
     fetch_failed: bool = False
     # The description that clone's own machine already holds for exactly this digest, looked up there
     # during the scan and empty when it holds none. Resolved on the machine that owns the clone, so a
@@ -1117,7 +1117,7 @@ def target_width(config: Path) -> int:
     # rendering side ever asks for a width — the peer answers in JSON — so this never runs there,
     # and the peer needs no copy of the module to scan successfully.
     sys.path.insert(0, str(skill_dir().parent / "shared"))
-    from terminal_width import terminal_columns  # inline: see above
+    from terminal_width import terminal_columns  # inline: see the comment before it
 
     return terminal_columns(120)
 
@@ -1344,7 +1344,7 @@ def _live_time() -> ModuleType:
     global _LIVE_TIME
     if _LIVE_TIME is None:
         sys.path.insert(0, str(skill_dir().parent / "shared"))
-        import live_time  # inline: see above
+        import live_time  # inline: see the docstring
 
         _LIVE_TIME = live_time
     return _LIVE_TIME
@@ -2102,7 +2102,7 @@ def publish_report(html_path: Path) -> str | None:
     `target_width` gives: the peer runs this script from stdin, and never publishes.
     """
     sys.path.insert(0, str(skill_dir().parent / "shared"))
-    from tailnet_publish import publish  # inline: see above
+    from tailnet_publish import publish  # inline: see the docstring
 
     return publish(html_path, "github-status.html")
 
@@ -2144,7 +2144,7 @@ def main() -> int:
         os.environ["GHS_NO_CACHE"] = "1"
 
     # The scope is resolved to a slug here, on the machine that has the path, and
-    # every reader below — including the peer's own process — sees only the slug.
+    # every later reader — including the peer's own process — sees only the slug.
     if "--repo" in argv:
         scope = resolve_repo_scope(flag_value(argv, "--repo") or ".")
         if scope is None:

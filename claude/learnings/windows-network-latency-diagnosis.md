@@ -1,6 +1,6 @@
 # Diagnosing a latency complaint on Windows
 
-Written after chasing "why is my ping 250?" for a game. The measurements below are from that session
+Written after chasing "why is my ping 250?" for a game. The measurements in this file are from that session
 (2026-09-01, Windows 11, wired 1 Gbps); the techniques are the reusable part.
 
 ## Windows does not expose a UDP socket's remote peer

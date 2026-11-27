@@ -5,7 +5,7 @@ must also run under Git Bash on Windows, where linking behaves completely
 differently. This covers creating a link **programmatically from inside a bash
 script**. (For interactive human setup, the README install block has the user
 run `New-Item -ItemType SymbolicLink` directly in a PowerShell prompt — native
-PowerShell, so none of the MSYS mangling below applies.)
+PowerShell, so none of the MSYS mangling this file covers applies.)
 
 ## `ln -s` silently copies
 
@@ -80,8 +80,8 @@ powershell -NoProfile -Command "New-Item -ItemType SymbolicLink -Path '$link_win
   literal in PowerShell single-quoted strings, and bash has already expanded the
   variables.
 - Check elevation first, and when the shell does not have it, print that command for the
-  user to run and exit non-zero. Falling back to `-ItemType Junction` is the trap the
-  section above describes: it succeeds, and leaves behind a link some process will refuse.
+  user to run and exit non-zero. Falling back to `-ItemType Junction` is the trap
+  "Create every link from an elevated prompt" describes: it succeeds, and leaves behind a link some process will refuse.
 
 ```bash
 powershell -NoProfile -Command "([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)" | tr -d '\r'
@@ -138,7 +138,7 @@ exists: True | islink: False | samefile as the target: True
 
 `os.path.islink()` returns **False** for a directory junction, because a junction
 is a reparse point and not a symlink, while Git Bash's `[ -L ]` returns true for
-it. A Python idempotency check written from the bash form above therefore reports
+it. A Python idempotency check written from the bash `[ -L ]` form therefore reports
 a correctly wired cache as unwired, and whatever it guards runs again or records
 a gap that is not there.
 
@@ -162,7 +162,7 @@ prints the target in brackets:
 
 A plain file produces `File Not Found` from `/al` while `dir` without the flag
 still lists it — that pair is the test, and it distinguishes a real link from one
-of the silent copies above. This is the check worth running after any "pull the
+of the silent copies "`ln -s` silently copies" describes. This is the check worth running after any "pull the
 dotfiles repo on the other machine" step: the pull updates the repo file, and a
 copy masquerading as a link never moves, so the repo reads current while the
 thing that is actually consulted is stale.

@@ -29,7 +29,7 @@ Start-Service sshd
 ```
 
 `Add-WindowsCapability` **already creates its own firewall rule** (`OpenSSH-Server-In-TCP`, Private profile).
-Adding a second `New-NetFirewallRule` for port 22 on top is redundant, and worse, it sets up the trap below.
+Adding a second `New-NetFirewallRule` for port 22 on top is redundant, and worse, it sets up the trap in "Scoping to the tailnet: check for more than one rule".
 
 ## The admin-account key trap
 

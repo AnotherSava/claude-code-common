@@ -1,8 +1,8 @@
 # Reasoning effort and ultracode in Claude Code
 
 How hard Claude thinks per turn is one setting with five ways to set it and two different value sets,
-and the docs surface almost none of it. Everything below was read out of the shipped binary (see the
-last section) against Claude Code 2.1.251.
+and the docs surface almost none of it. Everything in this file was read out of the shipped binary (see
+"Reading the settings schema out of the binary") against Claude Code 2.1.251.
 
 Effort is the right knob for an agent doing work. It is the wrong one for a headless `claude -p` transform,
 where `--effort low` still spends thousands of thinking tokens and `MAX_THINKING_TOKENS=0` is what actually
@@ -17,7 +17,7 @@ switches thinking off — measured in `claude-cli-headless-inference.md`.
 
 `max` exists only as a session level. Putting `"effortLevel": "max"` in a settings file is not a valid
 value for that key, so a config that looks like it pins the top level does not. Pin `xhigh` and reach
-`max` per session, or use `ultracode` (below), which forces `xhigh` rather than `max`.
+`max` per session, or use `ultracode` (see "`ultracode` is a settings key"), which forces `xhigh` rather than `max`.
 
 ## Precedence, strongest first
 
@@ -111,7 +111,7 @@ strings -a "$CLI" | grep -oE '.{120}<term>.{120}'           # surrounding minifi
 Two cautions. A `which claude` that resolves to a **shell function** returns the function body, not a
 path — use `command which` / `command -v -p` and `readlink -f` the result. And an enum found this way
 may be one of several similar arrays; confirm which key uses it by finding that key's own schema entry
-rather than assuming the widest match applies. That is exactly how the `max` asymmetry above hides: the
+rather than assuming the widest match applies. That is exactly how the `max` asymmetry of "The two value sets are not the same" hides: the
 five-value array is present in the binary, just not on `effortLevel`.
 
 The same schema is also printed in full by the `update-config` skill, which is the cheaper first stop

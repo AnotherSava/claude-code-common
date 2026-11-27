@@ -56,15 +56,15 @@ Measured 2026-11-25, installing a locally built Windows app four times in one se
 | 3 | `bash scripts/deploy.sh` | denied `[Destructive or Unwanted Actions]` |
 | 4 | `bash scripts/deploy.sh` | allowed |
 
-Call 1 fits "A push wrapped in other commands is refused where the bare call passes" below — the edit
+Call 1 fits "A push wrapped in other commands is refused where the bare call passes" — the edit
 chained ahead of it is what changed its shape. Calls 2, 3
 and 4 are byte-identical to each other, about twenty minutes apart, in one session, with no permission
 setting, hook or working directory altered in between. The user had approved the deploy before call 2 and
 again before call 4; call 3 followed a turn where the approval was older.
 
 Two things follow. A denial of a command that already ran earlier in the same session is not evidence that
-something changed, so do not go looking for a revoked grant, a hook or a stale cwd to explain it — the
-section above says not to generalise from one denial to a class, and this says not to generalise from one
+something changed, so do not go looking for a revoked grant, a hook or a stale cwd to explain it — "It judges
+per COMMAND, not per category" says not to generalise from one denial to a class, and this says not to generalise from one
 denial to a *cause*. And re-running the identical string after the user re-authorizes is not working around
 the denial: the instruction in the denial text is about reshaping a command to slip past, and an unchanged
 string is the opposite of that. Say which call number ran, since the user sees two denials and one success
@@ -122,7 +122,7 @@ rekey still pending elsewhere gains nothing from a rekey that succeeded here.
 
 A classifier denial arrives with **no permission prompt attached**, so there is nothing to approve into and
 waiting for one is a stall. Where a bare, unwrapped single command is still refused, hand it to the user as
-their own step — see "What to do with a real denial" below — rather than reaching for a permission rule
+their own step — see "What to do with a real denial" — rather than reaching for a permission rule
 whose effect on this command nobody has measured.
 
 ## A push wrapped in other commands is refused where the bare call passes
@@ -201,7 +201,7 @@ Killing a process joins that list. Measured 2026-11-25: a reply asked, in one qu
 helper process holding a locked file could be killed and the install re-run, naming the process and its pid.
 The user answered `y`, and `Stop-Process -Id <pid> -Force` was denied as "Destructive or Unwanted Actions".
 So the acts a bare `y` has been measured not to authorize are now a push, an app relaunch and a process kill
-(the peer's commit above had no user turn at all, so it is not one of them) — treat the pattern as general and
+(the peer-requested commit had no user turn at all, so it is not one of them) — treat the pattern as general and
 ask for the act by name.
 
 ## A denial means the command did NOT run
@@ -262,7 +262,7 @@ call the list can admit, such as an Edit outside the protected paths.
 "The server-side auto mode classifier gave no verdict for Workflow: a hook changed this call's input after auto
 mode reviewed it" judges nothing about the action, and says so. Issue the call once more with exactly the input it
 quotes, and nothing else in that response, sending any object it quotes, such as a Workflow call's `args`, as an
-object and not as a JSON string (see below). A second refusal is final, and the user decides from there. The resend
+object and not as a JSON string (see "A resend that passes can still start a broken run"). A second refusal is final, and the user decides from there. The resend
 passes only when the hook leaves its own rewrite unchanged. The refusal comes only where the classifier is what
 decides the call; one an allow rule admits runs rewritten with no refusal. A skill's `allowed-tools` is such a rule
 for as long as its grant lasts (see "A skill's `allowed-tools` grant lasts one turn"), so a Workflow call a skill
@@ -282,7 +282,7 @@ output is refused a second time instead of starting a run that dies.
 ## `dangerouslyDisableSandbox: true` is not a skeleton key
 
 The Bash tool's `dangerouslyDisableSandbox` runs the command unsandboxed, and it does change the outcome for
-*some* denied commands — the `git pull` above was denied, then allowed with the flag. It is still evaluated:
+*some* denied commands — the `git pull` in the per-command table was denied, then allowed with the flag. It is still evaluated:
 the `host-publish` and Tailscale calls were denied **with** the flag set.
 
 So it is worth one retry on a command you are confident about, and it is not a way to force anything through.

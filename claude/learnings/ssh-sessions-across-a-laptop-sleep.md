@@ -72,7 +72,7 @@ the whole story, and neither alone is.
 **An absent disconnect record on the server proves nothing.** Windows' `OpenSSH/Operational` log
 writes a termination line only when the client sends a clean SSH disconnect, so every abruptly
 dropped session is an `Accepted publickey` with nothing after it. Reading the silence as "the
-server never noticed" is a real trap — one of the three above had in fact been reset *by* that
+server never noticed" is a real trap — one of the three measured sessions had in fact been reset *by* that
 server's TCP stack. Count the pairs before drawing anything from a gap:
 
 ```powershell

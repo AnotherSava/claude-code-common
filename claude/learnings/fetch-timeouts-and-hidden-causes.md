@@ -107,5 +107,5 @@ res.write('{"Id":');     // partial body, never ended
 ```
 
 Verify with a mutant: reintroduce `clearTimeout(timer)` right after the fetch and confirm the stall tests
-now fail on the runner's own timeout. With the harness above they go from 6 passing in ~1 s to 3 failing
+now fail on the runner's own timeout. With the flushing real-socket harness they go from 6 passing in ~1 s to 3 failing
 at 5 s; with the broken harness the mutant passes and tells you nothing.

@@ -58,7 +58,7 @@ cross-session channel — `ListAgents` / `SendMessage`, delivered over a per-ses
 Claude → Claude message needs no typing, no `\r`, and no pane read-back, and it reports
 delivered / held / refused back to the sender. Verified 2026-08-30; see
 `claude-code-cross-session-messaging.md`, and the `peer` skill for reaching a session on the other
-machine, which goes through the dashboard relay rather than a pane over SSH. The typing route above remains the answer only for driving a
+machine, which goes through the dashboard relay rather than a pane over SSH. The `session type` route remains the answer only for driving a
 program that is *not* a Claude Code session.
 
 ## The OSC title *is* the session name, and agterm never writes one itself
@@ -148,7 +148,7 @@ up the chain. With Claude Code's agent view enabled, carriers include its backgr
 `claude daemon run --origin transient`, which no user launches, so the documented `env -u` prevention
 has no application point and the daemon outlives the pane you would restart. This dotfiles repo's
 `settings.json` sets `"disableAgentView": true` (what it turns off:
-[claude-code-agent-view-settings.md](claude-code-agent-view-settings.md)); the advice below holds regardless.
+[claude-code-agent-view-settings.md](claude-code-agent-view-settings.md)); the decline-the-installer advice holds regardless.
 
 The counter-intuitive part: **when a release containing #461 appears, the action here is to decline the
 installer, not to adopt the fix.** With zero hook entries present, #461's byte-exact migration finds
@@ -163,7 +163,7 @@ a fixed wrong pane for whichever pane you happen to be looking at, on `type`, `c
 
 ## Creating a session that runs a program *and* survives it
 
-`session new --command` is the documented launcher (typing is not — see above), but on its own it is the
+`session new --command` is the documented launcher (typing is not — see "`ok` from `session type` means accepted, not submitted"), but on its own it is the
 wrong shape for anything long-lived. The flags disagree with what you probably want:
 
 | form | what you get when the program exits |

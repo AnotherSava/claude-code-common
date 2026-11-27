@@ -17,7 +17,7 @@ before.
 
 ## Step 0: work in a sandbox, not the user's tree
 
-Run `python ~/.claude/scripts/worktree-sandbox.py create --name <name>` and `cd` to the path it prints on its last line. That is a detached git worktree outside the repo, already holding the pending change set — the uncommitted edits, the new files, the deletions — so every step below sees exactly what the caller sees. Do all of your reading and every edit there.
+Run `python ~/.claude/scripts/worktree-sandbox.py create --name <name>` and `cd` to the path it prints on its last line. That is a detached git worktree outside the repo, already holding the pending change set — the uncommitted edits, the new files, the deletions — so every later step of the skill sees exactly what the caller sees. Do all of your reading and every edit there.
 
 Nothing this skill does reaches the user's tree, which is the point: a fork's writes land outside the session's checkpoints, so `/rewind` cannot undo them, and the caller applies a patch it has reviewed instead. Two consequences to respect. **Ignored files are not carried in** — the script says so when it runs — so a step needing a build artifact must copy it in itself rather than concluding it is absent. And a file you *create* is untracked in the sandbox and therefore absent from the patch, so `git add -N <path>` it as you go; `patch` warns on stderr about any you missed, and that warning is the one output of this flow that must never be ignored.
 

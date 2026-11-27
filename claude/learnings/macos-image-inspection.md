@@ -54,7 +54,7 @@ slow and it only handles the case in front of you, but it answers questions no C
 "do these tiles fill their cells or is there padding?" is a five-line loop over the alpha channel
 once the rows are unfiltered.
 
-Two cautions. Convert to PNG first (see above), and check the colour type from `IHDR` rather than
+Two cautions. Convert to PNG first (see "A `.png` URL can return WebP"), and check the colour type from `IHDR` rather than
 assuming RGBA — `sips` conversion gives type 6 (RGBA, 8-bit, non-interlaced), which is the easy case,
 but an interlaced or palette image needs different handling. And confirm alpha actually survived the
 conversion before trusting a bounding box: sample a corner you expect to be transparent, because a
@@ -84,7 +84,7 @@ Matching to sRGB writes a **`sRGB` chunk** — a one-byte rendering intent — b
 dedicated chunk for that case, and `sips` reports success either way. Pillow cannot see that chunk
 at all (`Image.open(p).info["icc_profile"]` is empty) and cannot write one back, so the tag is gone
 after any save. Matching to any other profile embeds an ordinary `iCCP`, which Pillow reads and the
-passthrough below carries through byte-identical.
+`icc_profile=` passthrough carries through byte-identical.
 
 The **`eXIf` block dies in both `sips` cases, and so does `cICP`**, whether or not the profile
 survives — Pillow rebuilds the file from the pixels it holds and carries over only what it was

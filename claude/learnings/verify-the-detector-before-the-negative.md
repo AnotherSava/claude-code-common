@@ -60,7 +60,7 @@ enumeration lists it before reading any verdict from the run.
 
 ## Two of these are commands whose silence is routine, and both destroyed something
 
-The cases above are searches somebody wrote. The sharper version is a *standard tool* whose
+The four cases in the opening table are searches somebody wrote. The sharper version is a *standard tool* whose
 "nothing found" is indistinguishable from "could not look", because then the detector was never
 suspected at all. Both of these were measured on 2026-10-04 inside one disk-reclaim script, and both
 reached the point of deleting data:
@@ -70,7 +70,7 @@ reached the point of deleting data:
 | `lsof -- <dir>` to ask whether a code-sign clone is in use | A process holds a *mapped file several levels down*, not the directory. The non-recursive form returns **zero lines** while Chrome is executing out of that very tree; only `lsof +D` sees it | Reported all 54 clones as unheld. Applying it would have pulled the executable out from under two running browsers |
 | `find <dir> -type f -newermt "$cut"` to ask whether a cache is still in use | BSD `find` cannot evaluate a **pre-1970** cutoff and silently matches nothing, so a gate meant to *exclude* live caches read them as dead | Deleted ~12 GiB of live tool caches while trying to exclude them |
 
-Both were fixed the same way, and it is the habit above applied to a tool rather than to a regex:
+Both were fixed the same way, and it is the habit from "The habit that prevents all four" applied to a tool rather than to a regex:
 **ask the instrument a question whose answer you already know, in the same invocation style, and
 refuse to interpret the real answer until the control passes.** For lsof, that this shell's own
 handles are visible (`lsof -p $$` must print something). For find, that a file is newer than

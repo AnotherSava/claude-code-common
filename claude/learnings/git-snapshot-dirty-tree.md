@@ -2,7 +2,7 @@
 
 A tool that runs something in a user's repo (a build, a formatter, a generator) and must report or undo what it
 wrote cannot assume a clean tree. The user's own uncommitted edits are already there, and the obvious
-comparisons miss exactly the files that are. Everything below was reproduced in scratch repos on 2026-09-26
+comparisons miss exactly the files that are. Everything in this file was reproduced in scratch repos on 2026-09-26
 with git 2.39 in Git Bash on Windows.
 
 ## What does not work

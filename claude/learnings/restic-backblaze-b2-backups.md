@@ -52,7 +52,7 @@ Read `forget`'s own reason column rather than inferring the policy, because it l
 ```
 
 Measured 2026-10-08 on a one-day-old repository with three hand-started runs: the first and last survived and
-the middle one was pruned. This matters mainly because it looks like the group-of-one defect above and is not —
+the middle one was pruned. This matters mainly because it looks like the group-of-one defect under "`forget` groups by host AND paths" and is not —
 a count exceeding the ladder by exactly one on a young repository is this, while a count equal to every
 snapshot ever taken is that. `forget --dry-run` distinguishes them for free, where arithmetic on the flags does
 not.
@@ -108,7 +108,7 @@ no longer be disabled".
 
 The difference only shows up on the day something else goes wrong, which is what makes it worth a line in the
 runbook. Pair it with a rendered credential file — the shape the whole "render from a workstation" section
-below describes — and an older restic turns a mis-rendered file into a nightly job that authenticates as
+describes — and an older restic turns a mis-rendered file into a nightly job that authenticates as
 nobody, finds an empty repository, exits 0 and stores nothing. **A dead-man's switch does not catch this**: the
 run completes, so it pings success. Nor does the lifecycle check, nor asserting the exit status. One line at
 provisioning time does:
@@ -299,7 +299,7 @@ credential that can create the per-project keys, so it is what makes provisionin
 console trip per project.
 
 - **Its keyID is the account ID.** There is no separate id to store; `b2_authorize_account` takes
-  `Basic base64(<accountId>:<masterKey>)`. That is also the 12-vs-25 character tell in the pre-flight above.
+  `Basic base64(<accountId>:<masterKey>)`. That is also the 12-vs-25 character tell in the pre-flight under "The application key".
 - **`writeKeys` is not grantable through the console's key form.** A console-created "All buckets / Read and
   Write" key does carry `writeBuckets`, so it can create *buckets* — but not `writeKeys`, `deleteKeys` or
   `listKeys`. Minting a bucket-scoped key with `b2_create_key` therefore requires the master key. (Measured:
@@ -308,7 +308,7 @@ console trip per project.
   regenerating and then re-authenticating three existing bucket-scoped keys, while the previous master secret
   went to HTTP 401. So a leaked master key is cheap to rotate, and rotation is the right move rather than a
   reason to avoid holding one.
-- **`b2_create_bucket` takes `lifecycleRules` inline**, so the rule that section above calls mandatory can be
+- **`b2_create_bucket` takes `lifecycleRules` inline**, so the rule the lifecycle section calls mandatory can be
   set at creation rather than remembered afterwards.
 - **Amending that rule later needs the master key too**, which is the half "set it at creation" leaves
   implicit. A project's bucket-scoped key is minted with file capabilities only, so `b2_update_bucket` is
@@ -316,7 +316,7 @@ console trip per project.
   while adding `daysFromStartingToCancelingUnfinishedLargeFiles` to a bucket that already existed: the key
   in that box's `backup.env` listed `listBuckets, listAllBucketNames, listFiles, readFiles, shareFiles,
   writeFiles, deleteFiles` and no `writeBuckets`, and the amendment had to run from a workstation under the
-  master key. Not a contradiction of the console-key note above — that one describes an "All buckets / Read
+  master key. Not a contradiction of the `writeKeys` console-key note — that one describes an "All buckets / Read
   and Write" key, which is a different credential from the scoped one this pattern puts on the box.
 - **`b2_update_bucket` replaces the rules array wholesale.** Read the bucket first, amend the array you got
   back, and send all of it — a field omitted from the request is a field removed from the bucket. Pass
@@ -446,7 +446,7 @@ repository) and say why in the timer file, or someone will later "tidy" the two 
 
 ## Pin `--host`: it is the other half of the retention key
 
-The section above treats the *path* half of `(hostname, paths)`. The hostname half is just as capable of
+The `forget` section treats the *path* half of `(hostname, paths)`. The hostname half is just as capable of
 splitting a retention group, and it moves for reasons nothing in the backup config can see: a machine
 rename, a corporate domain suffix appearing, a container picking up a random hostname, or the same
 repository written from two hosts that were meant to be one logical source.
@@ -462,7 +462,7 @@ one-line group assertion quoted above catches it either way — run it after the
 
 ## Verifying a *filesystem* restore
 
-The database drill above counts documents back out. The filesystem equivalent is a whole-tree byte
+The database drill in "Verifying a restore, as opposed to declaring one" counts documents back out. The filesystem equivalent is a whole-tree byte
 comparison, and it is both stronger and cheaper than a spot check — seconds on a few hundred MB:
 
 ```bash
@@ -480,11 +480,11 @@ Two traps, both of which make a passing drill mean nothing:
   file if you want a second, independent statement.
 
 Never reach for a `--dry-run` in a verification: for the same reason `mongorestore --dryRun` is useless
-above, it reports zero identically for an empty archive, so it cannot distinguish success from never-ran.
+in the database drill, it reports zero identically for an empty archive, so it cannot distinguish success from never-ran.
 
 ## The workstation shape: no systemd, and the credential flow inverts
 
-Everything above assumes a Linux box with systemd and no secret-manager CLI. Backing up a *workstation*
+The server sections of this file assume a Linux box with systemd and no secret-manager CLI. Backing up a *workstation*
 (laptop or desktop) changes two halves and leaves the rest intact.
 
 **What ports unchanged:** the whole B2 and restic half — bucket per project, bucket-scoped key with file

@@ -1,7 +1,7 @@
 # Claude Code cross-session messaging (agent ↔ agent)
 
 Claude Code sessions can message each other natively. Documented at
-`code.claude.com/docs/en/cross-session-messaging.md`. Everything below was verified on macOS against
+`code.claude.com/docs/en/cross-session-messaging.md`. Everything in this file was verified on macOS against
 2.1.238 and 2.1.251 on 2026-08-30, mostly by probing throwaway sessions rather than from the docs.
 
 Before designing any agent-to-agent messaging scheme, check this first — a whole class of

@@ -155,14 +155,14 @@ fi
 #    PORT carries the registry's number into the command. Next and Vite both read it, and Next classifies
 #    an env-supplied port as source `env` rather than `default`, which keeps its retry-on-collision path
 #    off — so the server binds this number or exits, instead of drifting to the next free one and leaving
-#    the wait below polling a port nothing will ever open. A dev script that resolves the port itself
+#    step 4's wait polling a port nothing will ever open. A dev script that resolves the port itself
 #    (`dev-port <command>`) asks the same registry for the same use case and arrives at the same answer.
 #
 #    None of this command's own streams may reach the server. It outlives the script, so a stream it holds
 #    never closes, and whoever reads this script's output to EOF — `deploy | tail`, a tool capturing it —
 #    waits for as long as the server runs. Start-Process with redirection creates the child with handle
 #    inheritance on, passing it every stream PowerShell holds, so PowerShell gets none of the caller's: its
-#    launch error goes to the server's error log instead, where the timeout message below already points.
+#    launch error goes to the server's error log instead, where step 4's timeout message already points.
 #    claude/tests/deploy-dev-server.py reads the output through a pipe and fails on a held stream.
 export PORT="$DEV_PORT"
 if [ "$OS" = "win" ]; then
@@ -175,7 +175,7 @@ else
     #    stderr, and it outlives the script holding them. Measured on macOS 2026-10-06 — the server's
     #    descriptors were /dev/null, the two logs and its listen socket, while a surviving `bash` held
     #    the caller's pipe on fds 1 and 2, and EOF never arrived in 90 s. Same shape as the
-    #    `</dev/null >/dev/null 2>&1` on the PowerShell call above.
+    #    `</dev/null >/dev/null 2>&1` on the Windows branch's PowerShell call.
     ( cd "$RUN_DIR" && nohup $DEV_CMD </dev/null >"$LOG" 2>"$ERR" & ) </dev/null >/dev/null 2>&1
 fi
 

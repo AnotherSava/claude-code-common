@@ -93,7 +93,7 @@ rows.contains { $0.layer == 0 && $0.owner != "Window Server" && !$0.title.isEmpt
 ad-hoc-signed terminal that had been rebuilt showed Screen Recording switched on in
 System Settings, and a script run inside it still got every foreign title blank —
 before and after relaunching the terminal. The same probe through the purpose-built
-helper above answered granted at the same moment, which is the argument for routing
+helper (DocShot) answered granted at the same moment, which is the argument for routing
 capture through the helper rather than through whatever terminal is running.
 
 **A window that is not key draws its traffic lights grey**, and a frame shot that way

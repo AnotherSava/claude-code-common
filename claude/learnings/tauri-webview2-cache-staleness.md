@@ -7,7 +7,7 @@ After a redeploy or app update, the webview can keep running **old frontend JS e
 - Binary is freshly built and confirmed to contain the new code (e.g. `grep` the new string in the `.exe`, or its mtime is newer than the fix). The deployed `dist/index.html` references the new content-hashed bundle, and that bundle contains the new code — yet the webview runs old code.
 - The app still behaves as the old frontend. Backend command handlers that the new frontend would call are **never invoked** (no log line for them).
 - Clearing `%LOCALAPPDATA%\<bundle-id>\EBWebView` (the WebView2 user-data folder) and relaunching → fresh JS runs **for that launch**.
-- **The staleness recurs on the *next* launch** (reboot, autostart, plain restart) even with no code change. Only the single launch immediately after a cache wipe is fresh; the cache re-poisons itself. This is the key fact that defeats any "clear once / clear on change" strategy — see below.
+- **The staleness recurs on the *next* launch** (reboot, autostart, plain restart) even with no code change. Only the single launch immediately after a cache wipe is fresh; the cache re-poisons itself. This is the key fact that defeats any "clear once / clear on change" strategy — see "Approaches that do NOT work".
 
 ## Why
 

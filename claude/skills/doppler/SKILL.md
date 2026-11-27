@@ -69,7 +69,7 @@ block — never prose alone, and never a blockquote (the terminal renders its `|
 and corrupts it). Fill in every part you already know (the key name, `-p`, `-c`); mark only what the
 user must supply with a `{{kebab-case-hint}}` placeholder, never a plausible-looking fake value.
 
-The templates below write `-c <cfg>`. Substitute the app's own config — `dev_<app>` / `prd_<app>` in a
+The templates in this step's subsections write `-c <cfg>`. Substitute the app's own config — `dev_<app>` / `prd_<app>` in a
 shard, or the legacy `dev` / `prd` in a pre-shard project. Never leave a bare `dev`,
 `stg` or `prd` in a shard command: those are root configs, every branch config inherits their values,
 and the write is visible to every co-resident app.
@@ -83,7 +83,7 @@ every time** — never the template on its own.
 
 **Lead with the clipboard, which Claude runs:** "copy the value and I'll pipe it into Doppler straight
 from your clipboard — it never reaches the transcript." It costs the user a `Ctrl+C` instead of a
-second terminal, and no plaintext ever occupies a command line. The command is in the next section.
+second terminal, and no plaintext ever occupies a command line. The command is in *Store a value from the clipboard*.
 
 **When they would rather do it themselves**, hand them:
 

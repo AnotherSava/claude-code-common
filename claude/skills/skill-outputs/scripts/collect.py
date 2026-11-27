@@ -20,14 +20,14 @@ import os
 import sys
 from datetime import datetime
 
-# realpath, because ~/.claude/skills is a symlink into the dotfiles repo and the paths below climb out of it.
+# realpath, because ~/.claude/skills is a symlink into the dotfiles repo and the sys.path entries built from HERE climb out of it.
 HERE = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "shared"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "scripts"))
 
-from live_time import local_stamp  # noqa: E402 — needs the sys.path lines above
-from review_picker import rows_table, triage_rows  # noqa: E402 — needs the sys.path lines above
-from transcripts import PROJECTS, content_blocks, invokes_skill, parse_iso, project_dir_name, records, text_of, timestamp  # noqa: E402 — needs the sys.path lines above
+from live_time import local_stamp  # noqa: E402 — needs the sys.path inserts
+from review_picker import rows_table, triage_rows  # noqa: E402 — needs the sys.path inserts
+from transcripts import PROJECTS, content_blocks, invokes_skill, parse_iso, project_dir_name, records, text_of, timestamp  # noqa: E402 — needs the sys.path inserts
 
 # How the closing prompt of /wrap-up's step 7 opens, in every wording it has had: `go` from commit 063e8e2 on,
 # `recommended` before it. It is the one part every summary with something to approve carries, since each section
@@ -38,7 +38,7 @@ WRAP_UP_PROMPTS = ("Reply `go`", "Reply `recommended`")
 # no WRAP_UP_PROMPTS marker; it is kept as the record of the run, and the line is matched by its opening alone.
 WRAP_UP_EMPTY_OPENING = "Nothing to commit."
 # Where step 7 writes a summary shown as a page, through review_picker.py; that summary never reaches chat as text, so
-# it is found by the Write call that created the file, and its JSON is turned back into markdown for the page below.
+# it is found by the Write call that created the file, and its JSON is turned back into markdown for the collected page.
 WRAP_UP_SPEC_FILE = "wrap-up-summary.json"
 DEFAULT_OUT = os.path.join(HERE, "..", "..", "..", "..", "tmp", "skill-outputs-wrap-up.html")
 

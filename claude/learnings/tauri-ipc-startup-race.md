@@ -56,7 +56,7 @@ Symptom & confirmation:
        .expect("build");
    let dir = app.path().app_data_dir().expect("app data dir"); // Tauri's OWN resolver
    app.manage(ConfigState::new(dir.join("config.json")));      // before run() → before any webview
-   app.manage(frontend_logger);                                // manage the logger here too (see below)
+   app.manage(frontend_logger);                                // manage the logger here too (see the `State<T>` section)
    app.run(|_, _| {});
    ```
 
@@ -82,7 +82,7 @@ Anti-pattern: emitting the corrective event at the **end of `setup()`**. That ty
 
 ## A `State<T>` command param DROPS the command's work when `T` is unmanaged (not just returns a default)
 
-The `unwrap_or_default()` trap above is the *visible* failure. The nastier one: a command that takes the state as a `State<T>` **parameter** doesn't run at all when `T` is unmanaged — Tauri can't resolve the arg, so the invoke rejects and the handler body never executes:
+The `unwrap_or_default()` trap from "The trap" is the *visible* failure. The nastier one: a command that takes the state as a `State<T>` **parameter** doesn't run at all when `T` is unmanaged — Tauri can't resolve the arg, so the invoke rejects and the handler body never executes:
 
 ```rust
 #[tauri::command]

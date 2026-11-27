@@ -12,7 +12,7 @@ Tag the current `main` commit as `vX.Y.Z` and let the project's CI workflow buil
 
 ### Git state (universal)
 
-Both counts below carry their own `git fetch`, and the repetition is deliberate: `!` lines are not
+Both counts in this section carry their own `git fetch`, and the repetition is deliberate: `!` lines are not
 evaluated in the order they are written, so a standalone fetch line guarantees nothing to the lines
 under it, and a stale `0` here is what clears a release that should stop. A second fetch of the same
 ref is a no-op. A fetch that fails prints `FETCH-FAILED` ahead of its count, and the count is then
@@ -125,7 +125,7 @@ Group the bullets under emoji-prefixed `###` headings by kind, in this order, om
 
 Within each heading, order the bullets by user-facing importance, most important first — not by commit order. Judge importance by how much the change affects what users see or do: a headline feature or a fix for a broken core flow leads; small tweaks and edge-case fixes trail. When two bullets are of comparable importance, keep their relative commit order.
 
-Normal `feat:`/`fix:`/breaking bullets always go under their heading, even when the release has only one kind (e.g. a features-only release still uses `### ✨ Features`). Bullets that don't fit any of the above (rare) go under the closest-fitting heading — or, only when the entire release consists of such non-fitting items and headings add no clarity, as a plain un-headed list.
+Normal `feat:`/`fix:`/breaking bullets always go under their heading, even when the release has only one kind (e.g. a features-only release still uses `### ✨ Features`). Bullets that don't fit any of these headings (rare) go under the closest-fitting heading — or, only when the entire release consists of such non-fitting items and headings add no clarity, as a plain un-headed list.
 
 Never add a `**Full Changelog**: …/compare/…` line — GitHub auto-renders a compare link on every release page, so it would just duplicate that. This applies to all stacks.
 
@@ -137,7 +137,7 @@ No stack-specific section — the release body is just the generic "What's new" 
 
 **.NET:**
 
-Put the changelog first (the `###` Features/Fixes groups from the generic step above — no `## What's new` parent heading, which GitHub would render with an underline rule). Then append a single combined `> [!NOTE]` callout holding **both** the SmartScreen first-run note and the download guidance — one colored box, not two separate sections. Do NOT list filenames or sizes (GitHub auto-renders the Assets section below); explain only the build *difference* so the reader picks the right asset. For the new release the box is **expanded** (older releases get it collapsed — see step 8). The box is release-independent except `{owner}/{repo}` and `{signing-policy-url}`:
+Put the changelog first (the `###` Features/Fixes groups from *What's new (universal)* — no `## What's new` parent heading, which GitHub would render with an underline rule). Then append a single combined `> [!NOTE]` callout holding **both** the SmartScreen first-run note and the download guidance — one colored box, not two separate sections. Do NOT list filenames or sizes (GitHub auto-renders the Assets section below); explain only the build *difference* so the reader picks the right asset. For the new release the box is **expanded** (older releases get it collapsed — see step 8). The box is release-independent except `{owner}/{repo}` and `{signing-policy-url}`:
 
 ```
 ### ✨ Features
@@ -215,7 +215,7 @@ Once CI succeeds:
 
 2. Stack-specific finalization:
 
-   **Release title = the tag, for every stack.** Fold `--title "vX.Y.Z"` into the notes-replacement edit below. CI (or `tauri-action`) often names the release with the product name (e.g. `Foo App vX.Y.Z`) — redundant on the repo's own releases page, and in the narrow release **sidebar** the product-name prefix truncates off the version, the one part that distinguishes releases. The tag alone (`vX.Y.Z`) is GitHub's own default for an unset name and keeps the list scannable. (Fixing a project's CI to leave the name unset / use the tag is a nice-to-have; forcing `--title` here makes every release the skill publishes correct regardless.)
+   **Release title = the tag, for every stack.** Fold `--title "vX.Y.Z"` into each stack's notes-replacement `gh release edit`. CI (or `tauri-action`) often names the release with the product name (e.g. `Foo App vX.Y.Z`) — redundant on the repo's own releases page, and in the narrow release **sidebar** the product-name prefix truncates off the version, the one part that distinguishes releases. The tag alone (`vX.Y.Z`) is GitHub's own default for an unset name and keeps the list scannable. (Fixing a project's CI to leave the name unset / use the tag is a nice-to-have; forcing `--title` here makes every release the skill publishes correct regardless.)
 
    **Chrome extension**: replace the auto-generated notes with the drafted notes — no asset-size filling needed.
    ```bash
@@ -226,13 +226,13 @@ Once CI succeeds:
    ```bash
    gh release edit vX.Y.Z --title "vX.Y.Z" --notes "..."
    ```
-   Then collapse the superseded note boxes — see **Collapsing superseded NOTE boxes** below, using `First-run &amp; download info` as the summary text.
+   Then collapse the superseded note boxes — see **Collapsing superseded NOTE boxes**, using `First-run &amp; download info` as the summary text.
 
    **Tauri**: `tauri-action` creates the release as a **draft** with auto-generated notes. Replace those notes with the drafted "What's new" content from step 5 — the Assets section is auto-rendered, no filename/size filling needed:
    ```bash
    gh release edit vX.Y.Z --title "vX.Y.Z" --notes "..."
    ```
-   Then collapse the superseded note boxes — see **Collapsing superseded NOTE boxes** below, using `First-run info` as the summary text.
+   Then collapse the superseded note boxes — see **Collapsing superseded NOTE boxes**, using `First-run info` as the summary text.
    Then publish the draft (confirm with the user first if they want to review the draft before it goes public):
    ```bash
    gh release edit vX.Y.Z --draft=false --latest
@@ -243,7 +243,7 @@ Once CI succeeds:
    gh release view vX.Y.Z --json url --jq .url
    ```
 
-4. **Watch what publishing triggered, here and in any repo it dispatches to.** A published release starts workflows of its own — a cask bump, a docs deploy — and a release whose downstream failed is not done: on 2026-10-16 a tap's bump failed on a new Homebrew style rule, nothing reported it, and the cask sat a version behind until the user asked. For a Tauri release this step starts at the `--draft=false` above; elsewhere CI published the release, and its `release` runs have usually already begun.
+4. **Watch what publishing triggered, here and in any repo it dispatches to.** A published release starts workflows of its own — a cask bump, a docs deploy — and a release whose downstream failed is not done: on 2026-10-16 a tap's bump failed on a new Homebrew style rule, nothing reported it, and the cask sat a version behind until the user asked. For a Tauri release this step starts at the Tauri branch's `--draft=false`; elsewhere CI published the release, and its `release` runs have usually already begun.
 
    List this repo's runs started by the publish, and watch each to completion:
    ```bash
@@ -301,7 +301,7 @@ into:
 > </details>
 ```
 
-Take `{summary}` from the stack branch above. Leave the "What's new" section untouched, then write it back with `gh release edit <tag> --notes "..."`. Skip a tag whose release has no `[!NOTE]` box (predates this format) or is already collapsed.
+Take `{summary}` from the stack's branch in step 8. Leave the "What's new" section untouched, then write it back with `gh release edit <tag> --notes "..."`. Skip a tag whose release has no `[!NOTE]` box (predates this format) or is already collapsed.
 
 ## 9. Close with the review bookmark's state
 

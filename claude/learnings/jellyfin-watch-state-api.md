@@ -43,7 +43,7 @@ Match on **`ProviderIds`**, not titles. (Jellyfin file naming with `[tmdbid-N]` 
 
 # Reading a Jellyfin library (sync / import side)
 
-Verified live against Jellyfin **10.11.11** on 2026-08-05. The section above covers *writing* played state; this covers reading the library to mirror it into another app.
+Verified live against Jellyfin **10.11.11** on 2026-08-05. The part headed "Jellyfin API — set watch state" covers *writing* played state; this covers reading the library to mirror it into another app.
 
 ## Accounts
 

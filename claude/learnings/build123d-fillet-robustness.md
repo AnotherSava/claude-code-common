@@ -37,7 +37,7 @@ In this session, the identical slab+bump plate filleted fine at the origin but f
 
 ## Diagnostic ladder for a failing fillet
 
-1. Fillet each candidate edge **individually** — if every edge succeeds alone but the set fails together, suspect poisoned coordinates (see above) or fillets needing more room than the shared faces allow.
+1. Fillet each candidate edge **individually** — if every edge succeeds alone but the set fails together, suspect poisoned coordinates (see "Move-before-fillet can poison the geometry") or fillets needing more room than the shared faces allow.
 2. Reduce the radius stepwise — failure at *all* radii points to topology/space problems (concave margin, complex adjacent faces), not an oversized radius.
 3. Rebuild the same shape at the origin and retry — isolates transform-error effects from genuine geometry limits.
 4. List the matched edges' centers (`edge.center()`) before filleting — selection bugs (extra slab corners, off-by-`root_half` Y windows) look identical to OCCT failures otherwise.

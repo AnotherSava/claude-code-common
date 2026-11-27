@@ -27,7 +27,7 @@ element, and the seek amount falls out of that slider's stepping rules:
 So the same press is ~25 s in a 42-minute episode and ~72 s in a two-hour film. Reports that "Chrome skips 10 seconds
 or so" are people measuring one video and generalising.
 
-Every key above only fires while the video or its controls have focus, which on a page full of other controls takes an
+Every key in the Chrome/Edge table only fires while the video or its controls have focus, which on a page full of other controls takes an
 indeterminate number of tabs to reach — a long-standing complaint of its own.
 
 ## Firefox: a flat 5 s

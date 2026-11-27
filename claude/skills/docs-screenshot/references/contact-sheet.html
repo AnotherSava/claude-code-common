@@ -40,8 +40,8 @@
      the wrong rule: measured 2026-09-15, a run followed the template and shipped paths. Three
      things go wrong with a path and none of them with a data URI — the sheet and the saved
      originals live in different directories, so the page stops rendering the moment `tmp/` is
-     cleared; claude-in-chrome refuses a `file:///` URL outright, so the "open it in a browser"
-     check above cannot run; and serving the directory instead does not rescue an *absolute* src,
+     cleared; claude-in-chrome refuses a `file:///` URL outright, so item 5's "open it in a browser"
+     check cannot run; and serving the directory instead does not rescue an *absolute* src,
      because Chrome blocks `file:///` sub-resources inside an `http://` document. Self-contained
      answers all three at once, which is why it is the rule rather than a preference.
 -->

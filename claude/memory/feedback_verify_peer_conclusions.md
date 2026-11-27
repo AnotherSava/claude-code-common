@@ -33,7 +33,7 @@ skeptic confirmed it against the live archive, and the finding was reported on a
 a complete trip report a missing leg" — which is backwards. The overlay renames both ends, so a
 merge is what CLOSES such a chain; the real hazard was renaming one end of it. Oleg's reply was one
 question: "won't merging solve this?". Both agents had read the merge's own effect and neither
-traced it, which is the module-boundary case above wearing a confirmation. Trace a finding about a
+traced it, which is the module-boundary case wearing a confirmation. Trace a finding about a
 feature through that feature's own control before reporting it, and treat a verified finding as a
 claim rather than a verdict.
 

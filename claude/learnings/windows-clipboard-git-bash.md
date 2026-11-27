@@ -1,6 +1,6 @@
 # Reading and writing the clipboard from a shell
 
-Every claim below was measured on Windows 11 / Git Bash (MSYS2), by writing a known byte sequence to
+Every claim in this file was measured on Windows 11 / Git Bash (MSYS2), by writing a known byte sequence to
 the clipboard and reading it back through `od -c`. The headline: Git Bash's `/dev/clipboard` is
 byte-exact in both directions, and PowerShell's `Get-Clipboard` silently corrupts data on its way
 through a pipe.
@@ -100,6 +100,6 @@ without ever putting the value on screen.
 ## Related
 
 - The `/doppler` skill's "Store a value from the clipboard" section — the secrets application of all
-  of the above, where the point is that the value reaches the store without passing through a command
+  of this file, where the point is that the value reaches the store without passing through a command
   line or the transcript.
 - `git-line-endings.md` — CRLF handling on the git side of the same machine.

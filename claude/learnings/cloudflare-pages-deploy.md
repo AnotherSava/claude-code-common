@@ -106,7 +106,7 @@ a few minutes). The site often serves over HTTPS while still "pending".
 - **API Tokens Write also edits an existing token**, so a scoped setup permission need not be
   a permanent grant. `PUT /accounts/{acct}/tokens/{id}` takes the whole token — `{name, status,
   policies}` — so read it first, filter `permission_groups` by id, and PUT the result; the
-  secret is unchanged, per the Roll bullet above. Keep the pre-edit JSON and diff the policies
+  secret is unchanged, per the "Roll" bullet. Keep the pre-edit JSON and diff the policies
   afterwards on `(id, resources, effect, group names)`: that is what distinguishes "removed the
   two groups I meant" from "rewrote the policy", and the response body alone does not.
 - **A permission group can be listed on a token and still authorize nothing, because it is

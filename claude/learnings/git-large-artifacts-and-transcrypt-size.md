@@ -42,7 +42,7 @@ its growth tracks *new information* rather than total size.
 
 ## But "git handles it better" is not the same as "git should hold it"
 
-The second column above is the number that decides it. ~98 MB of genuinely new data per 18 days is ~165 MB/month,
+The second-snapshot column of the 7z-versus-git table is the number that decides it. ~98 MB of genuinely new data per 18 days is ~165 MB/month,
 and **git history cannot be pruned** — that is the property the whole tool is built on. A corpus that grows
 without bound is therefore the wrong tenant for a git repo regardless of how efficiently git stores each
 increment; the repo just reaches an unusable size more slowly.

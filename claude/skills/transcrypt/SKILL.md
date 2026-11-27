@@ -85,13 +85,13 @@ That is mode B happening as a side effect, and it is expected. What is not obvio
 re-encrypt to *different ciphertext than what is committed*, so the files show as ` M` forever until
 somebody commits the re-encryption. Transcrypt's salt is derived from the content, so this is not random —
 it is stable across runs. A different transcrypt or openssl version can cause it, but the far more common
-cause is line endings; see "A secret file that is permanently modified" below before believing anything else.
+cause is line endings; see "A secret file that is permanently modified" before believing anything else.
 Init also prints `Unexpected new dirty files in the repository … please check your password`, which reads
 like a wrong key. Outside a key rotation it usually is not one, but during a rotation it may be exactly that.
 
 Diagnose before believing either reading. First confirm the key opens the blob at all, by openssl's exit status.
 The command is in `~/.claude/learnings/transcrypt-verify-before-commit.md`, under "A wrong key passes the round
-trip". The content check below cannot do it: a wrong key leaves garbage followed by the raw ciphertext in the
+trip". The content-not-ciphertext check cannot do it: a wrong key leaves garbage followed by the raw ciphertext in the
 working tree, and smudging the blob again reproduces those same bytes. With the key confirmed, diagnose by
 **content, not by ciphertext**:
 
@@ -102,7 +102,7 @@ git show ":$F" | "$(git rev-parse --git-common-dir)/crypt/transcrypt" smudge con
 Identical output then means only the representation differs. Do **not** commit that churn
 as part of an unrelated change — it is a content-free diff, and if another machine re-churns it back the two
 will ping-pong. Committing it once does not settle it. Find the cause instead — it is almost always the
-line-ending one below, and that one has a one-line fix.
+line-ending one ("A secret file that is permanently modified"), and that one has a one-line fix.
 
 **Why the `core.hooksPath` bracket.** Transcrypt writes its `pre-commit-crypt` helper into whatever
 `core.hooksPath` resolves to, then copies it to `pre-commit` when that name is free — hardcoded in
@@ -151,7 +151,7 @@ From Context and the user's request:
 
 ## A — Encrypt a file
 
-1. If **this repo's transcrypt config** is `NOT-CONFIGURED`, initialize with the shared-key sequence above.
+1. If **this repo's transcrypt config** is `NOT-CONFIGURED`, initialize with the shared-key sequence.
 2. Ensure `.gitattributes` carries the encrypt pattern; add this line if missing (**encrypt attribute** is
    `NONE`):
    ```
@@ -169,7 +169,7 @@ From Context and the user's request:
 
    **If the pattern is already there but carries `-text`, that is the bug, not a style difference** — it is
    the form this skill prescribed before 2026-08. Repair it with "A secret file that is permanently modified"
-   below rather than leaving it.
+   rather than leaving it.
 3. Ensure the target matches the pattern. If it isn't already `*.secret.*`, rename it —
    `mv <dir>/<name>.<ext> <dir>/<name>.secret.<ext>` — and update any references to the old name (grep the
    repo).
@@ -201,7 +201,7 @@ From Context and the user's request:
 ## B — Unlock a repo after clone
 
 Secret files read as ciphertext because transcrypt isn't configured on this machine yet. Run the shared-key
-sequence above; transcrypt decrypts every `*.secret.*` file in place. Confirm with a clean `git status --short`
+sequence; transcrypt decrypts every `*.secret.*` file in place. Confirm with a clean `git status --short`
 and `head -1 <a .secret file>` (readable plaintext). A wrong key lists each file as ` M`, holding garbage followed
 by the raw ciphertext, and init warns `please check your password`.
 
@@ -264,7 +264,7 @@ from then on, and anyone holding the old key can still read what history holds.
    with nothing in it. To see the ciphertext, use `git diff --no-textconv`. The mechanism is in
    `~/.claude/learnings/transcrypt-verify-before-commit.md`, under verifying a rekey.
 5. **Hand the rekey to `/yolo` or `/wrap-up` to commit on its own and push**; this skill commits nothing (see Out
-   of scope). A `git reset HEAD` undoes the rekey's staging, and the loop above then reports `not rekeyed`. That
+   of scope). A `git reset HEAD` undoes the rekey's staging, and step 4's verify loop then reports `not rekeyed`. That
    needs no repair before committing: `shared/commit.py` stages the paths itself, and the ciphertext is
    deterministic, so what it commits is the identical new-key blob.
 6. **In every other clone of that repo, once the rekey is on origin, flush, then pull, then set up.** Until then,
@@ -275,7 +275,7 @@ from then on, and anyone holding the old key can still read what history holds.
    transcrypt --flush-credentials -y
    git pull --ff-only
    ```
-   Then run the shared-key sequence above, which now reads the new key, and confirm as in B. The flush removes the
+   Then run the shared-key sequence, which now reads the new key, and confirm as in B. The flush removes the
    old key and the filter, and checks the encrypted files out as ciphertext, so the pull brings in the new
    ciphertext without decrypting it. A clone that was never set up has nothing to flush: pull, then run the
    sequence.
@@ -347,7 +347,7 @@ so that message should not appear at all.
 
 ## A secret file that is permanently modified — suspect line endings first
 
-Symptom: one `*.secret.*` file shows ` M` on an otherwise clean tree, forever. The decrypt-and-diff above
+Symptom: one `*.secret.*` file shows ` M` on an otherwise clean tree, forever. The content-not-ciphertext decrypt-and-diff
 says the content is identical, `git diff` shows nothing useful because git renders filtered files as `Bin`,
 and committing the churn only hands it to the other machine, which hands it straight back.
 
@@ -420,7 +420,7 @@ a wrong-key error rather than a wrong-tool error.
 64-character random value, so guessing is infeasible regardless of derivation cost. This changes only if the
 passphrase is ever replaced with something memorable — that is the condition to watch, not the warning.
 
-**It is silenced by redirecting openssl, not by touching the crypto** — and the shared-key sequence above
+**It is silenced by redirecting openssl, not by touching the crypto** — and the shared-key sequence
 already does it, so there is nothing to decide here. Transcrypt supports `transcrypt.openssl-path`
 ([#108](https://github.com/elasticdog/transcrypt/issues/108)) precisely for this, and
 `scripts/ensure-openssl-shim.sh` writes a shim that filters the two lines from stderr and changes nothing
@@ -471,7 +471,7 @@ verifying a rekey.
 
 So a repo cannot arrive at an *unset* key by itself; only a hand `--unset` gets it there. It can arrive at an
 **empty** one by itself, from an unguarded `git config … "$(generator)"` whose generator died, which is why the
-shared-key sequence above guards that capture. Empty deserves its own check rather than being read as a flavour
+shared-key sequence guards that capture. Empty deserves its own check rather than being read as a flavour
 of unset, because it defeats the two fallbacks an unset survives. Either way the entry is not redundant, and that
 is what stops the next person tidying it away. The shared-key sequence's shim wiring *replaces* what init wrote
 rather than adding anything. To go back to unshimmed openssl, point it at the real binary; do not remove it.

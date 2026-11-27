@@ -63,7 +63,7 @@ When a user comes back with "this differs from the design," the **handoff bundle
 
 ## MCP-based import (newer path, alongside the tarball bundle)
 
-Besides the gzip-tarball handoff above, Claude Design now exposes an **MCP server** (`https://api.anthropic.com/v1/design/mcp`) for reading/writing a design project directly. When a user pastes a `claude.ai/design/p/<uuid>?file=<Name>.dc.html` link, `<uuid>` is the `project_id` and `<Name>.dc.html` is the file to implement.
+Besides the gzip-tarball handoff in "Fetching the bundle", Claude Design now exposes an **MCP server** (`https://api.anthropic.com/v1/design/mcp`) for reading/writing a design project directly. When a user pastes a `claude.ai/design/p/<uuid>?file=<Name>.dc.html` link, `<uuid>` is the `project_id` and `<Name>.dc.html` is the file to implement.
 
 - **Setup:** `claude mcp add --transport http claude_design https://api.anthropic.com/v1/design/mcp`. It authenticates off the existing claude.ai session (no separate login needed). **After `claude mcp add` mid-session the tools are health-checked "Connected" but NOT registered into the running session — Claude Code must be restarted before the `mcp__claude_design__*` tools load.** Then a **consent** grant is required (via `/design` or a per-call prompt) before the first `get_project`/`read_file`.
 - **Read tools:** `list_projects` / `get_project` (verify the id), `list_files`, `read_file` (256 KiB cap; body is HTML-entity-escaped; pass `if_match` etags on later writes), `get_claude_design_prompt` (loads the design-system context — call before any `write_files`).

@@ -19,7 +19,7 @@ The main content area width is controlled by the `$content-width` variable, appl
 
 ```scss
 // _sass/custom/setup.scss
-$content-width: 68.75rem; // 1100px at a 16px base — but read the breakpoint section below first
+$content-width: 68.75rem; // 1100px at a 16px base — but read "Raising `$content-width` also moves the sidebar breakpoint" first
 ```
 
 The default is **`50rem` (800px)** — verified against `_sass/support/_variables.scss` on `main`, which is what `remote_theme` pulls. The value **must be in `rem`** — GitHub Pages uses sass 3.x which rejects mixed `px`/`rem` arithmetic.

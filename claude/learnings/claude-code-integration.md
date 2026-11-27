@@ -39,11 +39,11 @@ Always pass `async: true` so the hook POST doesn't block Claude's turn.
 | `SessionStart` | Session begins — source field distinguishes `startup` / `resume` / `clear` / `compact` | `idle` |
 | `UserPromptSubmit` | User submits a prompt | `working` |
 | `Notification` | Claude requests permission, fires an idle prompt, or sends a desktop notification | `awaiting` |
-| `Stop` | Claude finishes the current response (one turn, not one task) | `done` — but see "Done vs awaiting" below |
+| `Stop` | Claude finishes the current response (one turn, not one task) | `done` — but see "Done vs awaiting" |
 | `SessionEnd` | Session exits (`/exit` or window close) | `clear` (remove row) |
 | `PostToolUse` (matcher: `ExitPlanMode`) | User approved a plan | trigger plan-archival side effects |
 
-Also worth knowing about: `PreToolUse` (needed for user-gating tools like `AskUserQuestion` / `ExitPlanMode` — see "User-gating tools in the transcript" below) and `SubagentStop` (rarely needed).
+Also worth knowing about: `PreToolUse` (needed for user-gating tools like `AskUserQuestion` / `ExitPlanMode` — see "User-gating tools in the transcript") and `SubagentStop` (rarely needed).
 
 ## Hook stdin payload
 
@@ -124,7 +124,7 @@ def last_assistant_ends_with_question(transcript_path: str) -> bool:
     return last_text.endswith("?")
 ```
 
-Reference implementation: the Tauri dashboard classifies in Rust, at `src-tauri/src/adapters/claude.rs` — `classify`, `classify_stop` and `classify_detailed`, with `QuestionRules::from_config` carrying the benign-closers list. Its `integrations/claude_hook.py` is only the hook entry point: it resolves the server URL, walks the process ancestry for the owning console, and POSTs the payload. Nothing in the Python file decides a state, so read the Rust when you want the heuristic as actually shipped — it is several mitigations ahead of the sketches below.
+Reference implementation: the Tauri dashboard classifies in Rust, at `src-tauri/src/adapters/claude.rs` — `classify`, `classify_stop` and `classify_detailed`, with `QuestionRules::from_config` carrying the benign-closers list. Its `integrations/claude_hook.py` is only the hook entry point: it resolves the server URL, walks the process ancestry for the owning console, and POSTs the payload. Nothing in the Python file decides a state, so read the Rust when you want the heuristic as actually shipped — it is several mitigations ahead of the Python sketches in this section.
 
 Accuracy is ~80–90% in practice. Known misses:
 - "Anything else?" at the end of a true completion → false `awaiting`.
@@ -186,7 +186,7 @@ Some session states produce no hook events at all — plan your integration arou
 
 - **User pressed ESC mid-response.** Claude Code aborts the turn but fires no `Stop`, no `Notification`, no `SessionEnd`. A row that was `working` when the user cancelled stays `working` until the next deliberate input. The transcript signal depends on *how far the turn got* (verified across 38 transcripts, CC 2.1.167):
   - **Cancel of active work** (a tool was running, or text was generating) **does** leave a direct signal: a `user`-role text entry `[Request interrupted by user]` (variant `[Request interrupted by user for tool use]`). No hook, but a watcher tailing the transcript detects it immediately and can demote the row. Caveat: it's a normal `user` text entry, so a classifier that reads "newest user text = working" will *re-promote* it — special-case the marker to mean "turn ended", not "working".
-  - **Instant cancel** (Esc before the model emits anything) leaves **nothing** — no marker, no assistant entry, no hook. Genuinely signal-less; recover via the next-`UserPromptSubmit` boundary (below), or by reading the terminal screen (Windows — see `windows-console-screen-read.md`). To tell working from idle on screen, the busy anchor is the footer `esc to interrupt`; the *idle* anchor must be the input-box `─` border, **not** `? for shortcuts` — that hint is absent in auto-accept mode, whose idle footer is `⏵⏵ auto mode on · … · ↓ to manage`.
+  - **Instant cancel** (Esc before the model emits anything) leaves **nothing** — no marker, no assistant entry, no hook. Genuinely signal-less; recover via the next-`UserPromptSubmit` boundary (recovery path 3), or by reading the terminal screen (Windows — see `windows-console-screen-read.md`). To tell working from idle on screen, the busy anchor is the footer `esc to interrupt`; the *idle* anchor must be the input-box `─` border, **not** `? for shortcuts` — that hint is absent in auto-accept mode, whose idle footer is `⏵⏵ auto mode on · … · ↓ to manage`.
 - **Extended thinking (silent pondering).** During long thinking blocks (the "✢ Pondering… 3m 37s" UI state), Claude Code does not write incremental thinking content to the transcript — the file is quiet for the entire duration. Transcript mtime is useless as a liveness signal here, and a naive "no activity for N seconds → stuck" timer will false-positive on legitimately thinking sessions.
 - **A `!` shell command typed in the composer.** It fires no hook at all, yet Claude Code sets the session's registry record (`<claude-config>/sessions/<pid>.json`) to `status: busy`, stamping `statusUpdatedAt`, for as long as the command runs. The transcript gets the `<bash-input>` user entry *timestamped at the start* but written only together with its `<bash-stdout>`/`<bash-stderr>` entry once the command finishes, whereas a typed prompt is written immediately (measured ~86ms after the busy stamp, 2026-11-11). So "registry busy, and no user or assistant entry in the transcript since the busy stamp" identifies a running `!` command; an observer restarted mid-command (a `!deploy` of the observer itself) otherwise sees busy with nothing to explain it.
 - **Window resize / focus changes / tab switches.** None of these touch the hook pipeline. Observe from outside Claude Code if you care.
@@ -620,7 +620,7 @@ const { stdout } = await execFileAsync(cmd, finalArgs);
 
 Seen in `claude-mermaid` 1.6.2 — fix submitted upstream at [veelenga/claude-mermaid#117](https://github.com/veelenga/claude-mermaid/pull/117).
 
-**Where the target is itself a Node CLI, skip the shell and spawn its JS.** Both working patterns above
+**Where the target is itself a Node CLI, skip the shell and spawn its JS.** Both working patterns of the `execFile("npx", ...)` failure chain
 hand the argument list to `cmd.exe`, which parses it a second time after Node has built the command
 line, so every argument's quoting has to survive two parsers. An npm `.bin` shim almost always wraps a
 JS entry point named in its own package's `bin` field, and that entry runs under the current interpreter

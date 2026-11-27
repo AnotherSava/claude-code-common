@@ -27,3 +27,19 @@ That pattern reads one line at a time, so a pointer wrapped across a line break 
     grep -rniE '^\s*([a-z-]+ ){0,2}(above|below)\b'
 
 That pattern matched 102 lines on 2026-11-08, many of them single-line pointers the first pattern already lists, so read each hit with the line before it (`-B1`). Its hits need judgment one by one: "printed above" about terminal output, a table cell saying "same as above", "every key below the offending line" about a file's lines, and "everything above it" about a commit list are not document cross-references and stay. Three hits were kept on purpose in the first pass: wrap-up's Pending-memos probe error message (the stderr line printed above it on screen), claude/CLAUDE.md's remote-check bullet (the git log output printed below FETCH-FAILED), and the Prose Style paragraph quoting the banned phrases.
+
+## Second pass, 2026-11-27 (Windows session)
+
+Both patterns were run over claude/learnings, claude/memory and claude/skills. 411 pointers were fixed across 184 files, about 40 of them in shapes neither pattern matches: backticked or quoted nouns ("The `unwrap_or_default()` trap above"), "described above", "further down", "the next section". In README.md three were fixed (the no-raw-commits paragraph, the dev-port paragraph, the pre-push fork exemption), plus two in github-pages and one in skill/SKILL.md. After the pass, the single-line pattern still matched 69 lines in scope, and those lines are the kept hits: screen, UI, code, threshold and quoted-output uses. The wrapped-line pattern was not re-run as a whole.
+
+Still to fix, in files this pass did not open because other edits were in flight:
+- `claude/skills/screenshot/scripts/hairline.py` docstring and comments: "`--radius` (below)", "(see above)", "The measurements below", "the outward frame below", "the save below", "The ring traced below", "the prose above" (in `_usage`'s docstring). "upsample above" and "above alpha 200" are probably keeps.
+- `claude/skills/docs-screenshot/SKILL.md` step 4: "the staging and the shutter below", "the check above cannot catch it", "from DWM's model (below)".
+- `claude/skills/skill/SKILL.md`: "the audit and the write hook below", "which is what the audit below is for".
+- `claude/learnings/shell-environment.md`: "see Width below" in the bash `memo` function's comment, and "the bash shim above" in the verification checklist.
+- `claude/skills/github-pages/SKILL.md`: "the footer list below" in the README layout's Install item.
+- `claude/skills/adopt/SKILL.md`: "as everything below describes".
+- Not scanned at all: `claude/skills/pr-prepare/SKILL.md`, and README.md with the wrapped-line pattern.
+- Third-party, left alone: the gitignored `claude/skills/agwinterm/SKILL.md` ("(as above)", "the pane form above", "the session-id rule above").
+
+Found in passing, not fixed: `claude/learnings/geopy-nominatim-batch-geocoding.md` describes its "two guards" as rejecting "a coarse answer and an empty one", but they check the city and the coarseness.

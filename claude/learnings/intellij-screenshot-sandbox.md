@@ -3,7 +3,7 @@
 A plugin's docs screenshots can be staged and captured by a script instead of by hand: a dedicated
 sandbox IDE with JetBrains' Remote Robot server in it, driven over HTTP. Nearly every frame can then
 be painted from inside the IDE, touching neither the screen nor the pointer; only what the OS draws
-(popup shadows, a dialog's window frame) needs a screen read. Everything below was measured on
+(popup shadows, a dialog's window frame) needs a screen read. Everything in this file was measured on
 IntelliJ IDEA 2026.1 (IU-261) with robot-server 0.11.23 and the IntelliJ Platform Gradle Plugin 2.x
 on Windows 11 at 150%.
 

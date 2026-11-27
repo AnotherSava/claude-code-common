@@ -1,7 +1,7 @@
 # Overpass API: silent failures, output modes, and query bounds
 
 Notes from building a POI-discovery pipeline against `overpass-api.de`. Every item
-below was reproduced live, not read from documentation.
+in this file was reproduced live, not read from documentation.
 
 ## Failures arrive as HTTP 200
 

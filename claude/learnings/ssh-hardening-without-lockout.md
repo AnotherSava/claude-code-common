@@ -38,7 +38,7 @@ line that still reads `yes` leaves two places disagreeing, and the next reader b
 
 ## Order the steps by blast radius
 
-1. **`PasswordAuthentication no`** — safe when the measurement above shows key-only use. Cannot lock out a
+1. **`PasswordAuthentication no`** — safe when the measurement from "Measure before deciding" shows key-only use. Cannot lock out a
    key holder.
 2. **Narrow the firewall to the private network** — this is the dangerous one, and the only one needing a
    recovery plan.
@@ -88,7 +88,7 @@ timeout rather than a refusal, since the default policy drops rather than reject
 ### Test the console in this order, and know what it actually gives you
 
 A provider "console" is usually a **VNC view of the virtual monitor** — a getty login prompt, not a root
-shell. It therefore needs the OS's own root password, which the hardening above made irrelevant to ssh and
+shell. It therefore needs the OS's own root password, which the `PasswordAuthentication no` step made irrelevant to ssh and
 which may never have been recorded. So:
 
 1. **Log into the panel first.** Every recovery branch is gated on it and it is free to test. Note whether

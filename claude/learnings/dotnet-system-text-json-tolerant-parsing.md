@@ -1,6 +1,6 @@
 # System.Text.Json — parsing files written by someone else's tool
 
-Notes from making a .NET reader tolerate JSON produced by two different emulators that disagree on types. All behaviours below were verified by running code on .NET 10, not inferred from docs.
+Notes from making a .NET reader tolerate JSON produced by two different emulators that disagree on types. All behaviours in this file were verified by running code on .NET 10, not inferred from docs.
 
 ## A wrong type anywhere kills the whole document
 
@@ -48,7 +48,7 @@ Decide deliberately what `null` means. Throwing is the strict reading; mapping i
 
 ### The exception: a *custom type* wants the converter on the type, not the property
 
-The property-scoped advice above holds for converters that retype a **built-in** (`bool`, `long`) —
+The property-scoped advice of "Prefer a property-scoped converter" holds for converters that retype a **built-in** (`bool`, `long`) —
 you only want to bend that one property. It is the wrong default for a converter that defines how
 **your own type** is represented, because a property-scoped converter is consulted only when the value
 is serialized *as that property*. Serialize the value on its own and the attribute is skipped

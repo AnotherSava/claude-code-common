@@ -47,7 +47,7 @@ first real run failed with *read no digest from production*, which points at the
   rather than re-running the remainder. Which edits reached disk is the question, and the traceback does not
   answer it.
 - **A syntax check is not a consistency check.** `bash -n`, `python -m py_compile` and a type-checker all pass a
-  file whose two halves disagree. Run the thing the file feeds: the sync above needed one real invocation, and
+  file whose two halves disagree. Run the thing the file feeds: the database sync script needed one real invocation, and
   `~/.claude/memory/feedback_validate_self_gating_edits.md` makes the same point for files that gate their own
   edits.
 

@@ -24,7 +24,7 @@ plus `schtasks /run` kept appending across a 70 s disconnect, unbroken.
 
 ## Choose the Windows session deliberately, because sshd is in session 0
 
-The scheduled task above ran in **Console session 1** — the interactive desktop session — not
+The `schtasks` ticker task ran in **Console session 1** — the interactive desktop session — not
 session 0, where sshd lives. That difference decides what the hosted process can do: session 0 has no
 access to the interactive desktop, so an agent hosted there can build and unit-test a Windows GUI
 application but cannot show it on screen or drive its GUI.
@@ -45,7 +45,7 @@ Two settings and one mechanism apply, and only the mechanism is reliable:
 - `[general] instanceIdleTimeout = -1` in `%USERPROFILE%\.wslconfig` is documented as disabling the
   distro-level auto shutdown. This one is worth setting.
 - `[wsl2] vmIdleTimeout` is documented as a millisecond count with **no documented disable value**.
-  Do not write `-1` there and assume it means the same thing as the key above.
+  Do not write `-1` there and assume it means the same thing as the `instanceIdleTimeout` key.
 - What actually holds the VM is a blocking foreground command inside it — a `sleep infinity` run
   through `wsl.exe` by the scheduled task. That is a live connection for as long as the task runs, so
   the VM is never idle and the timeout never has a chance to fire.
@@ -58,7 +58,7 @@ Measured with the holder in place: distro uptime kept climbing across repeated d
 This is the finding that costs the most to discover, because every visible part of the system stays
 healthy while the thing you care about dies.
 
-With the holder above running, a tmux session was created **over ssh**, hosting a native Windows
+With the WSL holder from "WSL idle-shuts the distro down" running, a tmux session was created **over ssh**, hosting a native Windows
 `claude.exe` with its working directory on `/mnt/d`. It rendered correctly. After a 150 s disconnect:
 
 | what | state |
@@ -249,7 +249,7 @@ successful:
 ## The Mac-as-host direction needs almost none of this
 
 Reaching a session on the *Mac* from a Windows terminal is the same idea and a far smaller build,
-because every heavy piece above exists to defeat one Windows behaviour. The holder, the scheduled
+because every heavy piece in the Windows sections exists to defeat one Windows behaviour. The holder, the scheduled
 task, the WSL keepalive and `.wslconfig` are all downstream of Win32-OpenSSH's job object killing
 whatever an SSH connection started. macOS has no equivalent, so a tmux server started over SSH there
 is expected to outlive the connection with nothing holding it open.
@@ -284,5 +284,5 @@ than a keepalive are in `ssh-sessions-across-a-laptop-sleep.md`.
 - Survival across a Windows reboot, a Windows Update restart, and a logoff. Only the at-logon trigger
   was reasoned about; none of the three was tested.
 - Whether `SIGWINCH` reaches the *Windows* console child through the WSL interop relay on a
-  mid-session resize. The measurement above covers the client→WSL leg only.
+  mid-session resize. The "Resize propagates with a race" measurement covers the client→WSL leg only.
 - Ctrl-C, bracketed paste and mouse reporting through the interop relay.

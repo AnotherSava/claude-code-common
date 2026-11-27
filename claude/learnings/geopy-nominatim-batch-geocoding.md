@@ -56,7 +56,9 @@ the guess at all.
 ## A precise hit on the wrong object passes both guards
 
 Expand a code or a booking system's shorthand to the official name before the lookup, and leave the row for a
-person where you cannot. The two guards above reject a coarse answer and an empty one; neither rejects a
+person where you cannot. The city and coarseness guards reject a coarse answer and one in
+the wrong town, and a lookup that finds nothing returns `None`, which needs its own check before them; neither
+guard rejects a
 precise answer about something else. `BCN-SANTS, Barcelona, ES` returns a restaurant 200 m from the station —
 `type=restaurant`, in the expected city, well-formed coordinates — and nothing in the response separates it
 from a correct hit.

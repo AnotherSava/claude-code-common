@@ -16,7 +16,7 @@ allowed-tools: Bash(python ~/.claude/skills/github-status/scripts/repos-status.p
 
 ## 1. Ensure the config exists
 
-If **Config file** above is `PRESENT`, go straight to step 2. Otherwise ask the user (via one
+If **Config file** in Context is `PRESENT`, go straight to step 2. Otherwise ask the user (via one
 `AskUserQuestion` call carrying both questions) for:
 
 1. **Projects root** — the absolute path to the directory holding all their local clones. Suggest
@@ -243,7 +243,7 @@ paste the detail sections at all.
   runs in parallel for every repo that is behind and has no uncommitted changes. `--ff-only`
   guarantees no merge commits — a diverged branch fails safely and stays unpulled.
 - **Refuses an argument it does not recognise**, exiting 2 with the usage list, and `--help` prints
-  that list without scanning. Because the no-argument run is the full scan above, a lenient parser
+  that list without scanning. Because the no-argument run is the full fetch-and-pull scan, a lenient parser
   turns any typo or guessed flag into a two-machine fetch-and-pull nobody asked for — which is what
   probing this script for `--help` used to do.
 - **The report is one full-width block per project, machines side by side in a column each.** The
@@ -338,7 +338,7 @@ paste the detail sections at all.
   filenames are stable, so an open browser tab reloads onto the new report. Override with
   `--html` / `--state` / `--cache`. A
   scoped run adds `repo-status-<owner>-<repo>-state.json` and writes no HTML at all; it shares the
-  description cache above, which is the one artifact the two runs have in common, and `--html` is
+  description cache (`github-status-descriptions.json`), which is the one artifact the two runs have in common, and `--html` is
   refused rather than ignored.
 - **The only GitHub API call is the open-issue count** (`gh issue list --repo OWNER/REPO`), pinned to
   the origin slug so a fork reports its own issues and never its `upstream` parent's.
@@ -364,7 +364,7 @@ explicit-exclusion history.
 
 - Do NOT push, commit, stash, merge, rebase, or check out anything, on either machine. The only
   mutations to a repo's contents are `git fetch` and `git pull --ff-only` on clean repos — both
-  intentional, see above. The one write outside that is the description cache in each machine's
+  intentional, see **Fetches every run** and **Auto-pulls clean repos**. The one write outside that is the description cache in each machine's
   gitignored `tmp/`, which `--report` also writes on the peer; it is derived data, and deleting it
   costs a re-read and nothing else.
 - Do NOT scan paths outside each machine's configured `PROJECTS_ROOT`.

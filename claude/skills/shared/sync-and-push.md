@@ -19,7 +19,7 @@ Run `git fetch` and `git rev-list --left-right --count @{upstream}...HEAD`, then
 A push that cannot go through `push.py`, such as a rebased branch that needs `--force-with-lease`, still owes every
 step `push.py` would have taken around it: `review_scope.py forecast --publish` before it, and after it
 `review_scope.py push`, `notify_peer_pull.py`, `review_scope.py status` as `review-bookmark-status.md` describes,
-and the CI watch below, querying with `gh run list --repo <url of the remote pushed to> --commit <sha>` and
+and the **CI** watch, querying with `gh run list --repo <url of the remote pushed to> --commit <sha>` and
 re-querying until every workflow a push triggers has a run. A single query made before the list catches up reads as "no CI" while a run fails.
 
 - **CI.** For each `ci:` line `push.py` printed, make one `run_in_background` Bash call with the command it names, and

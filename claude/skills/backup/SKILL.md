@@ -40,12 +40,12 @@ shared edge, at `docs/backup-tenants.md` in a sibling `landlord` checkout. Read 
 or a convention — the arrangement is deliberate. If no such checkout is present, say so rather than
 guessing a slot: colliding with a neighbour's run is the one mistake this arrangement exists to prevent.
 
-Two names below are no longer the same thing. `<app>` is the project being backed up — it names the repo,
+Two names the Process uses are no longer the same thing. `<app>` is the project being backed up — it names the repo,
 the bucket, the B2 key and the units. `<shard>` is the Doppler project its credentials live in, now shared
 with other apps, each holding its own config `prd_<app>`. A bucket or a key named after the shard would be
 shared too.
 
-`~/.claude/learnings/restic-backblaze-b2-backups.md` has the *why* behind the non-negotiables below. This
+`~/.claude/learnings/restic-backblaze-b2-backups.md` has the *why* behind step 4's non-negotiables. This
 file tells you what to do; that one explains what it costs when you don't.
 
 ## Process
@@ -107,7 +107,7 @@ coordinates.** One consequence is worth repeating here rather than deferring, be
 
 ### 4. Write the job, the units and the template
 
-Model them on the closest neighbour (the inventory above says which). Non-negotiables, each of which
+Model them on the closest neighbour (the per-box inventory in the private repo says which). Non-negotiables, each of which
 fails silently if skipped:
 
 - **A fixed staging path.** restic records absolute source paths and `forget` groups snapshots by host
@@ -189,7 +189,7 @@ every rule carries every key. Measured 2026-10-07 across four tenants on one acc
 
 ### 9. Make its silence audible — invoke `heartbeat`
 
-Everything above is watched from inside the box. A timer that is disabled, a machine that is rebuilt
+Everything steps 1–8 set up is watched from inside the box. A timer that is disabled, a machine that is rebuilt
 without its units, a scheduled task deleted by an upgrade — none of them fail, they simply stop, and
 every check written so far stops with them. **A backup nobody would notice the absence of is the
 default outcome of this skill, not an unlikely one.**

@@ -60,7 +60,7 @@ Probing the offset **at noon UTC on that date** (not at "now") is what makes it 
 
 ## Don't re-anchor strings that already carry a time
 
-Timestamps from an external system (a media server, a webhook, an API) are **true instants** — their time of day is real data. Gate the noon-anchoring on the date-only regex, or you destroy it. This is why the shape test above matters more than it looks.
+Timestamps from an external system (a media server, a webhook, an API) are **true instants** — their time of day is real data. Gate the noon-anchoring on the date-only regex, or you destroy it. This is why the shape test in "The fix: anchor a calendar date at local noon" matters more than it looks.
 
 ## Test the round-trip, not the value
 

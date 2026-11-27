@@ -49,7 +49,7 @@ deploy after, since the reverse order reverts what the rotation just did.
 ## Verify the process, not the file
 
 A config file holding the new value proves nothing about what the process holds in memory, which is the
-whole failure above. Assert the behaviour the value controls instead. For a shared secret that means an
+whole failure this file opens with. Assert the behaviour the value controls instead. For a shared secret that means an
 authenticated request with the **old** value required to fail and the new one required to succeed, run
 against both ends — a rotation that reached one side looks identical from the file system to one that
 reached neither.

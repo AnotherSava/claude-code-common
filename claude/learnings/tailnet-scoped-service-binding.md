@@ -11,7 +11,7 @@ A narrow bind means the kernel never accepts the connection: the port is not eve
 LAN, and the HTTP parser is never reached. A source check means an off-scope caller is refused before any
 credential is compared. Each covers what the other cannot:
 
-- The bind cannot cover the **degraded** case (see below), a **stale** socket, or a route added later.
+- The bind cannot cover the **degraded** case (see "The two failure modes a narrow bind introduces"), a **stale** socket, or a route added later.
 - The source check cannot stop the port being probed, and it runs only after a connection is accepted.
 
 Run the source check *before* comparing the token, so an out-of-scope caller cannot even probe the secret.
@@ -114,7 +114,7 @@ delay are separate questions.
 
 ## Knowing *which* peer called: `tailscale whois`, not the token
 
-The source check above answers "is this caller on the tailnet". It does not answer "which machine is
+The source check from "Bind narrowly and check the source" answers "is this caller on the tailnet". It does not answer "which machine is
 this", and a shared bearer token cannot either: one secret across a fleet proves *a token-holder*, not a
 machine. So any field the sender uses to name itself — a `device_name` in the request body, an
 `origin_device` — is a **claim**, and if that field decides whose data the request becomes, any

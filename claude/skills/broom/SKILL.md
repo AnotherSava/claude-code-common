@@ -33,7 +33,7 @@ bash ~/.claude/scripts/reclaim-disk.sh --apply    # remove the FREE and REBUILD 
 ```
 
 Read the report before applying, every time, and read it *to the user* rather than summarising it as
-a total: the totals are the least trustworthy part (see the clonefile note below). Each row carries a
+a total: the totals are the least trustworthy part (see **`du` cannot measure a clonefile**). Each row carries a
 class, and the class is the whole argument for touching it:
 
 | Class | Means | Who decides |

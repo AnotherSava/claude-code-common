@@ -77,7 +77,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import file_lock  # noqa: E402  — sibling module, reachable only after the path insert above
+import file_lock  # noqa: E402  — sibling module, reachable only after the `sys.path.insert`
 import port_probe  # noqa: E402
 
 PUBLISH_PORT = 8788

@@ -14,7 +14,7 @@ trip it, not just Next.
 
 ## Live reload is a sufficient cause, not the only one — check before blaming the dev server
 
-The title above is how this was first written up, and it is too narrow. Verified 2026-09-11: the same
+This file's title is how this was first written up, and it is too narrow. Verified 2026-09-11: the same
 `Script injection timed out after 5000ms` came back from a **production build**, served over https by a real
 deployment, with **the tab visible and focused**. No HMR, no dev server, no backgrounded tab — and no build or
 window state that made screenshots work.

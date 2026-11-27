@@ -248,7 +248,7 @@ sys.exit(1 if red else 0)
 EOF
 ```
 
-The redirect is the same move as above, for the same reason: piping `gh` into the reader would hide
+The redirect is the same move as with `gh run watch`, for the same reason: piping `gh` into the reader would hide
 whether `gh` itself failed, and an API error returning no rows prints the same `FAILURES: none` a
 green build does.
 

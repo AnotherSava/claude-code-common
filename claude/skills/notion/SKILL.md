@@ -12,7 +12,7 @@ description: >-
 # Notion: two APIs, one decision table
 
 Notion is reachable two ways, and picking wrong is the usual failure. **Default to MCP.** Drop to the
-internal v3 API only for an operation on the closed list below — not on the first error.
+internal v3 API only for an operation on the closed list in *Which surface* — not on the first error.
 
 ## Context
 - Toolbox tooling: !`python -c "import notion_tools,pathlib;print(pathlib.Path(notion_tools.__file__).resolve().parents[3])" 2>/dev/null || echo MISSING`
@@ -39,7 +39,7 @@ token** is `MISSING`, v3 cannot authenticate — see *Running a v3 call* below.
 | **Date reminders** | **v3** | Lives inside the date property value. |
 | **Conditional row colours / banding** | **v3** | `format.conditional_color_rules` on the view. |
 | **Column widths, group entries** | **v3** | `format.table_properties[i].width` and the `format.collection_groups` array. Plain grouping and property visibility are **MCP** — `GROUP BY` / `SHOW` / `HIDE`. |
-| **Trash a row, page or view** | **v3** | MCP has no verb that trashes an individual row, page or view — though it *is* destructive elsewhere, see below. |
+| **Trash a row, page or view** | **v3** | MCP has no verb that trashes an individual row, page or view — though it *is* destructive elsewhere, see **MCP is not the safe surface**. |
 | **Bulk row edits (50+), or rows needing rich-text values** | **v3** | `notion-update-page` is one call per page; v3 batches ~50 per transaction. |
 
 Two things are impossible on **both** surfaces — stop looking: **column text alignment** (every field

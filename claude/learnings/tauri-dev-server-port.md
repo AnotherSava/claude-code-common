@@ -96,4 +96,4 @@ three files rather than run — starting the chain opens a window.
 Getting the resolved port into the frontend dev server is the other half of the same launch, and it is
 convention 015's step 3, in `conventions/versions/015-ports-from-registry/README.md`: Vite reads no `PORT`
 from the environment, so its config has to read it, and the refusal for a run that arrives without one
-belongs in a `configureServer` hook rather than at config load. Everything above is the Tauri CLI's half.
+belongs in a `configureServer` hook rather than at config load. Every other section of this file is the Tauri CLI's half.

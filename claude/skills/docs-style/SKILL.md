@@ -23,13 +23,13 @@ Ask nothing where the file's location fixes the reader. These conventions do not
 |---|---|---|
 | A skill's own files — `SKILL.md`, and whatever it ships under `references/` or `scripts/` | Claude, executing the procedure | Does not apply |
 | `learnings/<topic>.md`, `memory/*.md` | Claude, consulting it mid-task | Applies |
-| `README.md`, `docs/**`, a convention version README | A person | Applies — ask the questions below |
+| `README.md`, `docs/**`, a convention version README | A person | Applies — ask the questions in *Before the first sentence, ask* |
 
 **A skill's own files are out of scope, not merely a different depth.** Every rule here is about how a document reads to a person: an opening that gives the reason before the definition, a header whose content a reader can predict, a sentence that does not defend itself. A SKILL.md is a procedure Claude executes, and its constraints, commands and edge cases *are* the content — trimming them so they read better removes what a run needs. Leave them alone.
 
 **Name a learnings file for the problem shape when its rules outlive the tool.** That directory is indexed by filename, so `postgres-copy-prod-to-dev.md` is invisible to someone doing the same job on another engine — and four of its five traps were never about Postgres. Tool-named is right where the content is genuinely about that tool; shape-named is right where one tool is the worked example under rules that are not.
 
-Ask the questions below only where the path does not decide.
+Ask the questions in *Before the first sentence, ask* only where the path does not decide.
 
 ## Before the first sentence, ask
 
@@ -130,7 +130,7 @@ Anything else — what was tried, what it replaced, when it changed — belongs 
 
 **Never state what the reader has just read.** A sentence whose content the previous sentence already implied insults the person following along. The review comment this earns is *who could have thought* — for a line saying `/commit` commits the result.
 
-**Cutting has a floor, and you will find it by going through it.** Every rule above removes words, so the failure they produce together is a sentence so compressed that the reader cannot reconstruct what it means. That reads as confident and says nothing.
+**Cutting has a floor, and you will find it by going through it.** Every rule in *Sentences* removes words, so the failure they produce together is a sentence so compressed that the reader cannot reconstruct what it means. That reads as confident and says nothing.
 
 ❌ *Rules are not adopted, they are run.*
 
@@ -191,6 +191,6 @@ Then: is any paragraph arguing for a decision that is already made? Is any sente
 
 - Do NOT restructure a document's *content* to match a house shape — the layout of a docs site belongs to `github-pages`, and whether a page is still accurate belongs to `docs-relevance`
 - Do NOT apply these to code comments shorter than a few lines, commit messages, or chat replies — except "describe the current state", which binds a comment of any length and is in `CLAUDE.md` for that reason
-- Do NOT apply these to a skill's own files — `SKILL.md` and what it ships beside it are a procedure for Claude, not prose for a person; see the path table above
+- Do NOT apply these to a skill's own files — `SKILL.md` and what it ships beside it are a procedure for Claude, not prose for a person; see the path table in *When the path already answers it*
 - Do NOT rewrite a user's own words in a quote, an annotation, or a verbatim block
 - Do NOT cut a warning, a prerequisite, an assumption or an edge case to make a page shorter — brevity is never a reason to drop a constraint the reader needs

@@ -310,7 +310,7 @@ wording to `WRAP_UP_PROMPTS` in `claude/skills/skill-outputs/scripts/collect.py`
 Every summary with a prompt goes out as the page first. Write it with the Write tool to `tmp/wrap-up-summary.json`
 under **Repo root**, in the format the docstring of `review_picker.py` defines; the skill-outputs skill finds a page
 summary by that Write, so renaming the file means changing `WRAP_UP_SPEC_FILE` in its `collect.py`. One block per
-heading above, in the same order and left out on the same terms:
+step 7 summary heading, in the same order and left out on the same terms:
 
 - **Review** — a `triage` block with no heading, the page title standing in for it, whose `rows` are the workflow's
   `triage` list, passed as it came. The page numbers the
@@ -348,7 +348,7 @@ chat and shows no page.
 
 ### 8. Apply, commit and push
 
-Apply in this order. After a prompt, the gate's answer covers everything below; on the all-empty path, step 7's
+Apply in this order. After a prompt, the gate's answer covers every part of this step; on the all-empty path, step 7's
 all-empty summary paragraph says which parts apply. The only questions left are the ones a step
 names itself, each because it opens a window, drives a capture, settles a ping that did not go out, or covers
 what the gate could not see.
@@ -358,7 +358,7 @@ what the gate could not see.
 - **answer** is ordinary work. Do it now, in full. Its changes were made after the review, so
   they go in follow-up commits after the plan's own; add them to the plan, a group of their own
   unless they plainly belong to one already there. A decision that changes no code is recorded
-  by the reflection save below.
+  by the reflection save under **Saves**.
 - **memo** writes one file per item:
   `python ~/.claude/skills/memo/memos.py add --title "<short title>" "<the detail>"`, adding
   `--platform macos|windows` only when the detail itself names the box the work needs.
@@ -373,7 +373,7 @@ what the gate could not see.
   describes — `SendMessage` on this machine, `peer_relay.py send --project <project>` for the
   other one. Write the message to stand on its own under that skill's "What goes in the message".
   A ping the peer can act on now goes out here. One that depends on this side's work waits for
-  the push below. When no session for that project is live on this machine, start one as the
+  this step's push. When no session for that project is live on this machine, start one as the
   `peer` skill's **Find the session** describes (asking first, since it opens a window) and send
   to it. When the start is declined or refused, or the send is refused, `NOT SENT` or `unknown`,
   report it and ask whether to memo the item instead — never let a ping that did not go out read
@@ -391,7 +391,7 @@ number from step 7, or a slug looked up from one now, may name a neighbour by th
 so a memo the user captures while answering the gate renumbers everything below it, and so does every memo the `memo`
 disposition adds. Measured 2026-09-19: a finding presented as memo 4 was memo 5 by the time it was closed.
 
-**Commits.** Re-run `review_scope.py layout` if anything above changed the tree, regroup only what changed, and
+**Commits.** Re-run `review_scope.py layout` if any earlier part of this step changed the tree, regroup only what changed, and
 commit each group with `python3 ~/.claude/skills/shared/commit.py -F <message-file> [--reviewed] <paths…>`. A
 blocking privacy finding stops here and goes to the user with the finding, since nothing approved at the gate
 covered content that must not be published. Any other refusal is yours to fix and retry. Then
@@ -417,7 +417,7 @@ push.
 
 **Ship wrappers** says which of the two verbs this repo has configured. A verb reported `absent` is
 not configured here, and configuring it is `/deploy`'s and `/publish`'s own job, not this skill's — say
-nothing about that verb at all. Where both are absent and the release check below finds nothing, this
+nothing about that verb at all. Where both are absent and the **release** check finds nothing, this
 step produces no output, in its own turn or as a line in a later summary of the run.
 
 Offer the two separately and in this order, ahead of the release offer, and run each through the script the

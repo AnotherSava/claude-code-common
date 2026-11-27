@@ -130,11 +130,11 @@ faded to grey, new composited semi-transparent, laid out `old | new | overlay`.
 
 ## Update 2026-08-31: when automating capture *is* right
 
-The survey above still describes most projects, and its two objections stand — but they are about
+The survey in "Why capture is not automated" still describes most projects, and its two objections stand — but they are about
 missing preconditions, not an impossibility, and both can be supplied. Automated capture became the
 right call for a WPF desktop app whose settings window is pure, deterministic, local UI, and the
 `screenshot-relevance` skill now runs it under a per-screenshot policy (`auto` / `confirm` / `never`) the
-user sets once. What made it safe, in the order the objections appear above:
+user sets once. What made it safe, in the order that section raises the objections:
 
 - **The framing is recorded because the capture is a committed script**, not a remembered sequence of
   clicks — `docs/screenshots/capture/<id>.sh`. That is also the reason a hand-driven capture should
@@ -157,7 +157,7 @@ and `policy` governs replacement only — a `never` screenshot is still checked,
 
 ## Update 2026-09-02: a "genuinely unautomatable" session usually isn't
 
-The section above lists "a logged-in third-party game session" as unautomatable next to OAuth-gated
+"Why capture is not automated" lists "a logged-in third-party game session" as unautomatable next to OAuth-gated
 mail. That was wrong, and the reason it was wrong generalises: **the login was a property of where
 the shots had been taken, not of what they showed.** Six screenshots of a browser extension's side
 panel all documented the *project's own renderers*. Driving those renderers directly against a
@@ -205,7 +205,7 @@ Two preconditions I asserted and had not checked, both of which made the work lo
 
 ## Update 2026-09-20: the capture machinery decays too, and more quietly
 
-Everything above is about a frame going stale while the prose beside it stays true. The
+The rest of this file is about a frame going stale while the prose beside it stays true. The
 machinery that *produces* the frames decays the same way and is quieter about it, because a
 capture script runs only when a person re-shoots something — so a broken one waits in the
 repo until someone stages a window, and fails at the shutter. A capture that shells out to a

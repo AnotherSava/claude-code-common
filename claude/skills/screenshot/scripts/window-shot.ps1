@@ -110,7 +110,7 @@ public class WinShot {
 }
 '@
 
-# PerMonitorV2 (-4). Every geometry call below depends on this line.
+# PerMonitorV2 (-4). Every geometry call in this script depends on this line.
 [void][WinShot]::SetThreadDpiAwarenessContext([IntPtr](-4))
 
 function Get-TopLevelWindows {
@@ -301,7 +301,7 @@ Invoke-WithPointerAt -X $parkX -Y $parkY -Do {
 
         function Get-Over([System.Drawing.Color]$colour) {
             $back.BackColor = $colour
-            # Behind a popup, the SetWindowPos below shows the backdrop on its own,
+            # Behind a popup, the SetWindowPos call shows the backdrop on its own,
             # with SWP_NOACTIVATE; Show() would activate it and end the menu.
             if (-not $Popup) { $back.Show() }
             # SWP_NOACTIVATE|SWP_SHOWWINDOW: insert the backdrop directly BELOW the

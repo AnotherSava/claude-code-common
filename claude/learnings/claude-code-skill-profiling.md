@@ -2,7 +2,7 @@
 
 A procedural skill can read perfectly and still cost minutes. Measured 2026-09-30, `/commit` took 902 seconds over a five-line memo change in the tauri-dashboard repo and 1081 seconds in this one. Nothing in the harness reports that: the instruments Claude Code ships measure context tokens, and the number that hurts is wall-clock seconds.
 
-**Separate deliberate waiting from cost, and attribute per step, before drawing any conclusion.** In the tauri-dashboard run, 544 of those 902 seconds were two `sleep` calls polling a GitHub Actions run, which `/commit` does by design after the push; the commit itself existed at 294 seconds. Both mistakes available here were made in one sitting — reading the total as the skill's cost, then blaming the sub-skill a coarse segment table happened to name. The per-step table below is what settled it, and it disagreed with the segment table by 4.6× on the step that looked guilty.
+**Separate deliberate waiting from cost, and attribute per step, before drawing any conclusion.** In the tauri-dashboard run, 544 of those 902 seconds were two `sleep` calls polling a GitHub Actions run, which `/commit` does by design after the push; the commit itself existed at 294 seconds. Both mistakes available here were made in one sitting — reading the total as the skill's cost, then blaming the sub-skill a coarse segment table happened to name. The per-step table in "What the measurements showed" is what settled it, and it disagreed with the segment table by 4.6× on the step that looked guilty.
 
 ## Three costs, and which instrument sees each
 
@@ -125,7 +125,7 @@ Two consequences worth knowing before turning it on:
 
   Everything else, `WebSearch` and `SendMessage` included, was reachable only through `ToolSearch`. So a skill instructing "use Grep to find …" or "Glob `**/x.py`" silently loses that step in a background fork, while `git grep --untracked` and `git ls-files` survive. Both of `/commit`'s candidates carried exactly one such instruction.
 
-  `Edit` and `Write` being present is the other half of the checkpoint warning above: a fork can write, so proposal-only is a restriction to impose with `disallowed-tools`, never a default to rely on.
+  `Edit` and `Write` being present is the other half of the `/rewind` checkpoint warning: a fork can write, so proposal-only is a restriction to impose with `disallowed-tools`, never a default to rely on.
 
 - **A fork is not free to start.** That probe did two tool calls and spent 50k tokens and 23 seconds, most of it startup context. Against `/docs-relevance` at 86 seconds that trades well; against `/clean-code` at 12 seconds it does not. Price the startup before forking a cheap step.
 
@@ -140,12 +140,12 @@ Testing a Context line means running the skill, and running `/yolo` commits and 
 - **A throwaway probe skill.** A skill created mid-session is picked up with no restart and re-read on every invocation, so a minimal skill holding only the lines under test can be invoked once and deleted.
 - **`claude plugin eval` with a recorded transcript.** A case's `context.history_file` names a `.jsonl` transcript to resume, and the case's prompt becomes the next user turn — so a real session can be replayed up to the point of invocation. `results.json` carries `durationSeconds` and `costUsd`, and `prompt.md` frontmatter caps a case with `max_turns` and `timeout_seconds`. Graders of type `regex`, `tool_used`, `tool_order` and `file_exists` read the transcript and cost nothing; `llm` and `baseline` call a judge model. Run with `--ablation none` while iterating, since the default runs every case with and without the plugin.
 
-Both routes need the skill reachable as a plugin. The `--plugin-dir` layout above is verified to satisfy `plugin details`; whether `plugin eval` accepts the same inline directory as an ablation target is untested here.
+Both routes need the skill reachable as a plugin. The `--plugin-dir` layout from "Measuring a skill that is not in a plugin" is verified to satisfy `plugin details`; whether `plugin eval` accepts the same inline directory as an ablation target is untested here.
 
 ## Availability
 
 Verified on 2.1.251: `claude plugin details`, `claude plugin eval` and `claude plugin validate` are all present in `claude plugin --help`. Secondary write-ups give version floors of 2.1.269 for `eval` — they are wrong, or the floor is older than they say. Check the binary rather than a blog post.
 
-**Do not reach for `/skill-doctor` on this machine.** It is gated behind a feature flag, and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` blocks the flag fetch, so the command reports `Unknown command` and the `/plugin` **Stats** tab that holds its report stays hidden. That setting is deliberate and stays — `essential-traffic-hides-gated-commands` in this repo's project memory records the decision. The shell subcommands above are unaffected, which makes `claude plugin details` the usable substitute for the context-cost half of what `/skill-doctor` reports. Its docs also say it needs 2.1.252 or later and is unavailable over Remote Control.
+**Do not reach for `/skill-doctor` on this machine.** It is gated behind a feature flag, and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` blocks the flag fetch, so the command reports `Unknown command` and the `/plugin` **Stats** tab that holds its report stays hidden. That setting is deliberate and stays — `essential-traffic-hides-gated-commands` in this repo's project memory records the decision. The `claude plugin` subcommands are unaffected, which makes `claude plugin details` the usable substitute for the context-cost half of what `/skill-doctor` reports. Its docs also say it needs 2.1.252 or later and is unavailable over Remote Control.
 
 The listing budget is governed by `skillListingBudgetFraction` and `skillListingMaxDescChars`; the official docs give 1,536 characters as the per-entry cap and do not publish a default for the fraction. When the listing overflows, Claude Code drops the descriptions of the skills invoked least — so an over-budget listing degrades triggering silently rather than reporting an error.

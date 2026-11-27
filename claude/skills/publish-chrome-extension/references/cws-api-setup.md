@@ -1,12 +1,12 @@
 # Chrome Web Store API — one-time OAuth setup
 
 The Web Store API uses OAuth2 with a refresh token tied to the **publisher's Google account**.
-Everything below happens once per machine/account; afterwards `cws.sh` mints short-lived access
+Everything in this file happens once per machine/account; afterwards `cws.sh` mints short-lived access
 tokens automatically.
 
 Canonical upstream walkthrough (with screenshots): the
 [fregante guide](https://github.com/fregante/chrome-webstore-upload/blob/main/How%20to%20generate%20Google%20API%20keys.md).
-The steps below are the condensed version wired to this skill's helper script.
+The steps in this file are the condensed version wired to this skill's helper script.
 
 ## 1. Create the OAuth client
 

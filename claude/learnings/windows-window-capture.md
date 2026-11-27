@@ -2,7 +2,7 @@
 
 Verifying a desktop app's UI by screenshot has two pitfalls: full-screen capture grabs whatever the user has on screen (privacy + the target may be covered), and `Graphics.CopyFromScreen` of the window's rect still captures whatever is *visually on top* — a fullscreen video or overlay above the target wins, returning its pixels instead of the app's.
 
-The fix is `PrintWindow` with `PW_RENDERFULLCONTENT`, which asks the window to render its own content into a DC regardless of occlusion or z-order. Flag `3` is the usual value and is `PW_CLIENTONLY | PW_RENDERFULLCONTENT` — the client-only half restricts the copy to the client area, which matters once you start comparing the result against a screen grab (see below). It works with WebView2-backed windows (Tauri, Electron, WebView2 apps), where the plain `PrintWindow` flag `0` often returns black.
+The fix is `PrintWindow` with `PW_RENDERFULLCONTENT`, which asks the window to render its own content into a DC regardless of occlusion or z-order. Flag `3` is the usual value and is `PW_CLIENTONLY | PW_RENDERFULLCONTENT` — the client-only half restricts the copy to the client area, which matters once you start comparing the result against a screen grab (see "`PrintWindow`'s alpha channel is not the window's transparency"). It works with WebView2-backed windows (Tauri, Electron, WebView2 apps), where the plain `PrintWindow` flag `0` often returns black.
 
 Getting the window handle: `(Get-Process <name>).MainWindowHandle` is reliable. `FindWindowW($null, "<title>")` can fail to find Tauri/WebView2 windows even when the title matches — don't debug that path, just use the process handle.
 
@@ -39,7 +39,7 @@ Caveats:
 - *(fallback, if you can't set DPI awareness)* Size the bitmap **larger** than the rect (e.g. `1.6×w, 1.8×h`), clear it to a sentinel color (magenta) before `PrintWindow` so the real content boundary is visible, then crop. The sentinel margin also confirms you captured everything rather than clipping.
 - If the window resizes between `GetWindowRect` and `PrintWindow` (e.g. a content-fit auto-resize), the bitmap clips or letterboxes — capture again with a fresh rect (and oversize the bitmap per the previous point).
 - Prefer this over full-screen `CopyFromScreen` even when the window is visible: it avoids capturing the user's unrelated screen content.
-- **Driving the app to a state before capture** *(see also the UI Automation section below)*: to position the cursor or trigger the app at exact physical coordinates against a PerMonitorV2 app, declare the *driver* (PowerShell) process PerMonitorV2-aware — `SetProcessDpiAwarenessContext((IntPtr)(-4))`, not just `SetProcessDPIAware()` — otherwise `SetCursorPos` and `Screen` bounds are DPI-virtualized and land wrong on a scaled monitor. `keybd_event` fires `RegisterHotKey` global hotkeys and is seen by `GetAsyncKeyState`, so you can trigger the app's hotkey and hold modifiers (e.g. Shift) programmatically. Park the cursor away from the region of interest before capturing so the crosshair/pointer isn't baked into the shot. For gestures the OS only honors inside a real move/resize loop — dragging, snapping, double-clicking a custom title bar — see `windows-gesture-simulation.md`.
+- **Driving the app to a state before capture** *(see also "Driving a tray icon and its menu with UI Automation")*: to position the cursor or trigger the app at exact physical coordinates against a PerMonitorV2 app, declare the *driver* (PowerShell) process PerMonitorV2-aware — `SetProcessDpiAwarenessContext((IntPtr)(-4))`, not just `SetProcessDPIAware()` — otherwise `SetCursorPos` and `Screen` bounds are DPI-virtualized and land wrong on a scaled monitor. `keybd_event` fires `RegisterHotKey` global hotkeys and is seen by `GetAsyncKeyState`, so you can trigger the app's hotkey and hold modifiers (e.g. Shift) programmatically. Park the cursor away from the region of interest before capturing so the crosshair/pointer isn't baked into the shot. For gestures the OS only honors inside a real move/resize loop — dragging, snapping, double-clicking a custom title bar — see `windows-gesture-simulation.md`.
 
 ## The edges are where a screen capture goes wrong
 
@@ -67,9 +67,9 @@ colour `C` at coverage `a` over backdrop `B` the screen shows `O = C*a + B*(1-a)
 `O_k = C*a`, over white `O_w = C*a + 255*(1-a)`, giving `a = 1 - (O_w - O_k)/255` and `C = O_k / a`.
 Exact for any partial coverage; write it as a PNG with alpha and it composites correctly on a light
 page or a dark one. The screenshot skill's `scripts/window-shot.ps1 -Method Alpha` implements
-it, `-Popup` included for the menu case below.
+it, `-Popup` included for the menu case in "Photographing a popup menu".
 
-**A known shape needs only one capture.** The solve above exists because both the colour and the
+**A known shape needs only one capture.** The two-backdrop solve exists because both the colour and the
 coverage are unknown at a boundary pixel. When the subject is a shape you can *describe* — a rounded
 rectangle, a panel, a card — its geometry supplies the coverage, and one capture is enough: build the
 mask analytically at 8x and downsample. Two details decide whether it looks right.
@@ -134,7 +134,7 @@ window's own surface is a corner showing what is behind it.
 
 **Both captures have to cover the same rectangle, or the comparison invents its own
 answer.** Flag `3` includes `PW_CLIENTONLY`, so the copy stops at the client area
-while the screen grab above is of the window rect. On a decorated window those are
+while the `CopyFromScreen` grab is of the window rect. On a decorated window those are
 different rectangles, and `PrintWindow` writes nothing at all outside the client
 area — so those pixels keep whatever the destination bitmap was initialised to, and
 a corner reading "not the window's colour" there says nothing about transparency.
@@ -154,7 +154,7 @@ differ with the window's geometry. So do not grep for a sentinel colour; the tel
 that the two captures cover different rectangles, which makes everything outside the
 client area inadmissible whatever it reads.
 
-The widget measured above has custom chrome, where window rect and client rect
+The widget in the corner table has custom chrome, where window rect and client rect
 coincide and the clipping is a no-op — which is why the procedure held there.
 Elsewhere, grab the client rect on both sides or pass flag `2`.
 
@@ -193,7 +193,7 @@ neither, so reach for it first when the question is just *is this transparent*.
 
 - The tray icon is a `Button` whose `Name` is the app's tooltip; find it by walking
   `RootElement.FindAll(Descendants, ControlType.Button)`. If its rect looks off-screen, the *driver*
-  process is DPI-virtualized — see the DPI caveat above.
+  process is DPI-virtualized — see the DPI-awareness note in the opening section.
 - **A synthetic right-click opens the tray menu only sometimes.** Poll for the menu item for a few
   seconds rather than sleeping a fixed interval, and re-run on failure; a script that assumes it
   opened fails intermittently and looks like a different bug each time.

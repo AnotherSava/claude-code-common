@@ -12,7 +12,7 @@ Editing an *existing* rule is affected too, not just additions: e.g. adding a se
 
 **Fix:** stop the dev server, `rm -rf .next` (the *whole* dir), restart. Forces a clean CSS regen. Partial clears do **not** work — the dev cache lives under `.next/dev/` (`.next/dev/cache/turbopack/`), so removing `.next/cache`, `.next/static`, or `.next/server` leaves the stale compile intact.
 
-**Ask `next build` whether your code is wrong, before clearing anything.** The browser probe below tells you a rule is missing from the *dev* bundle and cannot say whether that is staleness or a class you wrote wrong — and those want opposite responses. A production build compiles from scratch every time, so grepping **its** CSS answers what the dev chunk cannot:
+**Ask `next build` whether your code is wrong, before clearing anything.** The "Verify from the browser" probe tells you a rule is missing from the *dev* bundle and cannot say whether that is staleness or a class you wrote wrong — and those want opposite responses. A production build compiles from scratch every time, so grepping **its** CSS answers what the dev chunk cannot:
 
 ```bash
 npm run build
@@ -58,10 +58,10 @@ Links with no colour class still inherit; links with one now honour it. (Same re
 
 ## Some arbitrary utilities never generate — even after `rm -rf .next`
 
-Distinct from the stale-cache case above: a small set of arbitrary utilities refuse to appear in the bundle *at all*, no matter how many clean rebuilds you do. Reproduced:
+Distinct from the stale-cache case in "Turbopack serves stale CSS after adding new utilities": a small set of arbitrary utilities refuse to appear in the bundle *at all*, no matter how many clean rebuilds you do. Reproduced:
 
 - **A hover-variant of a `[var(--theme-color)]` background:** `hover:bg-[var(--color-border)]` (where `--color-border` is a `@theme` colour) was verified absent from every stylesheet after **two full `.next` clears + restarts** — while `group-hover:text-[var(--color-text)]` on the *same element* generated fine, and plain `bg-[#c4c4cc]` in a quoted className works. So it's specific to certain arbitrary-value + variant combinations (the arbitrary `bg-[var(--color-border)]` likely competing with the theme-generated `bg-border` utility). Clearing `.next` again does nothing.
-**Fix when a utility stubbornly won't generate:** stop fighting the scanner — use a **named class in `globals.css`** (`.wn-dl:hover { … }`), the **semantic `@theme` utility** (`bg-border` instead of `bg-[var(--color-border)]`), or an **inline `style`** for the resting bits. Named hand-written rules always emit (subject only to the stale-cache clear above); the design reference's own hover affordances (`.wn-icobtn`, `.wn-dllink`) are done exactly this way.
+**Fix when a utility stubbornly won't generate:** stop fighting the scanner — use a **named class in `globals.css`** (`.wn-dl:hover { … }`), the **semantic `@theme` utility** (`bg-border` instead of `bg-[var(--color-border)]`), or an **inline `style`** for the resting bits. Named hand-written rules always emit (subject only to the stale-cache `rm -rf .next` clear); the design reference's own hover affordances (`.wn-icobtn`, `.wn-dllink`) are done exactly this way.
 
 **Confirm it's really missing** (not just stale) before clearing `.next` yet again: iterate `document.styleSheets` for a rule whose `selectorText` matches the element (or contains the escaped class) — an empty result after a clean rebuild means the utility genuinely wasn't emitted, so switch approaches instead.
 
@@ -158,9 +158,9 @@ Generated as `.@container { container-type: inline-size }` and `@container (min-
 
 Reach for it when *how tall a box turned out* decides what goes inside it and the server cannot know the height — e.g. a calendar block placed in minutes and multiplied into pixels by a user-set scale. The block then reveals a line at a time as it grows, entirely in CSS, and the query sees the height the element **actually got**, clamping and min-height floors included. That is strictly better than re-deriving it in JS, which can only compute the height it *asked* for.
 
-**`hidden` plus a container variant works, because variants sort last.** Both set `display` and both are a single class, so specificity ties and source order decides. Tailwind emits every container-query variant after the plain utilities, so `class="hidden [@container(min-height:38px)]:flex"` is hidden by default and flex once it fits. The order you write them in the `class` string is irrelevant, as always — check the emitted order instead (see the probe below).
+**`hidden` plus a container variant works, because variants sort last.** Both set `display` and both are a single class, so specificity ties and source order decides. Tailwind emits every container-query variant after the plain utilities, so `class="hidden [@container(min-height:38px)]:flex"` is hidden by default and flex once it fits. The order you write them in the `class` string is irrelevant, as always — check the emitted order instead (see "Ask the compiler whether a class exists").
 
-**Size queries measure the content box in BOTH axes.** The inline-axis trap above applies to height too, and it compounds down the tree: the queried box is the element's height less *its own* padding and border, after its ancestors have taken theirs. A block styled `height: H` whose text div sits inside a 1px border and `py-1`, under a wrapper contributing `pb-0.5`, queries at `H − 12`. Translate existing pixel thresholds by that constant rather than re-guessing them, then confirm by sweeping the height and reading off the flip point:
+**Size queries measure the content box in BOTH axes.** The inline-axis trap under "Container queries are core in v4" applies to height too, and it compounds down the tree: the queried box is the element's height less *its own* padding and border, after its ancestors have taken theirs. A block styled `height: H` whose text div sits inside a 1px border and `py-1`, under a wrapper contributing `pb-0.5`, queries at `H − 12`. Translate existing pixel thresholds by that constant rather than re-guessing them, then confirm by sweeping the height and reading off the flip point:
 
 ```js
 const el = block.querySelector('[title]').children[1];

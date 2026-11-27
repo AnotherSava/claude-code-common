@@ -119,7 +119,7 @@ directory and does not match the file — measured in the same repo, `-v skills/
 Also worth auditing: any instruction of the form "`git check-ignore` must exit 0" — or "repeat until it
 exits 1" — written near a `!` pattern is probably asserting the opposite of what it intends. Check the
 path form before calling one wrong, though: a trailing-slash directory argument behaves, per the
-measurement above, and `--stdin` callers that read the *output records* rather than the exit status are
+2026-10-01 trailing-slash measurement, and `--stdin` callers that read the *output records* rather than the exit status are
 unaffected either way.
 
 ## A directory-only pattern needs the directory to exist before it will match
@@ -146,7 +146,7 @@ asserting a new rule will take effect.
 
 ## `--no-index` asks a different question, and which one you want depends on the job
 
-The index-consulting behaviour above is a limitation only when you are asking about the *rules*. Asked
+The index-consulting behaviour of `git check-ignore` (a tracked path comes back as not ignored) is a limitation only when you are asking about the *rules*. Asked
 about a *file*, it is the whole point, and `--no-index` is the opt-out. Measured 2026-09-15 on a
 throwaway repo with `/scratch/` ignored, `scratch/package.json` committed through `git add -f`, and
 `scratch/other/package.json` left untracked:

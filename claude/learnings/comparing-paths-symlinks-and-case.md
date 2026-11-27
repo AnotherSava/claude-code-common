@@ -81,7 +81,7 @@ Three things have to fold, and missing any one of them reopens the hole:
 
 - **The collision test.** `candidate.casefold() in {n.casefold() for n in taken}`.
 - **The filter that builds `taken`.** A `name.endswith(".md")` test skips `Case-Test.MD`, so the
-  file never enters the set the collision test consults — the guard above is then correct and
+  file never enters the set the collision test consults — the casefold collision test is then correct and
   consulted an incomplete set. This one is easy to miss precisely because the *stem* logic looks
   fixed.
 - **The lookup that resolves a name back to a file**, or the entry becomes unreachable by every

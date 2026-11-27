@@ -8,7 +8,7 @@ Source references are to qBittorrent's tag `release-5.1.0`, read on 2026-09-24. 
 - `WebUI\LocalHostAuth=false` ("Bypass authentication for clients on localhost") makes loopback requests need no login; qBittorrent starts a session for them itself (`WebApplication::isAuthNeeded`, `src/webui/webapplication.cpp`). Any program on the machine can then drive qBittorrent.
 - Without the bypass, a request answers HTTP 403, which is neither the add's `Fails.` nor a connection error. Report it as its own case.
 - The keys live in `src/base/preferences.cpp`; the session keys in `src/base/bittorrent/sessionimpl.cpp`.
-- **Through the Options dialog it needs no restart.** Tools → Options → Web UI, switch it on, set the address, tick the bypass, Apply: `app/version` answered at once from the same process (verified on 5.1.0, 2026-10-04). Only the ini-editing route below costs an exit.
+- **Through the Options dialog it needs no restart.** Tools → Options → Web UI, switch it on, set the address, tick the bypass, Apply: `app/version` answered at once from the same process (verified on 5.1.0, 2026-10-04). Only the ini-editing route under "Shutting it down" costs an exit.
 
 ## Adding a torrent: `POST /api/v2/torrents/add`
 
@@ -56,7 +56,7 @@ There is no CLI shutdown. `cmdoptions.cpp` defines `--save-path`, `--add-stopped
 
 ## Editing `.fastresume` offline, to relocate or rename a torrent
 
-Renaming the files a torrent seeds, or moving them, breaks it: libtorrent looks for the old names and the torrent errors with `fast resume rejected … mismatching file size`, which it also reports for a file that is simply gone. Repairing it means rewriting the resume data, and with the Web UI off that is the only route. Everything below is bencoded, in `BT_backup` beside the `.torrent`, named `<infohash>.fastresume`.
+Renaming the files a torrent seeds, or moving them, breaks it: libtorrent looks for the old names and the torrent errors with `fast resume rejected … mismatching file size`, which it also reports for a file that is simply gone. Repairing it means rewriting the resume data, and with the Web UI off that is the only route. The resume data is bencoded, in `BT_backup` beside the `.torrent`, named `<infohash>.fastresume`.
 
 | Key | What it holds |
 |---|---|

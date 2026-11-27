@@ -2,7 +2,7 @@
 
 A server bound to `127.0.0.1` with no authentication is reachable from every web page the user has open. The page usually cannot read the answer, but it can send the request, and a page whose domain is DNS-rebound to `127.0.0.1` can do both. The legitimate callers of such a server — hooks, curl, urllib, PowerShell's web cmdlets, Node's `fetch` — send no `Origin` header, and browsers do. That asymmetry is the whole guard, and each edge of it has a trap.
 
-The browser rules below are from the WHATWG Fetch spec's "append a request `Origin` header" algorithm, read 2026-09-26. The server-side behaviour was verified with curl against a live axum 0.8 server, the one in tauri-dashboard's `http_server.rs` (`origin_blocked`, `csrf_refusal`). No exploit was run in a real browser.
+The browser rules in this file are from the WHATWG Fetch spec's "append a request `Origin` header" algorithm, read 2026-09-26. The server-side behaviour was verified with curl against a live axum 0.8 server, the one in tauri-dashboard's `http_server.rs` (`origin_blocked`, `csrf_refusal`). No exploit was run in a real browser.
 
 ## When a browser attaches `Origin`
 
@@ -18,7 +18,7 @@ The value is `null` instead of the page's origin in cases the page controls. The
 
 ## Refuse every `Origin`, `null` included
 
-Refuse any request that carries the header, whatever its value. An exemption for `null` looks harmless because `file://` pages send it, but an attacker sends `null` whenever it likes. A rebound page is same-origin with the server, so it can POST a JSON body with no preflight, and the recipe above makes that POST carry `Origin: null`. The exemption therefore admits exactly the request the check exists to stop. No tool-shaped caller needs it, and a `file://` page never could have read the reply anyway, since the server sends no CORS headers.
+Refuse any request that carries the header, whatever its value. An exemption for `null` looks harmless because `file://` pages send it, but an attacker sends `null` whenever it likes. A rebound page is same-origin with the server, so it can POST a JSON body with no preflight, and the `no-referrer` recipe in "When a browser attaches `Origin`" makes that POST carry `Origin: null`. The exemption therefore admits exactly the request the check exists to stop. No tool-shaped caller needs it, and a `file://` page never could have read the reply anyway, since the server sends no CORS headers.
 
 Do not allow the server's own loopback origin either. The server serves no pages, so the only client sending that value is one adding the header by hand. Make the `403` body say to send no `Origin` header instead, so that client fixes itself in one round trip. An agent sending `Origin: http://127.0.0.1:<port>` to look correct is a real, repeated case.
 

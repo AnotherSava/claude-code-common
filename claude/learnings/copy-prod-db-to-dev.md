@@ -56,8 +56,8 @@ A stream piped directly into the restoring client that dies halfway — dropped 
 as a *clean end of input*, so the client commits a half-loaded database and reports success. A file can be checked
 for a marker the dump tool writes only once it has finished.
 
-What that marker is depends on the format, and a size check is not one. Postgres writes the completion line
-above. A compressed archive is tested with `gzip -t`, which is what catches the case a size threshold cannot:
+What that marker is depends on the format, and a size check is not one. Postgres writes the `PostgreSQL database dump complete`
+line. A compressed archive is tested with `gzip -t`, which is what catches the case a size threshold cannot:
 measured, half of a 361 KB gzip archive passes any plausible size check and fails `gzip -t`.
 
 Delete the dump with a `trap` on EXIT; a data dump of a real system usually contains personal data.

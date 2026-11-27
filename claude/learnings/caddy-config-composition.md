@@ -44,7 +44,7 @@ other people write into, that means a dropped-in file can set box-wide options w
 and nothing in any log.
 
 **One real directive closes it.** With a non-empty block present, an imported file's keyless block is
-rejected by the "must be first" rule above. Pick something already at its default so the claim changes no
+rejected by the "must be first" rule. Pick something already at its default so the claim changes no
 behaviour — `admin localhost:2019` works — and say in a comment that the directive exists to *occupy* the
 block, or someone will remove it as redundant.
 

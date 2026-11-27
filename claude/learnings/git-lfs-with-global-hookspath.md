@@ -28,8 +28,8 @@ git lfs push --all origin <branch>
 ### History pushed before the hook fix
 
 Adding the call to the hook uploads objects only for commits pushed from then on. Every LFS object a
-repo pushed before that is still missing on the server, so after adopting the hook, run the repair
-above once in every repo that stores LFS content. The first symptom is a fresh clone. Measured
+repo pushed before that is still missing on the server, so after adopting the hook, run the `git lfs push --all`
+repair once in every repo that stores LFS content. The first symptom is a fresh clone. Measured
 2026-09-29 on a repo whose model files were pushed before the fix:
 
 - The clone printed `Object does not exist on the server: [404]`, `smudge filter lfs failed` and
@@ -56,4 +56,4 @@ An object the server has comes back with `actions.download`. Fetch that `href` a
 
 A bare repo on disk is a full LFS remote: git-lfs uploads to a `file://` URL through its built-in `lfs-standalone-file` adapter, into `<remote.git>/lfs/objects/<oid[0:2]>/<oid[2:4]>/<oid>`, where the test can look for the file. On Windows, write the URL with a drive letter (`file:///D:/…`, from `cygpath -m`). Native git-lfs cannot resolve a Git Bash `/d/…` path: the adapter fails with `chdir /d/…: The system cannot find the path specified`, and the push reports only `EOF`.
 
-Give each scratch repo its own `core.hooksPath` before any `git lfs` command runs in it, or git-lfs aims at the global hooks directory as described above.
+Give each scratch repo its own `core.hooksPath` before any `git lfs` command runs in it, or git-lfs aims at the global hooks directory as this file's opening describes.

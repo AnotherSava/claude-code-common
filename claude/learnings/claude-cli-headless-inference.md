@@ -3,7 +3,7 @@
 An app that needs text turned into JSON can shell out to the Claude CLI instead of calling the API, and on a
 subscription that is the cheaper arrangement — no API key, no per-token bill. What it costs is that you are
 running an **agent** to do a **transform**, and the defaults that make an agent good make a transform slow.
-One extraction took 85 seconds until the settings below were measured; the same work now takes 16.
+One extraction took 85 seconds until the settings this file describes were measured; the same work now takes 16.
 
 Everything here was measured against Claude Code 2.1.238 in a container, on two real confirmation emails put
 through a schema-constrained extraction prompt. Signing the container in, and telling a rate limit or a

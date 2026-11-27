@@ -2,7 +2,7 @@
 
 Some behaviors only exist inside the OS's *modal move/resize loop* — Aero Snap, drag-to-top maximize, snap-to-side, double-click-to-maximize on a custom title bar. They can't be reached by posting messages (`PostMessage`/`SendMessage` skips the loop) and can't be verified by inspection. Driving the real mouse is the only way to test them, and it works well enough to use as a regression check.
 
-Companion to `windows-window-capture.md` (which covers screenshotting the result) — the DPI rule below is the same one.
+Companion to `windows-window-capture.md` (which covers screenshotting the result) — the DPI rule in "Recipe" is the same one.
 
 ## Recipe
 

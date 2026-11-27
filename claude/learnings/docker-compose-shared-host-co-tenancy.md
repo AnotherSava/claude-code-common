@@ -20,7 +20,7 @@ outage where recreating the proxy is everyone's, so the two stay apart.
   (`import /etc/caddy/conf.d/*.caddy`), and reaches its app **by container name**.
 
 Put every tenant on one shared `edge` instead and each of them reaches all the others' apps directly, past
-every rule in any vhost — the authentication-bypass landmine below. Splitting a shared network costs one
+every rule in any vhost — the authentication-bypass of Landmine 5. Splitting a shared network costs one
 container recreation per tenant and no vhost change, since the proxy resolves the same container name on the
 new network, and tenants can move one at a time.
 
@@ -107,7 +107,7 @@ template field selector rejects the hyphen — so index the inspect JSON instead
 | What | Where | Layer | Wired in |
 |---|---|---|---|
 | `ingress-lint.py` | the dotfiles `scripts/` dir (global) | prevent, per repo | **nothing yet — run it by hand or from a repo's `commit-checks.sh`** |
-| `ingress-lint.py` (hook adapter) | the dotfiles `hooks/` dir (global) | the same check, on `PostToolUse` | **written and tested, not registered** — see below before writing another |
+| `ingress-lint.py` (hook adapter) | the dotfiles `hooks/` dir (global) | the same check, on `PostToolUse` | **written and tested, not registered** — see "The hook adapter already exists" before writing another |
 | `verify-tenancy.py` | the proxy-owning project's `bin/` dir, reaching the box as `/opt/landlord/bin/verify-tenancy.py` — no tenant keeps a copy | on-box structural check | run by hand |
 | `identity-check.py` | the dotfiles `scripts/` dir (global) | external identity assertion | every publish, via `IDENTITY_CHECK` |
 | an UptimeRobot keyword monitor per hostname | UptimeRobot, created through its API (`uptimerobot-api.md`) | external identity assertion, between publishes | continuous at the monitor's interval; one monitor asserts only the present half |
@@ -415,7 +415,7 @@ Three routes, and only the last is bad luck:
   — which is precisely the state during a maintenance window.
 - **Changing the project name.** Volumes are `<project>_<key>`, so editing `name:` at the top of the file
   points the stack at a fresh, empty volume and the proxy re-issues everything. Nothing is deleted and
-  nothing warns. This qualifies the "renaming a service is safe" note above: renaming a *service* is,
+  nothing warns. This qualifies the "renaming a service is safe" note: renaming a *service* is,
   renaming the **project** is not.
 
 The fix is the one already applied to the tenant networks — declare it external, create it out of band, so no

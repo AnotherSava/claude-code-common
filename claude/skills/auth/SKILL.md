@@ -23,7 +23,7 @@ Three things hold the pieces, and each fact has one home:
   credential. This skill repeats none of it, apart from two names its registration script needs: the
   group it creates is named after the app's compose project, and the key it reads is
   `AUTH_ADMIN_API_KEY`.
-- **This skill**: the method below, `module/signin.ts` with its three route files, `scripts/e2e.mjs`
+- **This skill**: the method its numbered sections set out, `module/signin.ts` with its three route files, `scripts/e2e.mjs`
   and `scripts/register-app.mjs`, and the recipes for an app's data under `references/`.
 - **The app**: an unchanged copy of the module, and its own single function that turns a session into
   that app's user.
@@ -221,7 +221,7 @@ variable **Register the app with the service** sets.
 
 ## 7. Register the app with the service
 
-This writes to the service and to the app's secret store. Show the user the values below and get their
+This writes to the service and to the app's secret store. Show the user the values step 2 collects and get their
 go-ahead first.
 
 1. Read the issuer from the contract and confirm the service answers:

@@ -17,7 +17,7 @@ No packaging, no vendoring, no submodule:
 ```python
 spec = importlib.util.spec_from_file_location("vhost_lint", os.path.join(landlord, "bin", "vhost-lint.py"))
 module = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = module          # before exec_module, not after — see below
+sys.modules[spec.name] = module          # before exec_module, not after — see "Register it in sys.modules"
 spec.loader.exec_module(module)
 return module.lint(path, None, None)
 ```
@@ -60,7 +60,7 @@ not a guess: here, whether the file is the one `VHOST_SRC` in `config/publish.en
 
 **But that gate has three answers, not two.** Its first coding was `if not vhost_src: return [], []`, which
 folded "this repo names a different file" together with "this repo names nothing" and skipped both in silence.
-Only the first is a decision. The second is the absent-dependency case below wearing different clothes, and it
+Only the first is a decision. The second is the absent-dependency case wearing different clothes, and it
 arrived at the same place: a checkout of a live tenant whose `config/publish.env` had not yet reached it printed
 `clean (2 file(s) checked)` over the vhost that repo's own commit gate calls this script to check, having
 applied no tenancy rule to it — the same sentence, to the character, that a real pass prints. Making the

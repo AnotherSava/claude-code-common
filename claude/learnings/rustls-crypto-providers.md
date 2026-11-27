@@ -51,7 +51,7 @@ aws-lc-rs is rustls 0.23's default provider. Differences that actually matter:
 | TLS 1.3 / 1.2 cipher suites | same 3 + 6, same order | same |
 | Signature algorithms | 19, incl. P-521 and ECDSA-SHA512 | 14 |
 | FIPS | available | `fn fips() -> bool { false }` |
-| Windows build | prebuilt NASM objects (above) | committed pre-assembled COFF objects, "no Perl, no nasm" |
+| Windows build | prebuilt NASM objects (see the NASM section) | committed pre-assembled COFF objects, "no Perl, no nasm" |
 | Releases | ~15/year, corporate | last crates.io release 0.17.14 (2025-03), 500+ commits unreleased, bus factor 1 |
 
 Do **not** justify a switch on "ring is unmaintained": RUSTSEC-2025-0007 was *withdrawn* in

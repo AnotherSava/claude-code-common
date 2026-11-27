@@ -74,7 +74,7 @@ vocabulary or its delimiters.**
 
 ## The layer above: the body can claim ROUTING, and a fixed fence cannot stop it
 
-Everything above protects the header's *fields*. It does nothing about the relayed content itself — which
+The two defences protect the header's *fields*. It does nothing about the relayed content itself — which
 you cannot sanitize, because it is the message. Found 2026-08-30, one layer up from the original bug, in
 the same relay.
 

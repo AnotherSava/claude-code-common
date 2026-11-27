@@ -37,7 +37,7 @@ Namespace custom images, e.g. "visited-star".
 ## Prefer a circle layer to an SDF symbol when you can't verify rendering
 
 An SDF icon fails *invisibly* when the image isn't built as a distance ramp (see
-above) — nothing draws and no error is raised. A `type: "circle"` layer needs no
+"Data-driven colored markers via SDF icons") — nothing draws and no error is raised. A `type: "circle"` layer needs no
 image, supports the same data-driven colour and radius, and has no equivalent silent
 failure mode. Reach for SDF only when the mark must be a real shape.
 

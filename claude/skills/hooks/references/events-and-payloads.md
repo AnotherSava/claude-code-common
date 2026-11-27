@@ -46,7 +46,7 @@ Gates on tool *arguments* and is evaluated before any process spawns:
 { "matcher": "^Write$", "hooks": [ { "type": "command", "if": "Write(//**/SKILL.md)", "command": "…" } ] }
 ```
 
-**Put `if` inside the hook object**, as above. This example previously showed it as a sibling of `matcher`;
+**Put `if` inside the hook object**, as the example does. This example previously showed it as a sibling of `matcher`;
 whether that form also works is untested, and the live `settings.json` — the only instance known to fire — uses
 the placement shown here. Prefer the proven one.
 

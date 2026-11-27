@@ -79,7 +79,7 @@ gates writes by path; `nextjs-server-actions-path-gating.md` covers it in both d
 - **Never put recurring background work behind a server action.** Actions are for things a user did. A route is for
   everything the page does on its own — polling, revalidating, pinging, reporting.
 - **A comment claiming a sync is "non-blocking" is a claim about the sync, not about the queue.** The one in the
-  case above said exactly that, and was right about its own throttle and wrong about everything behind it.
+  2026-09-11 video-player case said exactly that, and was right about its own throttle and wrong about everything behind it.
 - **Order matters even between two of your own effects.** Effects dispatch in declaration order, so an effect that
   fires a secondary lookup declared *above* the one that starts the real work puts a round trip in front of it.
   Moving the declaration is the whole fix.

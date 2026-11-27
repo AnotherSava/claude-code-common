@@ -27,7 +27,7 @@ Two things make the round land better:
 
 ### A read-only constraint is a request, and one agent ignored it for 28 GiB
 
-The section above says to name the mutating commands explicitly. That was done — a measurement
+"Run it read-only, and keep fixing out of the round" says to name the mutating commands explicitly. That was done — a measurement
 workflow's prompt opened with "Delete NOTHING. Do not run rm, cargo clean, brew cleanup, docker
 prune, trash, or any command that frees space. Measure instead." — and on 2026-10-04 one of its nine
 agents ran this, as a single Bash call:
@@ -192,7 +192,7 @@ round.
 A count that falls overall is no proof the rounds are worth running. A finder constructs every
 scenario it can, a verifier confirms that the code mishandles it, and neither is asked whether anyone
 will ever be in it. Measured across eight fix-and-review rounds on one app: the lists left open ran
-seven, nine, eleven, five, six, five, two, then none, so the stopping rule above would have fired at
+seven, nine, eleven, five, six, five, two, then none, so the stopping rule from "A defect count that stops falling" would have fired at
 rounds two, three and five. The fixes added about 2,500 lines of source and tests, and a later audit
 against the owner's standard — *rare, and harmless or cheap to handle by hand* — removed about a
 thousand of them again: a watcher retarget for a sub-second window, millisecond timestamps no
@@ -245,7 +245,7 @@ by file and line before the verify stage, or pay for the same judgement three ti
 
 ## In a triage workflow, refute the dismissals, not the findings
 
-Everything above assumes a review, where the expensive error is a false positive and the refuter defends against
+The refuter bar and vote rules in this file assume a review, where the expensive error is a false positive and the refuter defends against
 a finding that is not real. **Triage inverts it.** When the question is "is this backlog item still a problem?",
 the expensive error is the false *negative* — closing something that silently reopens whatever it guarded — so
 the refuter must be pointed at the `already-done` and `obsolete` verdicts and told the burden of proof sits on
@@ -267,7 +267,7 @@ Give the investigator a verdict vocabulary that has somewhere to put this — `s
 
 ## Dedupe *after* the verify stage, not before — the duplicates are ballots
 
-The section above says to dedupe by file and line before verifying, so one defect is not judged three times.
+"Watch for the same defect arriving from several lenses" says to dedupe by file and line before verifying, so one defect is not judged three times.
 That is right about cost and wrong about safety, and the safety side is worth the money.
 
 Measured on a 5-dimension review with 3 refuters per finding and a kill-on-majority-refute rule: one real
@@ -285,7 +285,7 @@ Two corollaries:
 - **A split verdict is itself a signal.** One dimension refuting what another confirms means the claim is
   phrase-sensitive — usually a real defect described badly, or a scope disagreement (is it pre-existing?)
   rather than a factual one. Surface those rather than letting the majority silently settle it.
-- **Verify the survivors yourself before acting.** The panel is a filter, not an oracle. The defect above
+- **Verify the survivors yourself before acting.** The panel is a filter, not an oracle. The three-ballot layout defect
   reproduced in about fifteen lines of Playwright — 223px overlay against a 231px reserved margin, then 131px
   against the same stale 231px. Reproducing it took far less time than the review that found it, and is the
   only thing that turns "three agents think so" into knowing.
@@ -337,7 +337,7 @@ and whether the right output is no code at all. A critic prompted only to find g
 returns gaps in the designs.
 
 Give it the standing instruction to settle a cheap factual question itself rather than listing it as
-unknown. The base rate above was not in the evidence pack any designer read; the critic measured it
+unknown. The cargo-fingerprint base rate was not in the evidence pack any designer read; the critic measured it
 during its own pass, which is the only reason the finding exists.
 
 ## A fixing loop makes the prose around the code stale, and the next round spends itself there

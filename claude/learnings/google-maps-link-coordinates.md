@@ -5,7 +5,7 @@ button produces and typing a latitude is nobody's habit. Whether the link contai
 shared, and the failure mode is the dangerous direction: the page a link opens carries a coordinate that looks
 like the place and is the requesting computer.
 
-Everything below was measured against real links, from a server with no API key — on 2026-10-11 unless a
+Everything in this file was measured against real links, from a server with no API key — on 2026-10-11 unless a
 paragraph gives its own date.
 
 ## What a short link expands to
@@ -159,5 +159,5 @@ The gesture differs per device and the instruction has to say both, because a ph
 ## Related
 
 - `geopy-nominatim-batch-geocoding.md` is the other direction — an address to a point, with a geocoder. Reach
-  for it only where inventing a coordinate is acceptable; everything above exists because a guessed point is
+  for it only where inventing a coordinate is acceptable; everything in this file exists because a guessed point is
   indistinguishable from a checked one once stored.

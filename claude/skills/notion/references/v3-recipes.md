@@ -12,7 +12,7 @@ c = create_client()
 `COLL` is a collection id, `SPACE` a space id, `PAGE` a page/row block id — all dashed UUIDs. Notion
 colours everywhere: `default, gray, brown, orange, yellow, green, blue, purple, pink, red`.
 
-## Read a collection schema (needed by almost everything below)
+## Read a collection schema (needed by almost every recipe in this file)
 
 Property keys in the schema are rarely the display name. Notion generates opaque 4-char keys (`?YWO`,
 `bhVo`) for columns created in its UI; a collection you build through v3 keeps whatever keys you chose

@@ -12,7 +12,7 @@ Two sides:
 ```css
 .card {
   anchor-name: --card-anchor;
-  anchor-scope: --card-anchor;  /* see "scoping" below */
+  anchor-scope: --card-anchor;  /* see "Scoping" */
 }
 
 .card-tip {

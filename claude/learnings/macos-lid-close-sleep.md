@@ -26,7 +26,7 @@ Apple's own header says so. `IOPMLib.h`, on `kIOPMAssertPreventUserIdleSystemSle
 
 The other candidates are dead ends too:
 
-- `kIOPMAssertionTypeNoIdleSleep` — deprecated alias for the above, inherits the
+- `kIOPMAssertionTypeNoIdleSleep` — deprecated alias for `kIOPMAssertPreventUserIdleSystemSleep`, inherits the
   same limitation.
 - `kIOPMAssertionTypePreventSystemSleep` — the header calls it "not supported in
   any OS X releases", which is *stale* (it does create, and `caffeinate -s` uses
@@ -193,7 +193,7 @@ Developer ID **and** notarization; `SMJobBless` is deprecated *and* needs matchi
 Developer ID designated requirements. A hand-installed plist in
 `/Library/LaunchDaemons` **does** work for an ad-hoc-signed app — launchd does
 not signature-verify legacy daemons — which is what makes the boot-reset job
-below viable.
+in "Recovery layers" viable.
 
 ## Recovery layers
 
@@ -207,7 +207,7 @@ is not enough:
    spawned detached so it reparents to launchd. Survives `SIGKILL`, Force Quit,
    and `std::process::exit()`, which bypasses language-level destructors.
 4. **A boot-reset LaunchDaemon** — `RunAtLoad`, running `pmset -a disablesleep 0`.
-   Mandatory, because of the reboot persistence above. Its `Program` is an Apple
+   Mandatory, because of the reboot persistence under "Three things that make it dangerous". Its `Program` is an Apple
    platform binary, so the installing app's own signature is irrelevant.
 5. **Clear-on-start** — always release at app startup before anything can arm.
 
@@ -244,8 +244,7 @@ The dashboard project has a module for each path, sharing one predicate,
 `Status::is_live_work`, which is false for a session blocked on the user. Its
 `lid_awake.rs` drives the `pmset disablesleep` lever above and ships `off`, because that
 lever is privileged and system-wide; its sibling `idle_awake.rs` holds a plain idle
-assertion and ships **on**, for the reasons under "Holding the idle assertion yourself"
-below.
+assertion and ships **on**, for the reasons under "Holding the idle assertion yourself".
 
 ## Holding the idle assertion yourself
 

@@ -13,7 +13,7 @@ Sync this branch with its upstream and settle whatever the sync turns up. A dirt
 
 Read `~/.claude/skills/shared/bash-rules.md` for bash command constraints.
 
-The reference for every branch below is `~/.claude/learnings/git-stash-pull-safety.md`: it carries the recipes, the verification baselines, and the failure modes that produce no conflict at all. This file is the decision procedure, that one is the depth. Follow its section when a step names it rather than re-deriving a recipe it already holds.
+The reference for every branch of the Process is `~/.claude/learnings/git-stash-pull-safety.md`: it carries the recipes, the verification baselines, and the failure modes that produce no conflict at all. This file is the decision procedure, that one is the depth. Follow its section when a step names it rather than re-deriving a recipe it already holds.
 
 **When a message asked for this run** — every skill that pushes on the other machine sends one afterwards, `/yolo`, `/wrap-up`, `/release` and `/pr-merge` among them — the message is a claim, but this skill re-measures its premise in step 1: if nothing is inbound, say so and stop. Send no reply unless something needs the sender's attention; the `peer` skill covers anything the message asks beyond the pull.
 
@@ -25,7 +25,7 @@ The reference for every branch below is `~/.claude/learnings/git-stash-pull-safe
 
 ## Process
 
-1. **Measure the divergence, then settle the preconditions before touching anything.** Three inputs cannot come from the Context section above, for two separate reasons, and both are recorded in `~/.claude/learnings/skill-context-evaluator.md`. A `!` line whose command carries a revision range against `@{upstream}` is handed back to be run rather than preprocessed, while the same ref as a bare argument preprocesses fine. Worse, `!` lines are not evaluated in the order they are written, so any of them reading `@{upstream}` may see the ref as it stood *before* the Fetch line updated it. Nothing above is safe to read about the remote; a process step is, because every `!` line has finished by the time one runs. When this invocation was answered `Skill /pull is already loaded above; instructions unchanged` rather than rendering the Context section, no Context line ran this time, so first run `git fetch || echo FETCH-FAILED`, `git status --short` and `git diff --name-only HEAD` yourself and use those as **Fetch**, **Working tree status** and **Local changes vs HEAD** (`skill-context-evaluator.md`, the section on a skill invoked again). Then run all three here, one per Bash call, and refer to their output by the names given:
+1. **Measure the divergence, then settle the preconditions before touching anything.** Three inputs cannot come from the Context section, for two separate reasons, and both are recorded in `~/.claude/learnings/skill-context-evaluator.md`. A `!` line whose command carries a revision range against `@{upstream}` is handed back to be run rather than preprocessed, while the same ref as a bare argument preprocesses fine. Worse, `!` lines are not evaluated in the order they are written, so any of them reading `@{upstream}` may see the ref as it stood *before* the Fetch line updated it. Nothing above is safe to read about the remote; a process step is, because every `!` line has finished by the time one runs. When this invocation was answered `Skill /pull is already loaded above; instructions unchanged` rather than rendering the Context section, no Context line ran this time, so first run `git fetch || echo FETCH-FAILED`, `git status --short` and `git diff --name-only HEAD` yourself and use those as **Fetch**, **Working tree status** and **Local changes vs HEAD** (`skill-context-evaluator.md`, the section on a skill invoked again). Then run all three here, one per Bash call, and refer to their output by the names given:
    ```
    git rev-list --left-right --count @{upstream}...HEAD 2>/dev/null || echo NO-UPSTREAM
    git log --oneline -n 40 HEAD..@{upstream} 2>/dev/null || echo NONE
@@ -33,7 +33,7 @@ The reference for every branch below is `~/.claude/learnings/git-stash-pull-safe
    ```
    In order they are **Behind and ahead counts**, **Incoming commits** and **Incoming files**. Then stop wherever one of these holds:
    - **Upstream** is `NO-UPSTREAM` — this branch tracks nothing. Say so, signal per step 10, and stop.
-   - **Fetch** is `FETCH-FAILED` — report its text verbatim and stop, because every count below is then stale. Do not signal: an unmeasured remote is a real thing to come back to.
+   - **Fetch** is `FETCH-FAILED` — report its text verbatim and stop, because the three inputs this step measures are then stale. Do not signal: an unmeasured remote is a real thing to come back to.
    - **Behind and ahead counts** reads `0` on the left — already current. Say so, signal per step 10, and stop. Do not stash, merge, or touch the tree to confirm it.
 
 2. **Read the reference before acting.** Normally that is `~/.claude/learnings/git-stash-pull-safety.md` through the Read tool. When the repo being pulled *is* the dotfiles repo — it has `claude/learnings/` at its root — read the upstream copy instead, `git show @{upstream}:claude/learnings/git-stash-pull-safety.md`, because a behind checkout's documentation is behind by the same commits and this pull is what would fix it.

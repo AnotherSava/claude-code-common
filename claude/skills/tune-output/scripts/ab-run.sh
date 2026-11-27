@@ -14,7 +14,7 @@
 # The cwd is a scratch dir outside every repo, so no project CLAUDE.md and no git
 # status reach either arm.
 #
-# ISOLATION is the flag combination below, and it is not obvious. `--tools ""` does
+# ISOLATION is the flag combination this comment lists, and it is not obvious. `--tools ""` does
 # NOT disable anything — it is silently ignored, and a run using it reaches every
 # MCP server the user has configured. That failure is invisible in the output
 # unless a response happens to cite something it could only have fetched. What

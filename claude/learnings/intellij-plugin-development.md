@@ -13,8 +13,8 @@ while building a production plugin.
   the Gradle wrapper instead of relying on a system `gradle`: a machine whose
   PATH still carries an 8.x Gradle fails before configuring anything, with
   `IntelliJ Platform Gradle Plugin requires Gradle Gradle 9.0.0 and higher`.
-  Bootstrapping it from that older Gradle is covered under the upgrade chain
-  below.
+  Bootstrapping it from that older Gradle is covered under "Gradle plugin v2.x
+  upgrade chain".
 - **The `build` task does not produce the plugin zip.** `buildPlugin`
   registers its archive on the `intellijPlatformDistribution` configuration,
   and `assemble` depends only on `archives`, so neither `assemble` nor `build`

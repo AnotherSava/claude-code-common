@@ -64,18 +64,18 @@ docker compose up -d <app>
 
 ## Drill it against a throwaway, not against the live database
 
-The sequence above destroys a database, so exercising it on the real one is not a drill. Run it against a
+The restore sequence destroys a database, so exercising it on the real one is not a drill. Run it against a
 disposable container on the **same image pin** as production, feeding it a real dump:
 
 ```
 docker run -d --name restore-drill -e POSTGRES_USER=<role> -e POSTGRES_DB=<db> \
   -e POSTGRES_PASSWORD=<throwaway> postgres:<same-pin-as-prod>
-# wait for pg_isready, run the sequence above against restore-drill, compare row counts
+# wait for pg_isready, run the restore sequence against restore-drill, compare row counts
 docker kill restore-drill && docker rm -v restore-drill
 ```
 
 Compare counts against the live database rather than only checking that the load exited 0 — that comparison is
-what would have caught the truncation case above, and it is the reason to drill with a real dump rather than a
+what would have caught the silent-truncation case this file opens with, and it is the reason to drill with a real dump rather than a
 synthetic one.
 
 Two things a drill like this is uniquely good at finding, both of which it found: a guard that does not guard

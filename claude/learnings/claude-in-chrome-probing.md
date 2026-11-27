@@ -67,7 +67,7 @@ arrive *inside* the RPC response as a JSON-escaped string rather than as a downl
 "make a download happen and then find the file" problem disappears.
 
 **An intercepted list response is one page, not the whole list.** This is the trap that follows
-naturally from the above and produces a confidently wrong answer: the first response looked complete,
+naturally from intercepting the RPC response and produces a confidently wrong answer: the first response looked complete,
 had no obvious cursor, and reported 29 records — the real total was 807. Before treating an
 intercepted payload as the full set, look for a page token or a total count, or cross-check against a
 count the UI displays. A number that seems suspiciously small usually is one.
@@ -141,7 +141,7 @@ Then do the work *in the page* — counts, hashes, a diff against a known local 
 Two related dead ends when the goal is a file on disk:
 
 - **An anchor-click download may never produce a file** *under the name you asked for*. The click reports success and `~/Downloads/<name>` does not appear — but look before concluding nothing happened: Chrome writes the complete payload to a staging file called `.com.google.Chrome.XXXXXX` in the download directory and holds it there while its save prompt waits on the user. That file is finished and readable, so `cp` it and carry on; there is no need to interrupt anyone to click Save. Its size is the UTF-8 byte count, which is legitimately larger than the JS string `.length` for any payload with non-ASCII in it — that difference is not truncation.
-- **`computer{action:"screenshot"}` can fail with a script-injection timeout on a page where `javascript_tool` works fine.** Read the DOM instead of trying to look at it; this is not the wedged-renderer case above, and the tab is otherwise healthy.
+- **`computer{action:"screenshot"}` can fail with a script-injection timeout on a page where `javascript_tool` works fine.** Read the DOM instead of trying to look at it; this is not the wedged-renderer case in "When the screenshot is wedged but you actually need the pixels", and the tab is otherwise healthy.
 
 ### Posting the payload to a local sink does not work at all
 
@@ -172,7 +172,7 @@ The opened tab is a real tab, so `javascript_tool` can target it by id — which
 
 Two things that make the harvest itself cheap on a webmail SPA: setting `location.hash` navigates between messages **without reloading**, so `window` survives and one loop can accumulate across every message; and an attachment's own link (`a[href*="view=att"]` in Gmail, `disp=inline` → `disp=safe`) is fetchable same-origin with the session cookie already attached. Read the bytes with `fetch` → `arrayBuffer` → `btoa`, chunking the `String.fromCharCode` conversion at ~8 KB or it blows the argument limit.
 
-**Bridge to a localhost sink, not to a third-party origin.** The snippet above sends the user's mail attachment to an origin someone else operates, and auto mode's classifier refuses it — correctly, whatever the page then does with the bytes. Every action on that opened tab is refused too, including the `navigate` that would load it and the injection that would install its listener, so there is no way to complete the route as written. Serve the sink yourself instead: a loopback HTTP server whose page *ships* the listener, so nothing has to be injected into it.
+**Bridge to a localhost sink, not to a third-party origin.** The `window.open` bridge snippet sends the user's mail attachment to an origin someone else operates, and auto mode's classifier refuses it — correctly, whatever the page then does with the bytes. Every action on that opened tab is refused too, including the `navigate` that would load it and the injection that would install its listener, so there is no way to complete the route as written. Serve the sink yourself instead: a loopback HTTP server whose page *ships* the listener, so nothing has to be injected into it.
 
 ```js
 // in the tab holding the data — synchronous, which is the whole point
@@ -183,7 +183,7 @@ window.__w.postMessage(name + '|' + b64, 'http://127.0.0.1:3949');
 
 The sink page does `fetch('/save?name=' + name, {method: 'POST', body: b64})` — **same-origin**, so the server writes the file and no download privilege is involved anywhere.
 
-This survives the Local Network Access gate described above, and the reason is worth keeping straight: LNA gates a *subresource* request from a public page to a private address, which is why the direct `fetch` from the mail tab hangs for the full 45 s. A **top-level navigation** to `http://127.0.0.1` is not gated, `postMessage` is not a network request at all, and the sink's own POST never leaves its origin. Measured 2026-09-22: the direct fetch wedged `Runtime.evaluate` twice, once even with `AbortSignal.timeout(5000)` — the abort does not rescue the injection budget — while the same bytes went through the sink on the first try. Keep every injected call synchronous; the moment one of them awaits a cross-origin network call, the tool call is gone for 45 s.
+This survives the Local Network Access gate described in "Posting the payload to a local sink does not work at all", and the reason is worth keeping straight: LNA gates a *subresource* request from a public page to a private address, which is why the direct `fetch` from the mail tab hangs for the full 45 s. A **top-level navigation** to `http://127.0.0.1` is not gated, `postMessage` is not a network request at all, and the sink's own POST never leaves its origin. Measured 2026-09-22: the direct fetch wedged `Runtime.evaluate` twice, once even with `AbortSignal.timeout(5000)` — the abort does not rescue the injection budget — while the same bytes went through the sink on the first try. Keep every injected call synchronous; the moment one of them awaits a cross-origin network call, the tool call is gone for 45 s.
 
 One more redaction to design around: a result containing cookie or query-string data comes back as `[BLOCKED: Cookie/query string data]`, so an attachment URL cannot be *returned* for inspection. Store it on `window` and act on it in the page; return only counts, byte lengths and magic bytes.
 
@@ -325,7 +325,7 @@ press(picker, {});                   // focus in a <select>: ignored, type-ahead
 ```
 
 Assert on the behavioural state after each — `aria-pressed`, `textTracks[i].mode`, `className` — since those update
-normally in a hidden tab while computed style does not (see above). `bubbles: true` is the part that is easy to
+normally in a hidden tab while computed style does not (see "Computed style goes stale after a class change in the same tab"). `bubbles: true` is the part that is easy to
 forget, and without it every dispatch silently does nothing.
 
 **Anything that reads or writes the playback position needs the element to stop telling the truth.** A seek handler is
@@ -416,7 +416,7 @@ the real thing, in both themes, with no Playwright involved.
 **Better still, leave no sub-resource to block: embed each image as a base64 `data:` URI.** That is
 already the rule for a contact sheet — `skills/docs-screenshot/SKILL.md` says never a path — and a
 self-contained page needs no server at all, survives its asset directory being cleared, and cannot
-develop this problem later. The relative-src route above is what to reach for when the page is
+develop this problem later. The relative-src `http.server` route is what to reach for when the page is
 someone else's and rewriting its markup is not on the table.
 
 **To see a `prefers-color-scheme: dark` page on a light-themed machine, re-key the query in a copy.**

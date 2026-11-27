@@ -85,7 +85,7 @@ override your styles by specificity:
 - `.mapboxgl-ctrl button:not(:disabled):hover { background-color: #eee }` — forces a light
   grey hover (0,3,1). Symptom: your `:hover` background "blends into the panel" / won't take.
 Two fixes:
-- **Out-specify** — prefix with enough extra classes to beat the numbers above, e.g.
+- **Out-specify** — prefix with enough extra classes to beat those rules' specificities, e.g.
   `.panel .row .submit:hover:not(:disabled)` clears the `#eee` hover (which is a high 0,3,1).
   Whack-a-mole: each Mapbox rule needs its own higher-specificity counterpart.
 - **Better: escape the group** — don't put styleable buttons inside the `mapboxgl-ctrl-group`
@@ -201,7 +201,7 @@ map.style._loaded           // true -> the style itself is fine
 *everything except tiles works*: style JSON, `sprite.json` and the glyph `.pbf` all return 200,
 and `/tokens/v2` reports `TokenValid`, so the token looks healthy and the restriction is the
 last thing suspected. Only `/v4/<tileset>` and `styles/.../tiles/...` 403. A wrong **port**
-counts as a wrong origin (see the restriction rules above) — serving the same files on 8001
+counts as a wrong origin (see "Token URL restrictions & scopes") — serving the same files on 8001
 instead of 8000 is enough.
 
 **2. Never sent — the tab is hidden.** GL JS defers source and tile loading while

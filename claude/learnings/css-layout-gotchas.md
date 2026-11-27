@@ -218,7 +218,7 @@ If half-pixels bother you (they can still leave ≤0.5px error since glyphs snap
 
 ## A themed `<select>` adds 4px of internal padding — only `appearance: none` removes it
 
-The negative-margin trick above **does not work on a `<select>`**. With `padding: 4px 8px; border: 1px` its selected-option text should sit 9px from the box's left edge; it actually sits ~13px, so pulling the box left by 9px still leaves it out of line with plain text beside it. The gap is a fixed 4px, not a rounding artifact.
+The input-inset negative-margin trick **does not work on a `<select>`**. With `padding: 4px 8px; border: 1px` its selected-option text should sit 9px from the box's left edge; it actually sits ~13px, so pulling the box left by 9px still leaves it out of line with plain text beside it. The gap is a fixed 4px, not a rounding artifact.
 
 **Cause:** Chromium adds theme padding *inside* the control, on top of the author's. `HTMLSelectElement::ClientPaddingLeft()` calls `LayoutTheme::PopupInternalPaddingStart()`, and `LayoutThemeDefault::MenuListInternalPadding()` returns `4 * zoom` — gated on `if (!style.HasEffectiveAppearance()) return 0`. It is *not* in the UA stylesheet (`html.css` sets `padding-inline: 0` for the auto-appearance case), so computed styles don't reveal it and no amount of author padding/margin math accounts for it.
 
@@ -484,7 +484,7 @@ the same markup on a row *without* an overlay keeps working. Measured 2026-09-23
 Put the text on the link that owns the overlay instead, joining what the covered elements would each have said
 with a newline; `title` renders it on separate lines.
 
-**Anything you lift above the overlay stops being clickable.** The instinct on discovering the above is to give
+**Anything you lift above the overlay stops being clickable.** The instinct on discovering the silent tooltips is to give
 the covered element `position: relative` so its tooltip works again — which pulls it out of the click target
 while the row's `cursor: pointer` still promises otherwise. That produces a dead band across a whole line,
 reported twice in one session as "the pointer is a hand but the click does nothing". Lift only elements that are

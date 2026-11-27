@@ -10,7 +10,7 @@ check the GDPR/CCPA help pages — "Right to Access" is frequently **self-serve*
 ticket, and the button is often filed under an unrelated heading (Account → *System*, beside *Delete
 account*, not under Privacy).
 
-It is worth doing first even when you expect the export to be poor, because of the asymmetry below.
+It is worth doing first even when you expect the export to be poor, because of the asymmetry "The export is usually the only thing that can enumerate" describes.
 
 **The export is usually the only thing that can enumerate.** This is the non-obvious part. A modern SPA
 gives you no list endpoint worth having:

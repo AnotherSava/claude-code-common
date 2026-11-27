@@ -50,7 +50,7 @@ when it is just the bundled default. Each installed version needs the explicit c
 fnm exec --using=24 corepack enable npm
 ```
 
-Note the interaction with the rehash fix above: while the hash is stale, `npm` still resolves to Homebrew's
+Note the interaction with the `_fnm_rehash` fix: while the hash is stale, `npm` still resolves to Homebrew's
 corepack shim and the pin works by accident. Adding `rehash` moves `npm` to fnm's copy and *breaks* the pin
 unless corepack is enabled there too. The two changes have to go in together.
 
@@ -77,7 +77,7 @@ agent and a fresh terminal.
 
 Pin the patch version wherever a test can tell two patches apart. A `.nvmrc` holding `24` is satisfied by every
 installed 24.x, so which one a shell resolves decides the answer — and which one it resolves varies per shell,
-by both mechanisms above.
+by both the interactive hook and the hook-less agent shell.
 
 The difference that costs most is the embedded tz database, because `Intl` reads it and nothing in a project
 pins it:

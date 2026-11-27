@@ -1,6 +1,6 @@
 # Terminal tab titles from Claude Code hooks
 
-Per-tab title manipulation **is feasible** on Windows Terminal — but not from inside the hook process itself. An external long-lived process (e.g. a dashboard app) can set any tab's title by attaching to the console of a process running in that tab. Proven June 2026 (claude-code-dashboard `terminal_title.rs`); supersedes the April 2026 "not feasible" conclusion below, whose failures are now explained. The macOS equivalent — an OSC write to the tab's controlling tty — is proven too; see the macOS section below.
+Per-tab title manipulation **is feasible** on Windows Terminal — but not from inside the hook process itself. An external long-lived process (e.g. a dashboard app) can set any tab's title by attaching to the console of a process running in that tab. Proven June 2026 (claude-code-dashboard `terminal_title.rs`); supersedes the April 2026 "not feasible" conclusion under "What does NOT work", whose failures are now explained. The macOS equivalent — an OSC write to the tab's controlling tty — is proven too; see "macOS: OSC write to the controlling tty".
 
 ## What works: external process + AttachConsole
 
@@ -18,7 +18,7 @@ FreeConsole() → AttachConsole(pid) → SetConsoleTitleW(title) → FreeConsole
 
 Claude Code spawns hooks with `CREATE_NO_WINDOW`, which gives the hook a **fresh invisible console** — not the terminal's. So:
 
-- `GetConsoleProcessList` inside the hook lists the invisible console's pids (just the hook + its shell wrapper). Titles written there succeed (`ok=True`) but are invisible — this is exactly why the April tests below looked "attached but ineffective".
+- `GetConsoleProcessList` inside the hook lists the invisible console's pids (just the hook + its shell wrapper). Titles written there succeed (`ok=True`) but are invisible — this is exactly why the April tests under "What does NOT work" looked "attached but ineffective".
 - The fix: the hook also walks its **ancestor pid chain** (Toolhelp32 snapshot → pid→ppid map, stdlib `ctypes` only). The long-lived Claude Code process and the user's shell sit 1–3 levels up and own the visible console.
 - The title-setter then tries candidates **far-to-near**: far ancestors are GUI processes (WindowsTerminal.exe, explorer.exe) where `AttachConsole` simply fails; the first success walking inward is the user's shell or Claude itself — the real console. Near-end transients (per-hook cmd/python) hold the invisible console and are never reached.
 - `GetConsoleWindow()` alone **cannot** discriminate invisible vs real consoles. A `CREATE_NO_WINDOW` console returns 0, but a conPTY console returns a `PseudoConsoleWindow` whether or not a terminal shows it, so a non-zero handle proves nothing. The owner separates them: `GetAncestor(…, GA_ROOTOWNER)` resolves to a visible `CASCADIA_HOSTING_WINDOW_CLASS` window only for a console a Windows Terminal tab hosts (see "It is invisible on the *tab*, but the pane gives it away"). Measured 2026-09-24 on Windows Terminal pwsh consoles, WSL `claude.exe` consoles and a `CREATE_NO_WINDOW` child.
@@ -45,7 +45,7 @@ From inside a Claude bash subprocess / hook:
 
 **1. OSC escape to stdout** — Claude captures hook stdout; the ESC byte is stripped and the sequence never reaches WT.
 
-**2. `SetConsoleTitleW` via ctypes, no attach** — returns `ok=True err=0` but titles the hook's invisible `CREATE_NO_WINDOW` console (see above), not WT's surface.
+**2. `SetConsoleTitleW` via ctypes, no attach** — returns `ok=True err=0` but titles the hook's invisible `CREATE_NO_WINDOW` console (see "Getting the right pid"), not WT's surface.
 
 **3. `/dev/tty` write** — `No such device or address`; Claude's bash subprocess has no controlling TTY.
 
@@ -60,7 +60,7 @@ Claude Code itself emits OSC 2 title sequences on every render tick (status spin
 
 ## A session running inside WSL tmux
 
-When `claude.exe` runs in a pane of a WSL tmux server and the Windows Terminal tab only hosts a `wsl.exe … tmux attach` client, the attach dance above still succeeds and still reaches nothing on screen by itself. Measured 2026-09-24 on Windows 11 with tmux 3.4:
+When `claude.exe` runs in a pane of a WSL tmux server and the Windows Terminal tab only hosts a `wsl.exe … tmux attach` client, the AttachConsole dance still succeeds and still reaches nothing on screen by itself. Measured 2026-09-24 on Windows 11 with tmux 3.4:
 
 - **The target console is WSL's, not the tab's.** `claude.exe` is a child of `wslhost.exe`, attached to a `conhost.exe --headless --inheritcursor` that `wslhost.exe` owns. `SetConsoleTitleW` through `AttachConsole` on it returns success and arrives in tmux as the pane's title. The tab shows it only if tmux forwards pane titles — `set-titles on` with `set-titles-string '#T'`, covered in `windows-persistent-terminal-session.md`.
 - **That console belongs to no window.** `GetConsoleWindow()` returns an invisible `PseudoConsoleWindow` with no owner, so the `GetAncestor(…, GA_ROOTOWNER)` route further down resolves to the pseudo-window itself rather than a Windows Terminal window. The tmux client's console does resolve to the hosting window, but nothing joins that `wsl.exe` to the session it shows.
@@ -73,8 +73,8 @@ When `claude.exe` runs in a pane of a WSL tmux server and the Windows Terminal t
 
 - Subcommands: `new-tab`, `split-pane`, `focus-tab`, `move-focus`, `move-pane`, `swap-pane`. **No `rename-tab`.**
 - `--title` only works at tab/pane *creation* time: `wt -w 0 nt --title "X"`.
-- `--suppressApplicationTitle` makes a title static so children can't overwrite it (this also blocks the AttachConsole approach above).
-- [microsoft/terminal#19887](https://github.com/microsoft/terminal/issues/19887) asked for independent per-tab custom titles. Its reporter closed it on 2026-03-02 without a feature, accepting `--title` with `--suppressApplicationTitle` at creation time. No `wt.exe` verb or other public API sets or clears a running tab's custom name from outside; the AttachConsole route above changes the console title, which the tab shows only while no custom name or `--suppressApplicationTitle` pins it (see "A renamed tab stops following the title, permanently").
+- `--suppressApplicationTitle` makes a title static so children can't overwrite it (this also blocks the AttachConsole approach).
+- [microsoft/terminal#19887](https://github.com/microsoft/terminal/issues/19887) asked for independent per-tab custom titles. Its reporter closed it on 2026-03-02 without a feature, accepting `--title` with `--suppressApplicationTitle` at creation time. No `wt.exe` verb or other public API sets or clears a running tab's custom name from outside; the AttachConsole route changes the console title, which the tab shows only while no custom name or `--suppressApplicationTitle` pins it (see "A renamed tab stops following the title, permanently").
 
 ## Related: typing into the terminal
 
@@ -82,7 +82,7 @@ The same AttachConsole door allows **keystroke injection**: open `CONIN$` while 
 
 ## Reading a title back: `GetConsoleTitleW` is per session, not per screen
 
-The inverse of the write above, and the useful property is that it is **not** what is on screen. Attach exactly as for the write, then read:
+The inverse of the AttachConsole write, and the useful property is that it is **not** what is on screen. Attach exactly as for the write, then read:
 
 ```
 FreeConsole() → AttachConsole(pid) → GetConsoleTitleW(buf, len) → FreeConsole()
@@ -93,7 +93,7 @@ Verified September 2026 against seven live Claude Code sessions sharing one Wind
 - **Judge success by the returned length, never by `GetLastError`.** After a call that succeeded it reads a stale 203 (`ERROR_ENVVAR_NOT_FOUND`).
 - Failure codes worth recognising: 6 `ERROR_INVALID_HANDLE` for a process with no console (any GUI process), 5 `ERROR_ACCESS_DENIED` for a system process, 87 `ERROR_INVALID_PARAMETER` for a pid that does not exist.
 - **None of this can be probed over SSH.** From an OpenSSH logon session every `AttachConsole` to a desktop session's process returns 5, a live Claude Code console included (observed October 2026), so a 5 measured that way says where the probe ran rather than anything about the target. Run the probe from a process in the desktop session.
-- It works for a console with no window of its own too (a `CreateNoWindow` child), so it is not Windows Terminal specific: it reads the console object, whoever renders it. `GetConsoleWindow()` returns 0 for that kind, and a `PseudoConsoleWindow` for a pseudo-console whether shown or hidden, so only that window's root owner tells a real console from an invisible one (see the hooks section above).
+- It works for a console with no window of its own too (a `CreateNoWindow` child), so it is not Windows Terminal specific: it reads the console object, whoever renders it. `GetConsoleWindow()` returns 0 for that kind, and a `PseudoConsoleWindow` for a pseudo-console whether shown or hidden, so only that window's root owner tells a real console from an invisible one (see "Getting the right pid: hooks live in an invisible console").
 - Because the read is per console, it is the only way to ask "what is each session showing" without enumerating tabs. A terminal's window caption can only ever answer for the tab in front.
 - Under Windows Terminal's own pseudo-console, Claude Code's OSC writes bypass conhost (see "Claude Code overwrites the title"), so what comes back is what *you* wrote, which makes this a durable place to read your own last published state after a restart. WSL's headless conhost parses those writes, so for a `claude.exe` under WSL the read-back holds whichever writer came last unless `CLAUDE_CODE_DISABLE_TERMINAL_TITLE` reaches it through `WSLENV` (see "A session running inside WSL tmux").
 
@@ -128,7 +128,7 @@ The custom name wins unconditionally, and the only thing that clears it is `Rese
 
 ### It is invisible on the *tab*, but the pane gives it away
 
-**Corrected September 2026.** The dump below is right about the `TabItem` and was read for years as "UIA cannot see this". It cannot — but the sibling it never looked at can. `TermControlAutomationPeer::GetHelpTextCore()` returns `ControlCore::Title()`, i.e. the pane's **real console title**, which a rename does not touch. So one UIA pass over a window yields two independently-sourced strings:
+**Corrected September 2026.** The original dump is right about the `TabItem` and was read for years as "UIA cannot see this". It cannot — but the sibling it never looked at can. `TermControlAutomationPeer::GetHelpTextCore()` returns `ControlCore::Title()`, i.e. the pane's **real console title**, which a rename does not touch. So one UIA pass over a window yields two independently-sourced strings:
 
 | string | source | a rename |
 |---|---|---|
@@ -141,7 +141,7 @@ Four things needed to make that work, each of which cost a wrong turn first:
 
 - **The tab strip is `AutomationId="TabListView"`.** Its `ClassName` is `ListView`; there is **no element named `TabView` anywhere in the tree**. Scoping by class finds nothing and the whole read silently returns empty.
 - **Only the selected tab realizes a `ContentPresenter`**, so a `TermControl` search returns the front tab's panes and no other. Measured 2/1/1/0/3 across windows of six tabs. That is a real limit, not a bug — and it is the moment a stale glyph actually misleads anyone.
-- **`GetCurrentPropertyValue` is `GetCurrentPropertyValueEx(id, FALSE)`**, which substitutes the property's *default* for an unsupported property. The reserved `UiaGetReservedNotSupportedValue` sentinel only comes back with `ignoreDefaultValue = TRUE`. This is why the dump below reads `NotSupported` for some properties and an empty string for others, and why a naive read cannot tell "no value" from "empty value".
+- **`GetCurrentPropertyValue` is `GetCurrentPropertyValueEx(id, FALSE)`**, which substitutes the property's *default* for an unsupported property. The reserved `UiaGetReservedNotSupportedValue` sentinel only comes back with `ignoreDefaultValue = TRUE`. This is why the original dump reads `NotSupported` for some properties and an empty string for others, and why a naive read cannot tell "no value" from "empty value".
 - **Cost is 95 ms cold, ~5 ms warm.** Cold `CoInitializeEx` plus the first `CoCreateInstance` dominate. Fine for an edge-triggered read; do not put it on a lock or a tick.
 
 The original dump, still accurate for the `TabItem` alone:

@@ -120,7 +120,7 @@ The read-back is what shows it.
 
 ## A NUL byte passes every compiler gate; only git notices
 
-The failures above are at least *visible* once you look at the bytes. U+0000 is the case where nothing looks at
+The escape, `\n` and `$'\r'` failures are at least *visible* once you look at the bytes. U+0000 is the case where nothing looks at
 them. Real case, 2026-09-11: an `Edit` meant to write separators inside a TypeScript template literal —
 
 ```ts
@@ -147,7 +147,7 @@ print(b.count(b"\x00"), b.find(b"\x00"))
 print(repr(b[i - 60:i + 60]))        # surrounding source, with \x00 shown
 ```
 
-Fix with a byte-level replace (`open(path, "wb").write(b.replace(old, new))`), not Edit — same reason as above: you
+Fix with a byte-level replace (`open(path, "wb").write(b.replace(old, new))`), not Edit — same reason as the opening paragraph gives: you
 cannot type the character into a tool argument to match on it.
 
 Two things generalise:

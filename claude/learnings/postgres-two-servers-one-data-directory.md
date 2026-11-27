@@ -28,7 +28,7 @@ is running without owning its own lock.
 
 `pg_controldata /var/lib/postgresql/data` inside either container reads the same on-disk file, so it cannot
 distinguish them either. It is still worth running for `Data page checksum version`, which decides whether you
-have any integrity oracle at all (see below).
+have any integrity oracle at all (see "Afterwards").
 
 ## Whether the stale server has actually written anything
 
@@ -53,7 +53,7 @@ throughout.
 
 **Do not query the stale server to find this out.** A plain `SELECT` sets hint bits on the tuples it reads,
 dirtying pages with no WAL record when `data_checksums` and `wal_log_hints` are both off — and the background
-writer will eventually flush those pages over the live server's newer versions of them. Every check above is
+writer will eventually flush those pages over the live server's newer versions of them. Every check in this section is
 either a file read or a process listing, deliberately.
 
 ## Retiring the stale server: SIGKILL, not a graceful stop

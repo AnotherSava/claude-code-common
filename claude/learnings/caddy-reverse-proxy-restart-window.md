@@ -10,7 +10,7 @@ returning 502 with the app container showing `Up 14 seconds`. The publish itself
 because it verifies after a settle delay — by which time the window has closed.
 
 Companion notes: `docker-compose-shared-host-co-tenancy.md`, for the case this one is not — recreating
-the shared proxy interrupts every tenant at once, where everything below concerns one tenant's own
+the shared proxy interrupts every tenant at once, where everything in this file concerns one tenant's own
 upstream going away; and `hand-rolled-tar-streaming.md` for the archive-truncation mechanics this file
 only points at.
 
@@ -79,7 +79,7 @@ The mechanism offered for that, read off Caddy's source by another session rathe
 `fail_duration`, and while it is down Caddy stops attempting the dial at all — which is why an app that
 binds shortly afterwards goes unnoticed. The same reading has `tryAgain`'s guard excluding
 `errNoUpstream` since 2.7.5, which would date the empty-pool retry rather than make it new. Both agree
-with what the measurements above show; the version boundary is unverified here, and an adapted config
+with what the v2.11.7 and v2.11.4 measurements show; the version boundary is unverified here, and an adapted config
 emits no `max_fails` key, consistent with the default.
 
 Active checking answers **503** with `no upstreams available` rather than the 502 a dial failure gives, so
@@ -105,7 +105,7 @@ between the old container leaving and the new one starting.
 
 **Then add headroom for the application's own startup, because `StartedAt` is not when it listens.** A
 framework that compiles or warms on boot is still refusing connections after the container is up, and
-the container timings cannot see that part at all. The 502 observed above was taken while the container
+the container timings cannot see that part at all. The 502 this file opens with was taken while the container
 had been up 14 seconds, which is the evidence that these two are different moments.
 
 The application's own log closes that gap wherever it prints a line on becoming ready. Subtracting the
@@ -214,7 +214,7 @@ a command like this tends to acquire turns a missing client into a server holdin
 
 **Filter it before it reaches a terminal, and print no more than the keys you came for.** A proxy's running
 config carries whatever credentials its own plugins hold, an ACME DNS provider's API token among them. The
-walk above, narrowed to each `reverse_proxy` handler's `dial`, `load_balancing` and `health_checks`, prints
+`walk` filter from "Verify the directive took effect", narrowed to each `reverse_proxy` handler's `dial`, `load_balancing` and `health_checks`, prints
 one line per upstream — which on a shared proxy doubles as a census of which tenants hold the retry and
 which still answer 502 through their own publishes.
 

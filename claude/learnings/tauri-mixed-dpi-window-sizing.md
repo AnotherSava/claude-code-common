@@ -38,4 +38,4 @@ Log both sides for the same resize: Rust's `scale_factor()` and the frontend's `
 ## Related guards (frameless windows)
 
 - A frameless window's `outer_position()` round-trip can be slightly inconsistent across DPI, so a redundant `set_position` call nudges the window. Guard it: only `set_position` when the target differs from the current position.
-- Don't react to your own resize: a short cooldown that ignores the `resize` event fired by your own `set_size` prevents a self-perpetuating measure → resize → measure loop. (Necessary but not sufficient on its own — it slows a DPI-mismatch loop from a tight burst to a slow trickle, but only the physical-px fix above stops it.)
+- Don't react to your own resize: a short cooldown that ignores the `resize` event fired by your own `set_size` prevents a self-perpetuating measure → resize → measure loop. (Necessary but not sufficient on its own — it slows a DPI-mismatch loop from a tight burst to a slow trickle, but only the physical-px fix under "Fix" stops it.)

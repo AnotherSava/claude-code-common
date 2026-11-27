@@ -362,7 +362,7 @@ def main() -> int:
     stamps = [item["ts"] for item in items if item.get("ts")]
     opened_with_clear = bool(items) and items[0]["kind"] == "command" and items[0]["text"] == "clear"
     window = f"clipped to the last {bound}, dropping {dropped} earlier items" if dropped else "whole transcript"
-    print("=== session ===")  # emitted only once every fallible step above has succeeded
+    print("=== session ===")  # emitted only once every fallible step in this function has succeeded
     print(f"file: {path}")
     print(f"resolved-via: {how}")
     for note in notes:

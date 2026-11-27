@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "shared"))
-from tailnet_publish import publish  # noqa: E402  (needs the path entry above)
+from tailnet_publish import publish  # noqa: E402  (needs the sys.path insert)
 
 FAIL_MARKERS = ("ARM A FAILED", "ARM B FAILED", "RETURNED NOTHING")
 

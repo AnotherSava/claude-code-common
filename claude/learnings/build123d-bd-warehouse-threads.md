@@ -10,8 +10,8 @@ added zero volume in one model: the ring's volume was identical before and after
 had a smooth bore. The same pattern is used elsewhere without anyone noticing a problem, so treat it as
 unreliable rather than always broken, and verify it by volume or by a cross-section, never by eye.
 
-The robust alternative is to build the negative and cut it. `SmarterCone` and `SmartSolid` below are the
-build123d-models project's wrappers; in plain build123d the core is a `Cylinder`, and the fuse and cut are `+`
+The robust alternative is to build the negative and cut it. This section's code uses `SmarterCone` and
+`SmartSolid`, the build123d-models project's wrappers; in plain build123d the core is a `Cylinder`, and the fuse and cut are `+`
 and `-`:
 
 ```python

@@ -1,7 +1,7 @@
 # Keeping a unit alive, and being told when it isn't
 
 Hardening a systemd service so a transient fault doesn't become a permanent one — and wiring an alert that
-actually fires. Every trap below **fails silently**: the unit loads, `daemon-reload` succeeds, and the file
+actually fires. Every trap in this file **fails silently**: the unit loads, `daemon-reload` succeeds, and the file
 reads as though it took effect.
 
 ## A trailing `#` comment voids the directive it sits on
@@ -128,7 +128,7 @@ systemctl show <unit> -p ExecMainStatus --value # the last run's exit code
 
 `ActiveState=failed` is the honest signal, and it is **not durable**: the next run overwrites it, so a job
 that fails nightly and succeeds once shows clean afterwards. Recording a failure is not the same as telling
-anyone about it — for that the job needs `OnFailure=` (above) or an external dead-man's switch, which is the
+anyone about it — for that the job needs `OnFailure=` (see "`StartLimitIntervalSec=0` silently disables `OnFailure=`") or an external dead-man's switch, which is the
 only mechanism that also catches the unit never firing.
 
 ## A templated `OnFailure=` handler must not speak for units it knows nothing about

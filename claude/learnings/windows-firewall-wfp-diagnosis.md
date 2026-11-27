@@ -33,7 +33,7 @@ no RST. A closed port and a filtered port are indistinguishable from outside. Ge
 
 ## Outbound, without elevation: the socket errors are the record
 
-The procedures above need an elevated token. For an **outbound** block there is a non-elevated
+The WFP drop-record procedures need an elevated token. For an **outbound** block there is a non-elevated
 substitute, because WFP reports itself through the socket API: a `connect()` refused at
 `FWPM_LAYER_ALE_AUTH_CONNECT_V4` fails immediately with `WSAEACCES` / native **10013**, while the UDP
 equivalent is a silent drop — the `sendto` succeeds and no reply ever arrives. Probe a control port in

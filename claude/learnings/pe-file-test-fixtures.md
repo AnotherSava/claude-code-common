@@ -1,6 +1,6 @@
 # Writing minimal PE files as test fixtures
 
-Code that reads PE metadata (import tables, version info) is testable without shipping real binaries: a test can write a one-section 64-bit PE that Windows' own APIs accept. A working generator is `tests/PeFixture.cs` in the achievement-overlay repo; the layout facts below are what it took.
+Code that reads PE metadata (import tables, version info) is testable without shipping real binaries: a test can write a one-section 64-bit PE that Windows' own APIs accept. A working generator is `tests/PeFixture.cs` in the achievement-overlay repo; the layout facts in this file are what it took.
 
 ## Layout that `PEReader` and `GetFileVersionInfo` both accept
 

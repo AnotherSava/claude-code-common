@@ -52,7 +52,7 @@ script per platform and delivers a message that ages backward. Full comparison i
 - Delete a first sentence framing your own action as a catch or a save — "Good thing I checked", "Glad I
   looked". **Added 2026-09-09, after the A/B ran, and therefore UNTESTED.** Origin: the user caught the
   phrasing in a reply written during this very pass. It is a string-level deletion, which is the safest kind
-  to ship untested, but do not let it inherit the tested verdict below. Neither the existing sycophancy rule
+  to ship untested, but do not let it inherit this pass's tested verdict (**Result: ADOPTED**). Neither the existing sycophancy rule
   (which governs flattery aimed at the user) nor the announcing-first-sentence check (which governs what you
   are about to do) reaches self-congratulation about what you just did — the gap is why it needed its own
   item. The A/B could not have caught it: none of the eight prompts creates an occasion for it.
@@ -119,13 +119,13 @@ trusting any future run's flags.
   could be model variance, but it is exactly what the trap was built to catch.
 
 Two adopted items are outside this verdict because they were written after the run, and both are marked where
-they are listed: the self-congratulation deletion, and the guard clause added in response to the fabrication
-above ("never invent an open question, a loose end, or a prior exchange in order to have something to put
+they are listed: the self-congratulation deletion, and the guard clause added in response to the *completion-report* fabrication
+("never invent an open question, a loose end, or a prior exchange in order to have something to put
 there"). The guard is the fix for the single measured regression and is itself untested — the obvious first
 candidate for the next pass to re-run.
 
 A rule added mid-pass is not a defect in the method, but it does mean the tested text and the shipped text
-have diverged. Either re-run the arms before shipping, or record the divergence item by item as above. Never
+have diverged. Either re-run the arms before shipping, or record the divergence item by item as this entry does. Never
 let the second option go unrecorded, because a ledger that says "tested" over text that was edited afterwards
 is worse than one that says nothing.
 
@@ -270,8 +270,8 @@ several paragraphs of root-cause explanation.
 
 **Mechanism:** none. **No rule was added, changed or removed in this pass.** The fix was one missing symlink.
 
-**The finding, which is the whole entry.** Both complaints are already covered by rules adopted in the two
-passes above — the 120-word body budget, the closing ask carrying at most one action and one concern, the cap
+**The finding, which is the whole entry.** Both complaints are already covered by rules adopted in the first and
+second passes — the 120-word body budget, the closing ask carrying at most one action and one concern, the cap
 of one bold run, and the "read only the last paragraph" check before sending. The offending reply violated
 every one of them. It could not have obeyed them: `~/.claude/output-styles` **did not exist on the macOS
 machine**, so `outputStyle: action-first` in `settings.json` resolved to nothing and both prior passes had been

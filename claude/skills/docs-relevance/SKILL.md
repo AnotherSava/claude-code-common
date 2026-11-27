@@ -17,7 +17,7 @@ allowed-tools: Read, Edit, Write, Bash(python ~/.claude/scripts/worktree-sandbox
 This skill runs as a backgrounded forked subagent, which has three consequences its steps must respect.
 
 A fork starts with a fresh context: it gets this file and CLAUDE.md, and sees nothing of the conversation
-that invoked it. Every step below therefore derives what it needs from the repository, never from what was
+that invoked it. Every Process step therefore derives what it needs from the repository, never from what was
 discussed. A step that needs the conversation does not belong here.
 
 A background fork runs with a narrower tool set than a normal turn, and `Grep` and `Glob` are not in it —
@@ -45,7 +45,7 @@ Scan project documentation and comments for references that no longer match the 
 
 ## Working directory
 
-Read `~/.claude/skills/shared/forked-sandbox.md` before anything else, with `docs-relevance` as `<name>`. Its Working directory section governs every path below.
+Read `~/.claude/skills/shared/forked-sandbox.md` before anything else, with `docs-relevance` as `<name>`. Its Working directory section governs every path in this skill.
 
 ## Process
 
@@ -53,7 +53,7 @@ Read `~/.claude/skills/shared/forked-sandbox.md` before anything else, with `doc
 
 Say in the report which of its rules applied, so a skipped step reads as a decision already taken rather than as a check that quietly did not run. Step 4 reads the same file for staleness — that is a different job, and finding a rule here does not excuse checking whether the rest of it is still true.
 
-**Documentation another account owns is reported and nothing else.** Read **Remotes** from Context: an `upstream` pointing at an account that is not the user's marks a fork, and an `origin` that does marks a clone of someone else's project, where every file is upstream's. The files that account wrote are not this skill's to edit, so a comment that omits a field there is reported in step 8 and left alone — no patch for it, and **no memo**, because the backlog is work this repo has undertaken and upstream's documentation is not it. Two exceptions, where the finding is really the user's: the gap touches a change they carry on their own branch, or it belongs to an issue they have already raised upstream. Anything else reaches upstream only as an issue they ask for, so never offer one unprompted and never open the offer by proposing a memo. The project's own code and the user's own docs are checked as written in every step below; it is only the verdict on an upstream-owned file that stops at reporting.
+**Documentation another account owns is reported and nothing else.** Read **Remotes** from Context: an `upstream` pointing at an account that is not the user's marks a fork, and an `origin` that does marks a clone of someone else's project, where every file is upstream's. The files that account wrote are not this skill's to edit, so a comment that omits a field there is reported in step 8 and left alone — no patch for it, and **no memo**, because the backlog is work this repo has undertaken and upstream's documentation is not it. Two exceptions, where the finding is really the user's: the gap touches a change they carry on their own branch, or it belongs to an issue they have already raised upstream. Anything else reaches upstream only as an issue they ask for, so never offer one unprompted and never open the offer by proposing a memo. The project's own code and the user's own docs are checked as written in every Process step; it is only the verdict on an upstream-owned file that stops at reporting.
 
 **An upstream-owned file is not examined for refinement at all, so nothing of that kind is reported either.** A finding nobody here can act on is not free: it reaches the caller, gets carried into the next `/wrap-up`, and is dispositioned `drop` there — every time, on the same files, because nothing about them changes. So in a fork, a finding in upstream's documentation that nobody here can act on is passed over rather than written up: prose that could be tighter, a flag upstream documents and has since removed. Note that the second is false rather than merely unpolished, and still goes — falsehood is not the axis, because a falsehood about upstream's own code returns identically on every future run and can only ever be dropped, exactly like the unpolished prose. Step 8 names the directories skipped on this ground and gives no findings from inside them. **What still gets reported is the class the user can act on here: documentation this repo's own diff has made false.**
 

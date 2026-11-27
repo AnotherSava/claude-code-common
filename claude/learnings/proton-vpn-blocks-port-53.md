@@ -158,4 +158,4 @@ report the dead address as the system nameserver, which is misleading when readi
   for non TAP/TUN DNS queries".
 - `ProtonVPN/win-app` has GitHub issues **disabled**, so there is no vendor tracker to file against.
 - The same technique appears in other products (`OpenVPN --block-outside-dns` produces the identical 10013),
-  so the diagnosis above transfers.
+  so the diagnosis in "Diagnosing it without elevation" transfers.

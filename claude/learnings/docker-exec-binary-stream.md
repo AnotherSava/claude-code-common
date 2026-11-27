@@ -5,7 +5,7 @@ app serves rather than writes to a shared mount — reaches them by exec-ing in 
 stdout. Three separate mechanisms along that path deliver corrupt or truncated bytes **and exit 0**, so a caller
 running `set -euo pipefail` sees a success and whatever consumes the file later is the first thing to notice.
 
-The figures below come from pulling a 1.79 MB gzip out of a Node app.
+The figures in this file come from pulling a 1.79 MB gzip out of a Node app.
 
 ## Never pass `-t`
 
@@ -61,7 +61,7 @@ body gives up as `TypeError: terminated`, and the reason — `SocketError: other
 ## Verify the bytes before publishing the name
 
 Write to a `.partial` path and rename only after a check that reads the content. A rename marks a file whole
-given that the writer said so, and each mechanism above is a writer saying so wrongly:
+given that the writer said so, and each of the three mechanisms is a writer saying so wrongly:
 
 ```bash
 [ -s "$FILE.partial" ] || exit 1

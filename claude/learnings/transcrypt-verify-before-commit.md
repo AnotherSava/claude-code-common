@@ -114,7 +114,7 @@ whether that key is the right one, as the next section shows.
 
 ## A wrong key passes the round trip
 
-Measured 2026-09-29, on a scratch repo unlocked with the wrong key, the round trip above passed. `openssl enc -d`
+Measured 2026-09-29, on a scratch repo unlocked with the wrong key, the round trip from "Ask git what it stored" passed. `openssl enc -d`
 writes its partial output before the padding check fails, and transcrypt's smudge then appends the raw
 ciphertext (`… 2>/dev/null || cat "$tempfile"`). So the working-tree file holds garbage followed by
 `U2FsdGVkX1…`. Smudging the blob again reproduces the same bytes, and the diff comes out empty. It does not start
@@ -156,7 +156,7 @@ Prefer it wherever the clone is set up: `secret-print-guard` refuses `transcrypt
 read that would expose `transcrypt.password`, so a check built around the clone's own passphrase has nowhere to
 get it, while this one never asks. Its reach stops at the clone, though — it says the blob and the working tree
 agree under whatever key is configured here, and nothing about *which* key that is. To name the key, the openssl
-form above is the only one that does it, because it supplies the candidate itself.
+form in "A wrong key passes the round trip" is the only one that does it, because it supplies the candidate itself.
 
 ## A prepped repo on an un-initialised machine commits plaintext
 
@@ -221,7 +221,7 @@ error: The following untracked working tree files would be overwritten by merge:
 
 That names a *file collision*, not a filter, so it reads as unrelated to the encryption work — and where it
 applies it is guaranteed rather than unlucky: the collision IS the migration. Move the local copy aside, pull,
-and only then does the locked-clone case below apply. Once the repo is unlocked, delete the copy that was moved
+and only then does the locked-clone case in "A reader of an encrypted config must not report a key as absent" apply. Once the repo is unlocked, delete the copy that was moved
 aside rather than merging it back: the committed one is the source of truth, and keeping a per-machine edit
 alive is the drift the migration existed to end.
 
@@ -304,7 +304,7 @@ re-add means one of those three inputs moved.
 
 The assertion that settles all three is the round trip. It proves the staged blob decrypts under the key the
 clone now holds, which after a rekey is the key passed to it. On its own it cannot tell a right key from a wrong
-one, as "A wrong key passes the round trip" above shows:
+one, as "A wrong key passes the round trip" shows:
 
 ```bash
 git cat-file -p :<path> | "$(git rev-parse --git-common-dir)/crypt/transcrypt" smudge context=default | diff - <path>

@@ -54,7 +54,7 @@ Undocumented and free to change. GraphQL is not an alternative — `updateSubscr
 Two different causes, and the fix for one does nothing for the other:
 
 - **You published it.** Settings → Notifications → **"Your own updates, such as when you open, comment on, or close an issue or pull request"**. It sits in the email-preferences block, is email-only, and has no API.
-- **CI published it.** A release created by a workflow with `GITHUB_TOKEN` is attributed to `github-actions[bot]`, so it is not "your own update" and that checkbox is irrelevant — you get it as a *watcher*. Only the subscription change above stops it.
+- **CI published it.** A release created by a workflow with `GITHUB_TOKEN` is attributed to `github-actions[bot]`, so it is not "your own update" and that checkbox is irrelevant — you get it as a *watcher*. Only the custom-watch subscription change stops it.
 
 Auto-watching of new repos was deprecated on 2025-05-18, so newer accounts accumulate fewer of these; existing subscriptions persist untouched until changed.
 

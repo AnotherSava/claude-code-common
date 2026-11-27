@@ -74,5 +74,5 @@ never clear it — all day on a weekend.
 
 A paid provider (openexchangerates, exchangerate.host's paid tier, a central bank's own API per currency)
 buys the currencies ECB drops and little else for this kind of use. Reach for one when the gap analysis
-above shows a material share of rows unconvertible — not before, and never for the convenience of avoiding a
+under "The two gaps" shows a material share of rows unconvertible — not before, and never for the convenience of avoiding a
 cache you would want anyway.

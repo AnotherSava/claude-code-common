@@ -71,7 +71,7 @@ step 1 already does exactly that, cites the learning for it, and had been read i
 session an hour earlier.
 
 The tell is offering to *do* something rather than reporting a limit, and the cost differs from
-the two shapes above: not a false blocker, but redundant triage handed to the user, plus a second
+the first two shapes: not a false blocker, but redundant triage handed to the user, plus a second
 and worse implementation of a procedure that already exists. Before flagging anything at a
 handover point, ask which step owns it; if a later one does, say nothing and let it run. The
 correction was "sync should be part of commit skill, isn't it there already?", which is the same

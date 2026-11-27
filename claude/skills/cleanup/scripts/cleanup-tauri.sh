@@ -107,7 +107,7 @@ case "$OS" in
         pkill -x "$BIN_NAME" 2>/dev/null || true
         ;;
 esac
-# Every scope below wants the app gone rather than merely signalled: `rm -rf` over the bundle unmaps
+# Every removal scope from Step 2 on wants the app gone rather than merely signalled: `rm -rf` over the bundle unmaps
 # the running process's binary, and app data or caches can still be written by a process that has not
 # exited — so the wait does not depend on which scopes were asked for. Windows keeps a brief sleep:
 # whether a handle outlives `Stop-Process` there is unmeasured, and `deploy-tauri.sh`'s Windows stop

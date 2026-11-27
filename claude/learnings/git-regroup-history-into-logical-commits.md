@@ -3,7 +3,7 @@
 A stretch of review-driven work leaves a history nobody can read later: fix, fix-the-fix, revert half
 of it, lint. The net change usually packs into a handful of commits by theme, but splitting it by
 resetting and hunk-staging in the working tree is fragile. Each intermediate commit has to build on its
-own, and nothing checks that until someone bisects. The method below builds every intermediate commit as a
+own, and nothing checks that until someone bisects. The method in this file builds every intermediate commit as a
 tree object first, gates each one, and only then turns the trees into commits. The main working tree and
 `main` stay untouched until the last step. Measured 2026-09-27 on a .NET repo, where 35 pushed commits
 became 13.

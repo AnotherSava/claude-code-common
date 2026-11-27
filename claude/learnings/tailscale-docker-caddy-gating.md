@@ -90,7 +90,7 @@ goes out over the ordinary internet, so the source is the operator's public IP a
 everyone else. Writing the matcher is the easy half — the half that's easy to forget is making the name resolve to
 `100.x` on operator devices (split-DNS via dnsmasq, or no public record at all).
 
-That is the real reason the separate-hostname option above wins. It is not merely tidier: with one hostname you
+That is the real reason the separate-hostname option wins. It is not merely tidier: with one hostname you
 must choose between the public path and the gated one, because a name resolves to exactly one address per device.
 Point it at the tailnet and you can never see your own site as a visitor does; point it at the public IP and the
 gate never matches. A site whose *whole point* is being publicly browsable cannot use same-host path gating.
@@ -152,7 +152,7 @@ dig +short @1.1.1.1 name.example.com      # what the world actually sees
 
 ## Giving a tailnet service a real https origin (`tailscale serve`)
 
-The sections above gate a *public* hostname to tailnet sources. The opposite problem — a plain-HTTP service on a
+The Caddy sections of this file gate a *public* hostname to tailnet sources. The opposite problem — a plain-HTTP service on a
 private address that an https page must load from — has a one-command answer, and it needs no DNS record and no
 DNS-01 dance:
 
@@ -183,7 +183,7 @@ hanging on a TCP connect to an unroutable 100.x address, so "guess, then fall ba
 ### Serving files at a path, and why it takes a loopback proxy
 
 A local proxy target hands a generated file to every tailnet device, and `--set-path` puts it beside whatever else
-the node serves instead of taking the whole root. A file target would need no server at all, but see below:
+the node serves instead of taking the whole root. A file target would need no server at all, but see "Use the proxy form on both machines":
 
 ```bash
 tailscale serve --bg --yes --set-path=/report.html http://127.0.0.1:8788/f/report   # a local proxy (everywhere)
@@ -192,14 +192,14 @@ tailscale serve --set-path=/report.html off                                     
 ```
 
 **Use the proxy form on both machines** — the file form is refused on each, for different reasons, and
-`tailscale serve reset` is not the undo above:
+`tailscale serve reset` is not the per-path `off` undo:
 
 - **macOS App Store build**: path serving answers `error: failed apply web serve: Path serving is not supported on
   macOS due to sandbox restrictions.` and points at the open-source `tailscaled` distribution — measured on 1.102.1.
 - **Windows, non-admin shell**: `sending serve config: 401 Unauthorized: must be a Windows local admin to serve a path
   or Unix socket` — measured on 1.98.10. An agent's shell is not elevated, so this is the normal case.
 - **A refused config prints `error:` on stdout and still exits 0.** Checking `returncode` alone reports the macOS
-  refusal above as a success, so read the output text too.
+  App Store refusal as a success, so read the output text too.
 - `reset` clears *every* served path on that node, so on a machine already serving something else (the Windows node
   has a media server on `/`) it takes that down as well. Only `--set-path=<p> off` is scoped to the one path.
 
@@ -229,12 +229,12 @@ the allocator that hands out both numbers are in `tailscale-serve-port-ownership
 does not — so after a reboot the URL answers 502 while every local check still passes. Verify by fetching the URL and
 comparing what comes back against the file, which is the only check at the layer a click lands on.
 
-`~/.claude/skills/shared/tailnet_publish.py` is the ready-made implementation of all of the above: one detached server
+`~/.claude/skills/shared/tailnet_publish.py` is the ready-made implementation of everything this section describes: one detached server
 on 127.0.0.1:8788 serving every registered file by key, a `--set-path` per file under its repo-relative path
 (`<repo>/<path inside it>`) so no two files share an address, byte-comparison verification after each publish, a
 restart of the server when a publish finds it gone, a refusal to repoint a path or port something else mapped, and a
 small script in every HTML page it serves that reloads the page once the file changes on disk.
-Its `publish-port <front> --target <origin>` command is the HTTPS-port form above, with the two numbers kept apart;
+Its `publish-port <front> --target <origin>` command is the HTTPS-port form (`--https=4000`), with the two numbers kept apart;
 the single-number `publish-port <port>` is for a loopback-only origin and is refused over a wildcard-bound one.
 
 ## Gating inside the app instead of at the proxy

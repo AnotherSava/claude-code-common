@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reading a repository's pending change set, shared by the tools that act on one.
 
-The porcelain parse below is the reason this module exists rather than being copied: it has an
+The porcelain parse in `changed_paths` is the reason this module exists rather than being copied: it has an
 offset trap, a rename trap and a non-ASCII trap, all three documented in
 `~/.claude/learnings/git-porcelain-parsing.md`. A second copy is a second place for the next
 correction to miss.

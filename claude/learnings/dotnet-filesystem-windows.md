@@ -136,7 +136,7 @@ string for a drive root, because trimming turns `D:\` into `D:`, whose file name
 same for a share root, where the whole of `\\server\share` is root. Measured 2026-09-28 on runtime
 10.0.12. Code that then searches or labels by that name goes ahead with an empty string and reports
 nothing: a Steam store search with an empty term lists the whole catalogue, so the first AppID on the
-page belongs to an unrelated game. Take the last name from the root-plus-names parse above instead. It
+page belongs to an unrelated game. Take the last name from the root-plus-names parse in "A drive root keeps its separator" instead. It
 is null at a root, which leaves each call site to decide what a root means.
 
 To try a root case in a running app without a spare drive, `subst X: <folder>` mounts any folder as the

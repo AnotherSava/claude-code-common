@@ -220,7 +220,7 @@ extern "system" {
 
 ## Blocking maximize on a frameless window
 
-The vertical-resize block above does **not** cover maximizing, and a frameless window is maximizable by default. Two routes reach it, neither of them an edge drag:
+The vertical-resize block from "Disabling vertical resize on a frameless window" does **not** cover maximizing, and a frameless window is maximizable by default. Two routes reach it, neither of them an edge drag:
 
 - **Windows snap** — dragging the custom title bar to the top edge of the screen. That runs in the *move* loop, so no `WM_NCHITTEST` / `WM_NCLBUTTONDOWN` filter of yours is consulted.
 - **Drag-region double-click** — Tauri's injected `drag.js` invokes `plugin:window|internal_toggle_maximize` straight from the webview on `e.detail === 2` over a `data-tauri-drag-region` element. The OS never sees a caption double-click at all.
@@ -375,7 +375,7 @@ The frontend gets a default config on the first call, then receives the real con
 
 ## A configured `minWidth`/`minHeight` constrains the user, not `set_size`
 
-Distinct from the OS floor above, which clamps everything. The `minWidth`/`minHeight` declared on a window in
+Distinct from the OS floor in "Auto-resize loops vs Windows minimum window height", which clamps everything. The `minWidth`/`minHeight` declared on a window in
 `tauri.conf.json` reach Win32 as `WM_GETMINMAXINFO`'s `ptMinTrackSize`, and that message governs **user-driven
 sizing** — a drag on an edge, a maximize. A programmatic `set_size` goes straight past it, and the window ends
 up smaller than its own stated minimum.

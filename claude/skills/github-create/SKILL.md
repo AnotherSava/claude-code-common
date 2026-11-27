@@ -93,7 +93,7 @@ The license is a separate question from visibility, not a consequence of it: pri
 
 **Blocking changes.** If **Blocking changes** is not `(none)`, the rebase in step 7 will fail — `git pull --rebase` refuses with staged or modified tracked files, and on a repo with no commits it aborts with `Updating an unborn branch with changes added to the index`. Untracked (`??`) files are fine and are excluded from that context line already. Show the entries and ask the user to either commit them or unstage them. Stop until resolved.
 
-Unstaging differs by whether the repo has commits. With commits, `git reset` is the remedy. With none, `git reset` empties the index but leaves the `.git/index` file in place, and git's unborn-branch test reads the file's presence, not its entry count, so step 7 still aborts with the same error. There the remedy is deleting the file, `rm "$(git rev-parse --git-path index)"`, which drops only the staging and leaves every file on disk. For the same reason, **Index file in a repo with no commits** reading `PRESENT` blocks step 7 even when **Blocking changes** is `(none)`, which is what an earlier `git add` then `git reset` leaves: confirm `git ls-files --stage` prints nothing, then delete the file. With entries still listed, the question above comes first.
+Unstaging differs by whether the repo has commits. With commits, `git reset` is the remedy. With none, `git reset` empties the index but leaves the `.git/index` file in place, and git's unborn-branch test reads the file's presence, not its entry count, so step 7 still aborts with the same error. There the remedy is deleting the file, `rm "$(git rev-parse --git-path index)"`, which drops only the staging and leaves every file on disk. For the same reason, **Index file in a repo with no commits** reading `PRESENT` blocks step 7 even when **Blocking changes** is `(none)`, which is what an earlier `git add` then `git reset` leaves: confirm `git ls-files --stage` prints nothing, then delete the file. With entries still listed, the commit-or-unstage question comes first.
 
 **Existing LICENSE.** If **LICENSE on disk** is `PRESENT`, the seeded commit will collide — an add/add merge conflict if the file is committed, or `untracked working tree files would be overwritten` if it isn't. Read the first 10 lines of the local `LICENSE`, show them, and ask via `AskUserQuestion`:
 
@@ -166,7 +166,7 @@ gh api -X PUT repos/<owner>/<name>/subscription -F subscribed=true -F ignored=fa
 
 Expect `true`. This subscribes the account to the repo so new issues (and PRs, releases, discussions) generate a notification. Do this explicitly rather than relying on GitHub's "Automatically watch repositories" account setting, which is off for many accounts and silently leaves new repos unwatched.
 
-There is no *public* API for issues-only notifications — the REST subscription endpoint takes only `subscribed` and `ignored`, so `gh api` cannot express a Custom subscription. Leave the repo on plain `subscribed=true` unless the user explicitly asks to drop an event type; do not offer the fallback below as part of this skill.
+There is no *public* API for issues-only notifications — the REST subscription endpoint takes only `subscribed` and `ignored`, so `gh api` cannot express a Custom subscription. Leave the repo on plain `subscribed=true` unless the user explicitly asks to drop an event type; do not offer the Custom-dropdown fallback as part of this skill.
 
 When they do ask, the UI's Custom dropdown is backed by an internal endpoint that browser automation can drive:
 
@@ -175,7 +175,7 @@ When they do ask, the UI's Custom dropdown is backed by an internal endpoint tha
 - **Semantics** — Custom is additive on top of "Participating and @mentions", not "All Activity minus X".
 - **Verify** with `gh api repos/<owner>/<name>/subscription`: a custom subscription makes it return 404, because the endpoint cannot represent one. An All Activity watch returns `subscribed: true`.
 
-That endpoint is undocumented and can change without notice; the shape above was verified in August 2026.
+That endpoint is undocumented and can change without notice; the request shape in this list was verified in August 2026.
 
 Delivery also depends on one **account-level** setting with no API: Settings → Notifications → Subscriptions → Watching → Email. It is on by default and applies to every repo, so it is a one-time thing, not per-repo. Do not try to read it with browser automation as part of this skill. To confirm it cheaply, check whether past GitHub mail carries the `subscribed@noreply.github.com` cc — that cc is GitHub's marker for "you receive this because you are watching the repository", so its presence proves the toggle is on.
 

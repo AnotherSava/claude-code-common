@@ -1,6 +1,6 @@
 # Worked pairs
 
-Every pair below is real: the ❌ is text that shipped in `docs/convention-versions.md`, and the ✅ is what replaced it after review. Two rounds of annotation on one document produced 35 findings, and the document had been written carefully both times. That is the point of keeping the originals — they do not look like bad writing until the better version sits beside them.
+Every pair in this file is real: the ❌ is text that shipped in `docs/convention-versions.md`, and the ✅ is what replaced it after review. Two rounds of annotation on one document produced 35 findings, and the document had been written carefully both times. That is the point of keeping the originals — they do not look like bad writing until the better version sits beside them.
 
 ## The opening
 

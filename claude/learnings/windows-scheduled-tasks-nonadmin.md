@@ -1,6 +1,6 @@
 # Registering a Windows scheduled task without admin rights
 
-Everything below was measured on Windows 11 with a non-elevated PowerShell
+Everything in this file was measured on Windows 11 with a non-elevated PowerShell
 (`WindowsPrincipal.IsInRole(Administrator)` → `False`), registering into the user's own task space.
 
 ## What a non-admin can and cannot register

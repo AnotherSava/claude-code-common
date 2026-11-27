@@ -78,7 +78,7 @@ Three things about that ruleset:
   `127.0.0.1:22` is cut for everything local.
 - **What it does not cover:** someone already on the same layer-2 segment who knows the node's tailnet
   address can address a frame to its MAC with that destination IP, and macOS's weak host model accepts
-  it. Closing that means naming the physical interfaces, which is the brittleness the group trap above
+  it. Closing that means naming the physical interfaces, which is the brittleness the interface-group trap
   was an attempt to avoid. Key-only auth is what stands behind it.
 
 ## Nothing loads pf at boot

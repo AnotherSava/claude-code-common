@@ -110,7 +110,7 @@ do not guess.
    ```
    `run.sh` finds the project root itself by walking up to `config/deploy.env`, so `deploy` works from any subdirectory. Leave a `run_repo_script` helper in place: the `build` skill and others still call it.
 
-Every key below goes into `config/deploy.env` unless it says `config/deploy.local.env`. Write `DEPLOY_TYPE=<the type from step 1>` first, always. Ask only for keys neither **Deploy env** nor **Deploy local env** already holds.
+Every key this step asks for goes into `config/deploy.env` unless it says `config/deploy.local.env`. Write `DEPLOY_TYPE=<the type from step 1>` first, always. Ask only for keys neither **Deploy env** nor **Deploy local env** already holds.
 
 **If the type is `dev-server`, configure via §2a; if it is `make`, via §2b. Either way skip items 2–4, which are for the other local-install targets.**
 
@@ -151,7 +151,7 @@ For a local web server, `deploy` stops whatever holds the port and relaunches th
   production's; a plain `deploy` never runs it, so it never reaches production unasked. It runs in the same
   gap as `DEV_PRESTART_CMD`, before it, and follows the same rules: a committed project script, a failure
   that still restarts the server and is repeated beside the URL. The **Production data sync** paragraph
-  below says when to offer it.
+  of §2a says when to offer it.
 
 **Production data sync (`--db`).** When **Production deployment** is yes and **Deploy env** names no
 `DEV_DB_SYNC_CMD`, ask whether `deploy --db` should replace the local dev database with production's before
@@ -170,7 +170,7 @@ short script falls into (a streamed dump that commits half a database, a count r
 The scheduler repo's `scripts/seed-dev-from-prod.sh` (`pg_dump --data-only` over SSH, truncate and load in
 one transaction) implements it. For an app that restores through its own importer, the trips repo's
 `scripts/sync-db-from-prod.sh` shows the importer half: take the restore from it, and hold the rest to the
-requirement list above, whatever its starting and wiring look like at the time. Read whichever matches the
+sync script's requirement list, whatever its starting and wiring look like at the time. Read whichever matches the
 stack before writing a third. The stack's specifics stay in that script, never in `config/deploy.env`.
 
 `config/deploy.env` holds no secrets and is committed, so every clone runs the same `deploy`. The dev server writes `dev-server.log` / `dev-server.err.log` into `DEV_DIR` — ensure those are gitignored: if `<DEV_DIR>/dev-server*.log` (or a broader `dev-server*.log`) isn't already covered by `.gitignore`, add it. After writing the config, go to **step 3**.
@@ -201,7 +201,7 @@ that log for the error. Then go to **step 3**.
 
      Skip all of this when the project has no secrets.
    - **IntelliJ plugin** — also ask (optional, skippable) for `IDE_PROCESS` (default = **IntelliJ IDE process guess** Context value) and `IDE_EXE` (default = **IntelliJ IDE exe guess** Context value; if empty — e.g. Toolbox-managed IDE, or running on macOS where the script doesn't auto-detect — offer to skip). On macOS, optionally ask for `IDE_BUNDLE_ID` (e.g. `com.jetbrains.intellij.ce`) — when set, the deploy uses `osascript … to quit` instead of `pkill`. Write each key the user confirms to `config/deploy.local.env`. Skipping is fine — the deploy still works, it just won't stop/restart the IDE.
-3. If **Deploy env** is present, the project is **Tauri**, ships a config, and **Deploy env has CONFIG_DEST** is 0, ask for `CONFIG_DEST` as above.
+3. If **Deploy env** is present, the project is **Tauri**, ships a config, and **Deploy env has CONFIG_DEST** is 0, ask for `CONFIG_DEST` as item 2's **Tauri** bullet does.
 4. If the project is an **IntelliJ plugin** and **Deploy local env has IDE_PROCESS** / **IDE_EXE** are 0, ask the user whether to add them (using the same Context-derived guesses as defaults) and write any values they supply to `config/deploy.local.env`.
 
 ## 3. Make the settings committable

@@ -123,9 +123,9 @@ It also needs an `achievements_schema.json` next to the emulator DLL (required s
 
 The unlock file starts as a byte-identical copy of `achievements_schema.json`, so it is fully self-describing — a reader can resolve display text from the save file alone, without locating the game folder. There is no `steam_appid.txt` anywhere: the game isn't running the Steam emulator at all, and the id appears only inside the `AchSavePath` value.
 
-**Id-space collision:** Ubisoft/Uplay ids are small integers (`4` = AC2, `720` = AC Unity, `4740` = Avatar FoP) that fully overlap the Steam appid range. Anything keyed on a bare numeric id from a GSE Saves folder name can therefore mix up a Uplay and a Steam game — real enough that PSerban93/Achievements ships a `uplay-steam.json` mapping table for it. **Matching on the achievement name does not save you** where the schema's names are bare digits — see the survey below; two games installed on this machine name their achievements `1`..`29` and `01`..`54`.
+**Id-space collision:** Ubisoft/Uplay ids are small integers (`4` = AC2, `720` = AC Unity, `4740` = Avatar FoP) that fully overlap the Steam appid range. Anything keyed on a bare numeric id from a GSE Saves folder name can therefore mix up a Uplay and a Steam game — real enough that PSerban93/Achievements ships a `uplay-steam.json` mapping table for it. **Matching on the achievement name does not save you** where the schema's names are bare digits — see the `GetSchemaForGame` survey in "Achievement API names"; two games installed on this machine name their achievements `1`..`29` and `01`..`54`.
 
-Most of the above is forum-derived (cs.rin.ru thread `f=29&t=111722`) rather than read from source — treat the INI key names and "no icon field" as strong but unverified.
+Most of this section is forum-derived (cs.rin.ru thread `f=29&t=111722`) rather than read from source — treat the INI key names and "no icon field" as strong but unverified.
 
 ## CODEX and RUNE write `achievements.ini`, not GSE Saves
 
@@ -192,7 +192,7 @@ Consequences for anyone writing the match:
 - **Fold as strings, never parse.** On .NET 10, `long.TryParse` with its default `NumberStyles.Integer` returns true for `"+1"` and `" 1 "`, fails outright past 19 digits, and via `double` equates `1234567890123456789` with `1234567890123456780`. Use `char.IsAsciiDigit`, not `char.IsDigit`, which accepts Arabic-Indic and fullwidth digits that a padding rule means nothing for. And never strip to the empty string — `"000".TrimStart('0')` is `""`, which then folds onto a nameless schema entry.
 - **A folded match is an inference, not the schema naming the achievement.** Where the unlock file is self-describing, let the fold supply the icon and fill blank fields but not overwrite text the file carries: a wrong icon beside right text is visible, wrong text reads as correct.
 
-Steam also redacts hidden achievements' `description`, so even a matched schema often supplies only `displayName` (31 of AC Odyssey's 93 are hidden) — the per-field fallback below still has work to do.
+Steam also redacts hidden achievements' `description`, so even a matched schema often supplies only `displayName` (31 of AC Odyssey's 93 are hidden) — the per-field fallback in "Hidden achievement descriptions" still has work to do.
 
 ## Hidden achievement descriptions (Steam redacts; SteamDB via Firecrawl)
 
@@ -209,7 +209,7 @@ Working automated path: the **Firecrawl API** — a hosted scraper that solves C
 
 The redaction is **language-invariant** in `GetSchemaForGame` and on `https://steamcommunity.com/stats/<APPID>/achievements/?l=<language>`: all 31 hidden achievements come back with `description: ""` in every one of the 14 localised languages.
 
-**`IPlayerService/GetGameAchievements/v1` does not redact.** `GET https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/?appid=<APPID>&language=<language>` needs no key, and its `localized_desc` carries the text of hidden achievements too: 31 of 31 for AC Odyssey in both `english` and `russian` (2026-09-29), 26 of 26 for The Witcher 3. `language` is required; without it the reply is `{"response":{}}`. That makes it a first-party, localised source for hidden descriptions, which the SteamDB path above is not.
+**`IPlayerService/GetGameAchievements/v1` does not redact.** `GET https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/?appid=<APPID>&language=<language>` needs no key, and its `localized_desc` carries the text of hidden achievements too: 31 of 31 for AC Odyssey in both `english` and `russian` (2026-09-29), 26 of 26 for The Witcher 3. `language` is required; without it the reply is `{"response":{}}`. That makes it a first-party, localised source for hidden descriptions, which the SteamDB-via-Firecrawl path is not.
 
 SteamDB serves them **English only**. Scraped via Firecrawl 2026-09-03, `https://steamdb.info/app/812140/stats/?l=russian` returns markdown byte-identical to the unparameterised page with **zero Cyrillic characters**, and the page carries no language control at all — its "Russian" strings are currency names in the price table.
 

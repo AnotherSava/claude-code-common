@@ -174,7 +174,7 @@ fi
 # the rendered .env step 3 writes is untouched. Files the list names but the disk does not — deleted, not yet
 # staged — are dropped, since tar would abort the whole transfer on the first one.
 #
-# Deletions are then applied explicitly. The reset above restored every tracked file from the commit, so a file
+# Deletions are then applied explicitly. The `git reset --hard origin/$BRANCH` restored every tracked file from the commit, so a file
 # deleted locally comes back on the box and keeps being served unless it is removed here.
 if [ -n "$DIRTY" ]; then
     echo "=== Step 2b: overlaying the working tree (ALLOW_DIRTY_PUBLISH=1) ==="
@@ -233,7 +233,7 @@ HOST_MANIFEST="$(getval HOST_MANIFEST)"; HOST_MANIFEST="${HOST_MANIFEST:-/opt/la
 HOST_GRANTS="$(getval HOST_GRANTS)"; HOST_GRANTS="${HOST_GRANTS:-/opt/landlord/hosts/*/tenants}"
 
 # ONE round trip, both host facilities. The gate probe is HOISTED here from step 6 — not for tidiness, but
-# because the shared-box test below needs it and step 6 runs after the build. Asking the BOX what it is beats
+# because the shared-box test (SHARED_WHY) needs it and step 6 runs after the build. Asking the BOX what it is beats
 # asking a key the tenant may never set.
 HOST_PROBE="$($SSH "test -x $HOST_MANIFEST && echo hm=yes || echo hm=no; test -x $VHOST_GATE && echo gate=yes || echo gate=no" 2>/dev/null)"
 [ -n "$HOST_PROBE" ] || { publish_error "could not reach $SSH_HOST to probe for the host's publish facilities."; exit 1; }
@@ -649,7 +649,7 @@ check_url "$VERIFY_URL" || OK=1
 
 # A 200 says something is serving, not that it is OURS. Where one box hosts several projects behind one proxy, a
 # name collision can route this host at a neighbour's app, which answers 200 just as healthily — a storefront once
-# served the wrong application for 41 hours with every check above green. IDENTITY_CHECK is where a project asserts
+# served the wrong application for 41 hours with every other check green. IDENTITY_CHECK is where a project asserts
 # the response really is its own. Run from HERE, never on the box: a checker on the box shares fate with the thing
 # it is checking.
 #
@@ -705,9 +705,9 @@ if [ "$OK" = 0 ]; then
         echo "  The pages answered 200, which proves something is serving them, not that it is yours."
     fi
     [ -n "$DIRTY" ] && echo "  Nothing in git describes what is now running. Commit and publish again to make it reproducible."
-    # Say the status outright. The line above is a `[ … ] && echo`, so on a CLEAN publish — the overwhelmingly
+    # Say the status outright. The DIRTY line is a `[ … ] && echo`, so on a CLEAN publish — the overwhelmingly
     # common case — its test is false, and as the script's last statement that false test becomes the exit
-    # status: every successful publish returned 1, identical to the deliberate failure below, so anything
+    # status: every successful publish returned 1, identical to the deliberate `exit 1` of the FAILED branch, so anything
     # reading the status rather than the text read "PUBLISH OK" as a failure. Any trailing conditional added
     # here would do it again; an explicit exit makes the success path immune.
     exit 0

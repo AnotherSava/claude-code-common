@@ -107,5 +107,5 @@ expect(closedEarly).toEqual(['bookings']);
 When a cancel test starts timing out after a refactor, the question is whether the production path broke
 or the fixture stopped reaching the state. Both look like a hang. A throwaway script that prints *how
 much of the source was consumed when the first chunk arrived*, and *whether the cancel reached the
-generator*, answers it in one run — and distinguishes the two findings above, which have the same
+generator*, answers it in one run — and distinguishes the `.next()`-loop and compressible-source findings, which have the same
 symptom and opposite fixes.

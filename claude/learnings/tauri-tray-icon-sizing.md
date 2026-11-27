@@ -74,7 +74,8 @@ cap at two (e.g. show `XX` or `99+` for ≥100).
    two digits fill the icon height without being shrunk to fit the width.
    Proportional/mono faces leave 2-digit values ~60% height in a square.
 6. **Outline** = a 1px dilation of the glyph coverage drawn in black under the
-   colored glyph (contrast on any background — but see the macOS caveat above).
+   colored glyph (contrast on any background — but see "macOS template vs
+   colored icons").
 7. Re-render on every state change that affects it (usage poll, config, menu).
    Note: no `WM_DPICHANGED` hook means a live monitor-DPI change won't re-render
    until the next such event.

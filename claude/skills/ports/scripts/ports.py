@@ -58,7 +58,7 @@ from typing import Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "shared"))
 
-import deploy_config  # noqa: E402  — sibling skill module, reachable only after the path insert above
+import deploy_config  # noqa: E402  — sibling skill module, reachable only after the `sys.path.insert`
 import file_lock  # noqa: E402
 import port_probe  # noqa: E402
 
@@ -71,7 +71,7 @@ LOCK = Path.home() / ".claude" / "ports-state" / "registry.lock"
 VERSION = 1
 
 # Where a new claim is drawn from. Chosen around the dev ports already in use (3939 onward) so every
-# allocated number reads as one of this fleet's, and clear of the exclusions below.
+# allocated number reads as one of this fleet's, and clear of BLOCKED, the privileged range and the ephemeral range.
 POOL_LOW, POOL_HIGH = 3900, 3999
 
 SCOPES = ("machine", "remote", "container")
@@ -560,7 +560,7 @@ def launch_path_literals(repo: Path) -> List[Tuple[Path, int, int, str]]:
 # directly by a script of its own. Whole words, so `dev-portal` is not read as the command.
 RESOLVER_MARKERS = re.compile(r"\bdev-port\b|\bports\.py\b")
 
-# The allocator's own directory, whose files hold every marker above as implementation.
+# The allocator's own directory, whose files hold every RESOLVER_MARKERS term as implementation.
 ALLOCATOR_DIR = "claude/skills/ports/"
 
 

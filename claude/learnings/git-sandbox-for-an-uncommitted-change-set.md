@@ -54,7 +54,7 @@ itself rather than concluding the file is absent.
 any it finds, which is the one output of this flow that must not be ignored.
 
 **A fan-out that MEASURES something returns confident false negatives from these worktrees.** The
-gap above is missing files while one agent edits; it becomes wrong answers when many agents
+committed-state gap of a plain worktree is missing files while one agent edits; it becomes wrong answers when many agents
 measure, because a verdict carries no trace of which tree produced it. Mutation-testing an
 uncommitted test suite on 2026-10-06, six of eleven `isolation: worktree` agents ran against `HEAD`
 — the pre-fix code, with the new suite absent altogether — and returned 32 `SURVIVED` and 13

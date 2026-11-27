@@ -123,7 +123,7 @@ anything:
   A literal for a port on another host, such as a test server's loopback, is allowed by a pinned
   `--scope remote` claim the repo owns instead, since the machine map does not hold that number.
 - **An unpinned port the registry assigns this repo that no launch-determining file asks for.** The
-  resolver is looked for in the same files as the literal above, because a marker counted anywhere in the
+  resolver is looked for in the same files as the port literal, because a marker counted anywhere in the
   tree is also counted in the sentence a CLAUDE.md writes about this skill. An absent literal
   proves nothing on its own: a dev script with no `-p` and no resolver takes its framework's default and
   drifts upward on a collision, which is worse, because then no file names the port at all. Measured

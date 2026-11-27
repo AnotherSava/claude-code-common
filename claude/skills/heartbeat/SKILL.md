@@ -29,7 +29,7 @@ each leaves a green dashboard over an unwatched job, which is worse than an obvi
 
 ## Two channels, two questions
 
-The distinction below is the whole design, and conflating the two is the mistake this skill exists
+The distinction this section draws is the whole design, and conflating the two is the mistake this skill exists
 to prevent.
 
 | Channel | Answers | Fires when |
@@ -220,7 +220,7 @@ On every **completed** run, success and failure alike. Map the job's outcomes on
 |---|---|---|
 | success | `$HEARTBEAT_URL` | the plain endpoint means "ran and passed" |
 | any failure | `$HEARTBEAT_URL/$exit_code` | the monitor applies 0-success / non-zero-failure itself, so the rule is not re-derived in the script, and the code stays visible in the events log |
-| ran, produced something degraded | `$HEARTBEAT_URL/$exit_code` — the failure side | see below |
+| ran, produced something degraded | `$HEARTBEAT_URL/$exit_code` — the failure side | see **A partial result goes on the failure side** |
 | a note worth recording that changes nothing | `$HEARTBEAT_URL/log` | records an event without changing state |
 
 **A partial result goes on the failure side.** The tempting third option is to treat "it ran and
@@ -264,7 +264,7 @@ minute with the job never stopped. Run it end to end, in this order:
 
    A scheduled check needs those last two or it cannot be put back. `timeout` and `schedule` are
    mutually exclusive, so compressing to a period **switches the check out of cron mode and drops the
-   schedule**, and its `timeout` reads `None` beforehand — capture only the four fields above and the
+   schedule**, and its `timeout` reads `None` beforehand — capture the fields without `schedule` and `tz` and the
    restore has nothing to re-send, leaving a daily-at-04:10 check on a flat period that measures from
    whenever it last happened to ping.
 2. **Compress** to `--period-seconds 60 --grace-seconds 60`. `upsert` is keyed on name, so it updates

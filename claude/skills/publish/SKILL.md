@@ -40,7 +40,7 @@ Also out of scope, each with its own skill: a Chrome extension goes through `/pu
 GitHub Release goes through `/release`. Publish never bumps a version, never creates or pushes a tag, and never
 writes release notes.
 
-If the target is not `ssh-compose` and not one of the above, stop and say what is supported rather than
+If the target is not `ssh-compose` and not a Chrome extension or a GitHub Release, stop and say what is supported rather than
 improvising. Adding a target means adding a script under `~/.claude/skills/publish/scripts/`, the way `deploy`
 grew from one target to four.
 
@@ -132,7 +132,7 @@ Ask for anything **Publish env** does not already contain — never re-ask for a
 Optional: `BUILD_SERVICES` (default `app`), `VERIFY_URL_EXTRA`, `DOPPLER_PROJECT` + `DOPPLER_CONFIG` +
 `ENV_FILE`, `VHOST_SRC` + `VHOST_DIR` + `PROXY_STACK` + `PROXY_SERVICE`, `SETTLE_SECONDS` (default 25),
 `BRANCH` (default `main`). Also `IDENTITY_CHECK` and `HOST_MANIFEST`, both of which a co-tenant should leave
-unset — see below for why writing one is a regression rather than extra care.
+unset — see the **`IDENTITY_CHECK`** bullet for why writing one is a regression rather than extra care.
 
 **`ALLOW_DIRTY_PUBLISH=1` waives the committed-and-pushed guard, and almost nothing should set it.** With it,
 step 1 warns instead of refusing and step 2b tars the working tree over the checkout step 2 just reconciled,

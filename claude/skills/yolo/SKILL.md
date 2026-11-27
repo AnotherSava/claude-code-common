@@ -52,7 +52,7 @@ final report, not into a question.
 
 2. **Remove debug output added during the work** — `print()`, `console.log()`, `Debug.Log()` and the like, in the
    changed code only. Keep one only when this session needs it to read the result of the test it is pushing for, and
-   name each one kept in the report. Nothing later removes it (see the scope above), so the session takes it out by
+   name each one kept in the report. Nothing later removes it (see the `change_scope.py` scope this file opens with), so the session takes it out by
    hand once the test is read.
 
 3. **Group the change set** as `~/.claude/skills/shared/commit-grouping.md` describes, `review_scope.py layout`

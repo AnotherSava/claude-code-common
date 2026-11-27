@@ -71,7 +71,7 @@ changes, and three of them are silently insufficient alone:
 
 1. `"transparent": true` on the window in `tauri.conf.json`.
 2. `"macOSPrivateApi": true` at the `app` level — transparency needs it.
-3. The **`macos-private-api` Cargo feature** on the `tauri` dependency (see below).
+3. The **`macos-private-api` Cargo feature** on the `tauri` dependency (see "`macOSPrivateApi` and the Cargo feature must match").
 4. A `border-radius` on the frontend's root element, plus `overflow: hidden` — **on macOS only**. The
    config is global, and on Windows 11 the same radius leaves a transparent arc inside the corner
    DWM already rounds (`tauri-windows-native.md`).

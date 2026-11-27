@@ -212,7 +212,7 @@ Mechanical prerequisites, each of which has silently invalidated a run:
   Keep a pristine copy (`cp file /tmp/file.bak`) and restore from it rather than reversing the edit —
   an inverse `replace()` fails the same silent way.
 - **Touch the file after restoring it, on any build that compares timestamps.** The copy-and-restore
-  above has a sting the Python case hides: `cp` stamps the backup at copy time, so moving it back
+  under "Assert the mutation applied" has a sting the Python case hides: `cp` stamps the backup at copy time, so moving it back
   leaves the source *older* than the artefact built from the mutant, and MSBuild, Make, Go and Cargo
   all then consider the project up to date and skip the rebuild. The next test run executes the
   **mutant's** binary against restored source. Measured 2026-09-11 on a .NET repo: after `mv` restored

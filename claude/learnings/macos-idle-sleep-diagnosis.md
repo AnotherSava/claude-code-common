@@ -4,7 +4,7 @@ Asking "why didn't this Mac sleep?" looks like a question about power settings a
 almost always a question about who was holding an assertion. `pmset -g log` answers it
 completely, and its format has one trap that produces confident, wrong answers — a
 subagent investigating this hit it and built a headline finding on top of it, and the
-reconstruction below is what caught that.
+reconstruction under "The trap" is what caught that.
 
 The *lid* path is a separate kernel route no assertion reaches, and its companion file is
 `~/.claude/learnings/macos-lid-close-sleep.md`. This file is about idle sleep. What a sleep does to
@@ -134,7 +134,7 @@ Three consequences worth knowing before building anything that tries to cover fo
   mechanism.
 - **The renewal loop stops when the refcount drops**, so an unbroken chain is evidence of a
   live turn rather than of a running process. The converse does not hold: every renewal
-  leaves a hole, mid-turn included, and the lapse below fell into one.
+  leaves a hole, mid-turn included, and the lapse under "A mid-turn lapse sleeps the Mac on battery" fell into one.
 - **Release is deferred by a ~30s `pendingKillTimeout`**, which is why coverage runs a
   little past the end of a turn and why sub-minute gaps at turn boundaries are expected
   rather than lapses.
@@ -193,7 +193,7 @@ with its process alive emits nothing and never leaves its working state — so a
 held while "any agent is busy" would never be released. **Bound it on silence rather than
 on elapsed time.** Over 12,512 in-turn gaps sampled from 40 sessions (an assistant row to
 the next assistant row or tool result), the median is 1.4s, p99 is 81s, and 17 exceed ten
-minutes; the longest continuously-working stretch among the nine deaths above was 23.5
+minutes; the longest continuously-working stretch among the nine deaths counted under "A mid-turn lapse" was 23.5
 minutes. A cap on total hold therefore has to choose between bounding a hang and cutting a
 genuinely long turn. A silence threshold bounds the first, touches the second only when a
 live turn stays quiet for the whole window — one long tool call, or subagent work written

@@ -49,7 +49,7 @@ after `corepack enable`:     11.17.0    <- the pin is ignored, silently
 after `corepack enable npm`: 11.18.0    <- downloads it on first call
 ```
 
-So a CI step has to say `corepack enable npm`, the same exception as above. The trap is that **the
+So a CI step has to say `corepack enable npm`, the same npm exception "The pin" describes. The trap is that **the
 development machine is the wrong place to check whether that step works**: a host whose npm already
 matches the pin — a global install among the reasons — reports the pinned version either way, so a
 bare `corepack enable` looks proven while doing nothing. Take the measurement somewhere with no

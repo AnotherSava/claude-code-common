@@ -12,7 +12,7 @@ step is Console-only and cannot be scripted or done on the user's behalf. Everyt
 1. Enable the target API: `console.cloud.google.com/apis/library/<api>.googleapis.com`
 2. Consent screen: `console.developers.google.com/auth/branding` — app name + support email. If it
    says "Google Auth platform not configured yet", click **Get Started**.
-3. Audience: `console.developers.google.com/auth/audience` — see below.
+3. Audience: `console.developers.google.com/auth/audience` — see "Internal vs External — the `org_internal` trap".
 4. Client: `console.developers.google.com/auth/clients` → **Create Client** → **Desktop app** →
    download JSON.
 
@@ -36,7 +36,7 @@ Error 403: org_internal
 The error names the app, not the account, so it reads like a misconfigured client rather than an
 audience mismatch. Fix: switch the audience to External. Or, if the data you want lives on the
 Workspace account after all, keep Internal and consent with *that* account — Internal is strictly
-better where it applies, because the 7-day rule below doesn't touch it.
+better where it applies, because the 7-day rule of "Publishing status decides how long the refresh token lives" doesn't touch it.
 
 If org policy forbids making apps External, the way out is a Cloud project created under **No
 organization**, which means a new project and a new client JSON.

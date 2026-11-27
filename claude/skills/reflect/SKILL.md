@@ -79,7 +79,7 @@ Extract durable knowledge from the current conversation and persist it to long-t
    - Destination: `~/.claude/learnings/<topic>.md` — topic-named, flat directory, no frontmatter, no index file
    - If an existing learning covers the same topic, update it in place rather than creating a duplicate
 
-   The project-vs-global destinations above are a first pass, not the final call — step 5 re-checks every one that came out project-scoped.
+   The project-vs-global destinations in categories a–g are a first pass, not the final call — step 5 re-checks every one that came out project-scoped.
 
 4. **Filter ruthlessly.** Do NOT save:
    - Code patterns or architecture derivable by reading current files
@@ -111,7 +111,7 @@ Extract durable knowledge from the current conversation and persist it to long-t
 6. **Save research findings directly; gate only feedback-derived ones.** Split the findings by where they came from, and lean toward less interactivity:
    - **Agent-research findings** — neutral technical facts and context you uncovered yourself through investigation, debugging, or trial-and-error: learnings (g), references (d), and project context (b) you discovered by reading or probing the system. **Default to saving these directly** (step 7), then reporting them — they're your own observations, not claims about the user, so an approval gate just adds friction.
    - **Feedback-derived findings** — anything that encodes what the user wants, prefers, corrected, or decided: feedback (a), user profile (c), and any CLAUDE.md (e) or skill (f) change that stems from a user correction. These change how you'll behave or assert something about the user, so present them for approval.
-   - **Scope promotions** — existing project memories step 5 flagged for promotion or splitting. These move or rewrite files you did not create this session, so they are gated too, however clear-cut the call looks. A *new* finding rerouted to global by step 5 is not a promotion — gate it on its own category, as above.
+   - **Scope promotions** — existing project memories step 5 flagged for promotion or splitting. These move or rewrite files you did not create this session, so they are gated too, however clear-cut the call looks. A *new* finding rerouted to global by step 5 is not a promotion — gate it on its own category, as the Agent-research and Feedback-derived bullets do.
 
    When there ARE gated findings, present them as a numbered list showing **Category** (feedback / project / user / reference / CLAUDE.md update / skill update / learning / scope promotion), **Destination** (which file will be created, updated, or moved), **Content preview** (the text to be written, or a summary for long docs), and whether it's a **new entry**, an **update**, or a **promotion** (name both the old and new home). Then ask: "Save these? (all / numbers / none)". When there are none, skip the gate — save the research findings and go straight to the report.
 
