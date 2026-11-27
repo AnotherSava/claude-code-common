@@ -94,6 +94,10 @@ A session created during the stall opened as a blank alternate screen with the c
 
 **A passing probe does not clear a session created during the stall.** The server recovered by itself between 00:09 and 02:02 the next night, same pid, and fresh panes drew again. One session created inside the stall still showed a single character the next morning, beside sessions showing 30 or more lines. Restarting that one session fixed it. The dotfiles repo's remote-session check (`wsl/cc-session.sh`) tests both: a throwaway pane for the server, and a line count for the session being opened.
 
+## A held dead pane keeps its first line in history
+
+**Capture a held pane with `capture-pane -p -S -`.** When `remain-on-exit` holds a pane whose command exited, tmux writes its "Pane is dead (status N, …)" line by moving to the bottom row and feeding a line there, which scrolls the screen by one. The pane's top line goes into scrollback, and on a pane that only printed an error, that is the error's first line. Measured 2026-11-27 on tmux 3.4 with a 100x30 detached pane: after the hold, `#{history_size}` read 1 and `#{cursor_y}` 29, a plain `capture-pane -p` showed nothing but the "Pane is dead" line, and `-S -` showed the command's output above it. `remote_session_clear_dead` in `claude/remote-session/lib.sh` captures this way.
+
 ## Handing an attached client a command to run instead
 
 **`detach-client -t <client-tty> -E '<command>'` replaces a client's view with a command run in the client's own process.** That keeps its terminal and its environment: a variable exported before `tmux attach` was still set inside the command (tmux 3.4, measured 2026-11-20 with a client attached under `script`). It is how a restart can make every open terminal wait and reattach, with nothing on the terminal's side changing. `list-clients -F '#{client_tty}|#{session_name}'` names the clients to hand it to.
@@ -102,7 +106,7 @@ A session created during the stall opened as a blank alternate screen with the c
 
 Measured 2026-10-19/20 from a Rust GUI process and from Python `subprocess`, Windows 11, tmux 3.4.
 
-- **`wsl.exe -e sh -c "<script>"` carries the script intact** when it is one argv element from a program (Rust `Command`, Python `subprocess` list form): tabs, `$var`, `$(…)`, single and double quotes all arrive as written. `-e` runs the command without the distro's login shell. The variable-loss trap above is Git Bash rewriting a command line, not wsl.exe.
+- **`wsl.exe -e sh -c "<script>"` carries the script intact** when it is one argv element from a program (Rust `Command`, Python `subprocess` list form): tabs, `$var`, `$(…)`, single and double quotes all arrive as written. `-e` runs the command without the distro's login shell. The variable-loss trap from "Getting a command into WSL intact" is Git Bash rewriting a command line, not wsl.exe.
 - **wsl.exe's own errors go to stdout, UTF-16LE, unless `WSL_UTF8=1`** is in its environment. A missing distro gave exit 4294967295 with `There is no distribution with the supplied name.` on stdout and an empty stderr; without the variable the same text is NUL-interleaved. Read stdout when stderr is empty, or the reason a call failed is lost. tmux's own errors stay on stderr as UTF-8.
 - **`tmux has-session -t =<name>`** exits 1 with `can't find session: <name>` on stderr for a missing session, and `no server running on …` with no server; exit 0 and no output when present.
 - **`capture-pane -e -p` re-serializes SGR rather than echoing what the program wrote.** Faint is a standalone `\e[2m`, and turning attributes off comes back as `\e[0m` followed by the colours re-applied, so a parser must handle both `0` and `22` ending faint. Colour arguments ride in the same sequence (`38;2;R;G;B`, `38;5;N`), so a `2` inside one is a colour component, not faint.

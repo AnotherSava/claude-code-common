@@ -156,9 +156,14 @@ remote_session_ended_marker() {
 # prefix when the exact session is absent, so a held dead `cc-proj-docs` would answer for a missing
 # `cc-proj`; and `=name` alone is a pane target they do not resolve, which display-message reports
 # as an empty value and exit 0, deciding every pane is alive.
+#
+# The capture starts at the scrollback (`-S -`). tmux writes the "Pane is dead" line by moving to the
+# bottom row and feeding a line there, which scrolls the screen by one, so the pane's top line, the
+# first line of the error, is in history by the time anyone looks. The measurement is in
+# claude/learnings/wsl-tmux-from-git-bash.md, "A held dead pane keeps its first line in history".
 remote_session_clear_dead() {
     if [ "$(tmux display-message -p -t "=$1:" '#{pane_dead}' 2>/dev/null)" = "1" ]; then
-        tmux capture-pane -p -t "=$1:" | sed "/^[[:space:]]*$/d;s/^/$2: /" >&2
+        tmux capture-pane -p -S - -t "=$1:" | sed "/^[[:space:]]*$/d;s/^/$2: /" >&2
         printf '%s: that session ended with the error above. Starting a new one.\n' "$2" >&2
         tmux kill-session -t "=$1"
     fi
