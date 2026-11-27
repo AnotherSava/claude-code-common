@@ -100,6 +100,9 @@ plugins:
 color_scheme: light
 search_enabled: true
 heading_anchors: true
+aux_links:
+  "View on GitHub":
+    - "https://github.com/<owner>/<repo-name>"
 
 exclude:
   - plans/                    # internal planning docs, if any
@@ -107,6 +110,10 @@ exclude:
 ```
 
 Everything under the source directory that is not excluded or prefixed with `_` or `.` is published, so a check or capture script kept beside the docs ships on the site as a static file. `exclude` takes globs: listing `screenshots/*.py` rather than each script by name covers the next one added (verified 2026-09-24 against a local `github-pages` gem build, with the old per-file list as the control).
+
+### Link back to the repository
+
+The `aux_links` key puts a "View on GitHub" link in the site's top bar, on every page. Without it a reader who arrives at the published docs has no way to reach the source, the issues or the releases short of editing the URL. The theme renders the key as the link text and the first list item as its target.
 
 ### Pin the remote theme
 
@@ -362,7 +369,7 @@ So the rule is: *shared tagline, dialog-own prose, dialog-only version/date + do
 ## Auditing a site that already exists
 
 Every rule in this skill reaches a repo only on the day that repo is scaffolded. A site set up
-earlier keeps whatever shape it had then, and nothing in the greenfield process below ever revisits
+earlier keeps whatever shape it had then, and nothing in the greenfield process ever revisits
 it, so each rule added here quietly applies to fewer repos than it appears to. Audited 2026-09-08
 across six local sites: three still served the theme's attribution footer and four had an unpinned
 `remote_theme`, all of them scaffolded before those two rules existed. The user found it by reading
@@ -378,7 +385,8 @@ for c in $(find "$PROJECTS_ROOT" -maxdepth 4 -path '*/docs/_config.yml' -not -pa
   pinned=$(grep -c '^remote_theme:.*@' "$c"; true)
   if [ -f "$f" ]; then size=$(wc -c < "$f"); liquid=$(grep -c '{%\|{{' "$f"; true); else size=ABSENT; liquid=-; fi
   if [ -f "$d/_includes/footer_custom.html" ]; then decoy=yes; else decoy=no; fi
-  printf '%-28s pinned=%s nav_footer=%s liquid=%s decoy=%s\n' "$repo" "$pinned" "$size" "$liquid" "$decoy"
+  repolink=$(grep -c '^aux_links:' "$c"; true)
+  printf '%-28s pinned=%s nav_footer=%s liquid=%s decoy=%s repolink=%s\n' "$repo" "$pinned" "$size" "$liquid" "$decoy" "$repolink"
 done
 ```
 
@@ -387,7 +395,7 @@ Note the `; true` after each `grep -c`: grep exits 1 when it counts zero matches
 Plain assignments avoid it.
 
 Read it as: `pinned` must be 1, `nav_footer` must be a byte count and not ABSENT, `liquid` must be 0,
-and `decoy` should be no. A `footer_custom.html` is the specific trap worth naming, because it looks
+`decoy` should be no, and `repolink` must be 1. A `footer_custom.html` is the specific trap worth naming, because it looks
 like the fix and is not: it shadows the unrelated `site.footer_content` hook while the attribution
 carries on rendering, so its presence is evidence the footer was *attempted* and missed.
 
@@ -410,7 +418,7 @@ curl -sL https://<org>.github.io/<repo>/ | grep -c "documentation theme for Jeky
 Follow these steps whenever creating or restructuring docs.
 
 1. **Inventory.** List the user-facing capabilities. Decide which top-level pages exist (Home, Usage, Development, optional Privacy) and what children each has. A long page splits into one child per major section once it exceeds ~200 lines / 5+ H2 headings.
-2. **Set up `_config.yml`.** Use the just-the-docs template above. `baseurl` must match the GitHub repo name. Also create `docs/_includes/nav_footer_custom.html` holding an HTML comment to drop the theme's footer attribution (see [Footer attribution](#footer-attribution)) — non-empty and Liquid-free, for the reasons given there.
+2. **Set up `_config.yml`.** Use the just-the-docs template in the `docs/_config.yml` section. `baseurl` must match the GitHub repo name. Also create `docs/_includes/nav_footer_custom.html` holding an HTML comment to drop the theme's footer attribution (see [Footer attribution](#footer-attribution)) — non-empty and Liquid-free, for the reasons given there.
 3. **Write `docs/index.md`.** Tagline + hero screenshot + (optional Example) + Features bullets + Install pointer + Next steps. Do not include a usage walkthrough — push that to the Usage page tree.
 4. **Write child pages.** One sub-capability per file under `docs/pages/<feature>/`. Each gets `parent: <Feature>` + a local `nav_order`. No nav strips.
 5. **Write the parent stub for each feature.** Brief intro + `has_children: true`. The parent doesn't repeat children's content.
