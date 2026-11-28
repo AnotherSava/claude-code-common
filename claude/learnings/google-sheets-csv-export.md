@@ -68,6 +68,25 @@ Related: repeated header names are normal in such sheets (helper columns named `
 to `string[][]` and resolve headers to **indexes**, taking the leftmost match — a CSV parser's "key rows by
 header name" mode keeps only the last of each duplicate and quietly loses columns.
 
+## Hyperlinks: the CSV keeps the text, the xlsx keeps the target
+
+A cell hyperlinked behind a word ("Link", "Rules") exports to CSV as the word alone; the address is gone. The
+same tab as xlsx carries it, and `gid` scopes that export to the one tab too:
+
+```
+https://docs.google.com/spreadsheets/d/<spreadsheetId>/export?format=xlsx&gid=<gid>
+```
+
+The zip holds a single `xl/worksheets/sheet1.xml` whose `<hyperlink r:id="rId3" ref="C5"/>` entries name
+relationships in `xl/worksheets/_rels/sheet1.xml.rels`, each with the clean `Target` URL. The `ref` row number is
+the row the browser shows, so it lines up with CSV record numbering (records, not lines: a quoted cell with a
+newline spans two lines). Content type is `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`; the
+not-shared case is still an HTML 200. A few-row tab is ~27 KB.
+
+The `/htmlview/sheet?headers=true&gid=<gid>` page also has the links, but wrapped in
+`https://www.google.com/url?q=…&sa=D&…` redirects and buried in Google's undocumented table markup, where the
+row has to be read back out of `<th id="<gid>R<n>">`. `export?format=html` answers 400.
+
 ## Linking a reader back to one row
 
 The counterpart to reading it: sending someone to the line a row came from. The fragment Sheets' own "get link to
