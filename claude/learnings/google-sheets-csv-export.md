@@ -108,3 +108,25 @@ a stored one goes wrong silently, between syncs, with nothing to notice it. Re-f
 id at click time — one `/export` fetch (~100KB, ~0.4s for a few hundred rows) behind a redirect route. The second
 reason is worse than the staleness: if your change feed diffs stored fields, a shifted row number *is* an edit, so
 reshaping the document would report every row below the insert as changed.
+
+## Rows have no stable identity
+
+Nothing Google exposes says that row 40 now is the row 40 of an hour ago. Plan identity yourself before building on
+a sheet that has no id column of its own:
+
+- **The CSV and xlsx exports and the Sheets API** carry cell values and positions only. A row inserted above shifts
+  every position below it.
+- **Version history** (Drive API `revisions.list`) gives whole-workbook snapshots, which Google merges into coarse
+  versions, and needs OAuth. Pairing two snapshots row to row is the same matching problem as pairing your own syncs.
+- **Per-cell edit history** ("Show edit history" on a cell) exists only in the editor UI. There is no API for it.
+- **Developer metadata** attached to a row dimension does follow the row through inserts and re-sorts, but writing it
+  means editing the owner's document, which a reader with view access cannot do and should not.
+
+The version-history and per-cell history points come from Google's documentation, read 2026-11-28, not measured.
+
+What works: keep your own id per item, and on each poll pair the incoming rows with the previous poll's stored items
+by resemblance (title edit distance, same start, same location, overlapping names), accepting only a pair that
+clears a threshold and beats the runner-up by a margin. Polls minutes apart rarely see a row renamed and moved at
+once, so matching against the last snapshot is safer than any composite key such as name + day + time, which breaks
+on the first typo fix. Where some rows carry the source's id, match those exactly and never let resemblance merge an
+id'd row into a different one. The same matcher resolves the row on click when there is no id to look up.
