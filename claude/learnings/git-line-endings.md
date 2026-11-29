@@ -193,6 +193,10 @@ if b.count(b"\r\n"):
     p.write_bytes(b.replace(b"\r\n", b"\n"))
 ```
 
+## The Edit tool can leave an LF file CRLF
+
+Check `file <path>` after an Edit tool call on Windows, before any later step that matches lines. On 2026-11-28 one Edit to an LF Python script and one to an LF memory file each left the whole file CRLF; nothing else wrote either file in between, and HEAD held both as LF. The next read-replace script then failed its exact-match asserts, since its `\n`-joined anchors no longer matched, and `grep` in Git Bash showed no `^M` to explain it. `sed -i 's/\r$//' <path>` restored both.
+
 ## Key Insight
 
 The `eol=lf` setting only affects what git writes on checkout — it does not retroactively fix existing working copies. Files created or edited by Windows tools between checkouts will have CRLF until the next `git checkout` or manual conversion.

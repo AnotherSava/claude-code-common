@@ -440,6 +440,8 @@ for matching `''`. Nothing executes, so a multi-file write in that heredoc write
 Fix: write the script to a real file with the Write tool and run it (`python script.py`,
 `powershell -File script.ps1`). Reserve heredocs for bodies with no backslashes.
 
+A single-quoted argument loses them too. `python script.py 'uds:\\.\pipe\LOCAL\cc-msg-…'` reached `sys.argv` as `'uds:\.\pipe…'`, with and without `MSYS_NO_PATHCONV=1` (measured 2026-11-28), so an exact compare against a stored `\\.\pipe\…` path never matched. Compare on a part the fold cannot touch, such as the last path component, or build the backslashes in the script with `chr(92)`.
+
 **`/tmp` is not the same directory for bash and for a Windows-native interpreter.** MSYS maps `/tmp`
 into the user's temp dir; Python on Windows resolves `/tmp` against the *current drive*, so a file bash
 wrote to `/tmp/x` is looked for at `D:\tmp\x` and reported missing:
