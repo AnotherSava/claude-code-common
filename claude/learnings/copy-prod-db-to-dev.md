@@ -102,6 +102,12 @@ stops covering the table added last week, leaving stale rows in that one only.
 `pg_dump --data-only` emits tables in foreign-key dependency order, so a straight restore works for an acyclic
 schema without deferring constraints.
 
+**SQL appended after the dump must be schema-qualified.** The dump opens with
+`SELECT pg_catalog.set_config('search_path', '', false);`, and that setting holds for the rest of the session. A
+fix-up written after `cat "$DUMP"` in the same psql run, such as re-keying user rows for dev sign-in, then fails
+with `relation "users" does not exist` and rolls the whole load back. Write `public.users`, or `SET search_path`
+first. Measured 2026-11-29, where a bare `UPDATE users` after the dump broke every `deploy --db`.
+
 ## Related
 
 - `pg-dump-restore-verification.md` — why the completion-marker check has to be position-independent, and what
