@@ -29,13 +29,16 @@ object carries `id` (viewable by *Everyone* — an identifier, not a secret) and
   separate `username` and `email` properties.
 - The session id travels as a **`?session_id=` query parameter**, not a header.
 - `DELETE /api/session/{id}` revokes it. Do this in a `finally`.
-- Regular end users are supposed to use their SingleSignOn interface instead; `Session.html` says "Only
-  developers can log in using this interface", which in practice means the account needs the developer
-  preference set.
+- `Session.html` says "Only developers can log in using this interface", which in practice means the account
+  needs the developer preference set, and sends regular users to the SingleSignOn interface. That interface is
+  closed: `SingleSignOn.html` says "At present we are not allowing external programs to authenticate on behalf
+  of our users". So an app has no delegated login, and holding another person's password would break that
+  policy. A session carries its own user's privileges: a developer who is not staff at a convention reads their
+  own private data and the public set for everything else, never other attendees' tickets.
 
 ### Status codes
 
-Non-standard and load-bearing — a client that only handles 401/403 misreports them:
+Non-standard, so a client that only handles 401/403 misreports them:
 
 - **440** — user not found (bad username)
 - **441** — session required. Says nothing about whether you'd be *allowed* once authenticated.
@@ -158,6 +161,9 @@ Worth knowing before ingesting any of it:
   (attendee row count equals summed `taken_count`). It's an include on a call you already make, so it costs no
   extra requests. Gated per convention by an organizer-set `event_attendees_visible` flag — roughly a quarter
   of upcoming scheduled events are hidden. That flag is an **organizer** setting, not attendee consent.
+  A hidden roster comes back as an empty list, not an absent key, which reads the same as an event nobody has
+  bought into. Matching a person's badge name against the rosters reads their sign-ups without credentials,
+  except that two attendees sharing a badge name cannot be told apart.
   The include also works on the paged list `GET /convention/{id}/events`, so a whole convention's rosters
   arrive with the schedule pages an adapter already reads. Verified inert there too: with and without it, no
   other field differed across 888 events of two conventions. In that sample no name held an `@` (0 of 2,182),
