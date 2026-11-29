@@ -193,6 +193,20 @@ await_answer() {
     done
     return 1
 }
+# The cause of a failed start is usually one line in the server's error log (a database that is not up, a
+# missing module), so every failure exit prints the log's last lines under its "check" line, and the output
+# log's when the error log is empty: the reader should not have to open a file to learn why.
+show_log_tail() {
+    local f
+    for f in "$ERR" "$LOG"; do
+        if [ -s "$f" ] && grep -q '[^[:space:]]' "$f"; then
+            echo "  last lines of $(basename "$f"):"
+            grep -v '^[[:space:]]*$' "$f" | tail -n 10 | sed 's/^/    | /'
+            return
+        fi
+    done
+    echo "  both logs are empty"
+}
 printf "  waiting for port %s " "$DEV_PORT"
 for _ in $(seq 1 40); do
     if [ -n "$(listening_pids)" ]; then
@@ -207,6 +221,7 @@ for _ in $(seq 1 40); do
                 echo "  the server holds port $DEV_PORT but answered no request in 120 s"
             fi
             echo "  check $DEV_DIR/dev-server.err.log and $DEV_DIR/dev-server.log"
+            show_log_tail
             [ -n "$STEP_FAILED" ] && echo "  also FAILED earlier: $STEP_FAILED — check that before the log"
             exit 1
         fi
@@ -259,6 +274,7 @@ EOF
 done
 printf " timed out\n"
 echo "  server did not come up — check $DEV_DIR/dev-server.err.log"
+show_log_tail
 # Named as a candidate cause rather than a footnote: a step that half-finished is exactly the thing
 # that leaves a server unable to boot, and the error log will describe the symptom, not this.
 [ -n "$STEP_FAILED" ] && echo "  also FAILED earlier: $STEP_FAILED — check that before the log"

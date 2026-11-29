@@ -88,6 +88,11 @@ print("instrumentation failed: ECONNREFUSED", file=sys.stderr)
 sys.exit(1)
 """
 
+NEVER_BINDS = """import sys
+print("unable to get image: failed to connect to the docker API", file=sys.stderr)
+sys.exit(1)
+"""
+
 FAILURES = []
 
 
@@ -161,6 +166,8 @@ def main() -> int:
         handle.write(SERVER)
     with open(os.path.join(project, "crash.py"), "w", encoding="utf-8") as handle:
         handle.write(CRASHER)
+    with open(os.path.join(project, "never_binds.py"), "w", encoding="utf-8") as handle:
+        handle.write(NEVER_BINDS)
     with open(os.path.join(project, "config", "deploy.env"), "w", encoding="utf-8") as handle:
         handle.write(f"DEPLOY_TYPE=dev-server\nDEV_DIR=.\nDEV_CMD={PY} serve.py\nDEV_TAILNET=no\n")
     registry = os.path.join(scratch, "registry.json")
@@ -199,6 +206,16 @@ def main() -> int:
                 fail(f"a server that bound the port and then exited was reported up; output was:\n{output}")
             elif code is not None and "dev-server.err.log" not in output:
                 fail(f"the crashed server's run failed without pointing at its error log; output was:\n{output}")
+            elif code is not None and "instrumentation failed: ECONNREFUSED" not in output:
+                fail(f"the crashed server's run did not print the error log's last lines; output was:\n{output}")
+
+            with open(os.path.join(project, "config", "deploy.env"), "w", encoding="utf-8") as handle:
+                handle.write(f"DEPLOY_TYPE=dev-server\nDEV_DIR=.\nDEV_CMD={PY} never_binds.py\nDEV_TAILNET=no\n")
+            code, output = deploy(bash, project, env, [], expect_failure=True)
+            if code == 0:
+                fail(f"a command that exited before binding was reported up; output was:\n{output}")
+            elif code is not None and "failed to connect to the docker API" not in output:
+                fail(f"a command that exited before binding failed without printing its error; output was:\n{output}")
     finally:
         if port is not None:
             stop_server(port)
@@ -211,7 +228,7 @@ def main() -> int:
             print(f"  {failure}")
         print()
         return 1
-    print("deploy dev server: returns its caller's stream, exits 0 with the address, server still up, --db syncs with the server stopped, a server that dies after binding fails the run")
+    print("deploy dev server: returns its caller's stream, exits 0 with the address, server still up, --db syncs with the server stopped, a server that dies after binding fails the run, and both failures print the error log's last lines")
     return 0
 
 
