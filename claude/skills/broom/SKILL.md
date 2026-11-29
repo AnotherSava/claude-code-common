@@ -63,6 +63,10 @@ debug = "line-tables-only"
 debug = 0
 ```
 
+They go in the workspace root's `Cargo.toml`. Cargo reads profiles only there, and a `[profile]` in a
+member manifest, such as a Tauri app's `src-tauri/Cargo.toml` under a root `[workspace]`, is ignored with
+only a warning.
+
 Clean **before** editing a profile, not after: a profile change alters every unit's metadata hash, so
 a rebuild writes new filenames beside the old ones instead of replacing them, and the transient spike
 lands exactly when free space is already short.
