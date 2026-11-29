@@ -26,6 +26,7 @@ model read them; `unknown` means the answer was lost and the frame may exist, so
     peer_relay.py send [--project P] [--label L] [TEXT]   # TEXT or stdin; P defaults to this repo
     peer_relay.py peers                                   # the peer devices the dashboard hears
     peer_relay.py session [--project P]                   # the ListAgents name of P's session on THIS machine
+    peer_relay.py sender --from F [--project P]           # did a SendMessage with `from` F come from P's session here
     peer_relay.py open --dir D                            # start a session in D on THIS machine (opens a window)
     peer_relay.py clear [--project P]                     # have the dashboard type /clear into P's session on THIS machine
 """
@@ -167,6 +168,52 @@ def local_session(project: str) -> tuple[str | None, str]:
     return None, f"{sessions} live sessions share its directory, so neither address is the one"
 
 
+SESSIONS_DIR = os.path.join(os.path.expanduser("~"), ".claude", "sessions")
+
+
+def _last_component(path: str) -> str:
+    return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+
+
+def sender_is(from_attr: str, project: str) -> tuple[bool, str]:
+    """Whether a `SendMessage` whose `from` attribute is `from_attr` came from `project`'s live session on this machine.
+
+    The `from` value is `uds:` and the sender's socket or pipe path. The one session record in `SESSIONS_DIR` whose
+    `messagingSocketPath` ends in the same name binds it to a working directory, and the record's `name` must be the one
+    `local_session` reports for the project, so a stale record left by an ended session does not pass. A `from-name`
+    proves nothing, since any session can carry any name. Callers: the sender check in
+    `memory/feedback_herd_brief_standing_approval.md`. Raises PeerUnmeasured when the dashboard cannot name the session.
+    """
+    if not from_attr.startswith("uds:"):
+        return False, "not a uds: address, so not a SendMessage from this machine (a relayed message never qualifies)"
+    # Compared by the last path component, `cc-msg-<id>` on Windows: Git Bash hands a Windows program the argument
+    # `uds:\\.\pipe\…` with its leading `\\` folded to one, so the whole path never matches the record's.
+    name_part = _last_component(from_attr[len("uds:"):])
+    matches = []
+    for entry in os.scandir(SESSIONS_DIR):
+        if not entry.name.endswith(".json"):
+            continue
+        try:
+            with open(entry.path, encoding="utf-8") as f:
+                record = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if _last_component(record.get("messagingSocketPath") or "") == name_part:
+            matches.append(record)
+    if len(matches) != 1:
+        return False, f"{len(matches)} session records carry that socket path, so none binds it"
+    record = matches[0]
+    cwd = record.get("cwd") or ""
+    if os.path.basename(os.path.normpath(cwd)) != project:
+        return False, f"the sending session works in {cwd}, not the {project} project"
+    name, why = local_session(project)
+    if name is None:
+        return False, f"the {project} project has no single live session: {why}"
+    if record.get("name") != name:
+        return False, f"the sending record is named {record.get('name')}, but {project}'s live session is {name}"
+    return True, f"{name}, working in {cwd}"
+
+
 def _send(target: str, text: str, from_agent: str, from_label: str | None = None) -> dict:
     """Relay one message to `target` (`{device}/{project}`) and return the receipt, never raising for a refusal."""
     body = {"target": target, "text": text, "from_agent": from_agent}
@@ -233,6 +280,9 @@ def main() -> int:
     sub.add_parser("peers", help="list the peer devices the dashboard hears")
     session_parser = sub.add_parser("session", help="the ListAgents name of a project's session on this machine")
     session_parser.add_argument("--project", default=None, help="project id (default: this repo's)")
+    sender_parser = sub.add_parser("sender", help="whether a SendMessage's from attribute is a project's live session on this machine")
+    sender_parser.add_argument("--from", dest="from_attr", required=True, help="the message's from attribute, uds: and the pipe or socket path")
+    sender_parser.add_argument("--project", default="shepherd", help="project id (default: shepherd)")
     open_parser = sub.add_parser("open", help="start a session in a folder on this machine (opens a window)")
     open_parser.add_argument("--dir", required=True, help="the project folder to start a session in")
     clear_parser = sub.add_parser("clear", help="have the dashboard type /clear into a project's session on this machine")
@@ -246,6 +296,10 @@ def main() -> int:
             name, why = local_session(args.project or current_project())
             print(name or f"none — {why}")
             return 0
+        if args.command == "sender":
+            ok, why = sender_is(args.from_attr, args.project)
+            print(f"{'QUALIFIES' if ok else 'DOES NOT QUALIFY'} — {why}")
+            return 0 if ok else 1
         if args.command == "open":
             answer = _open_session(args.dir)
             outcome = answer.get("outcome", "?")
@@ -262,7 +316,7 @@ def main() -> int:
         for target, receipt in receipts:
             print(describe(target, receipt))
     except PeerUnmeasured as exc:
-        if args.command in ("session", "open", "clear"):
+        if args.command in ("session", "sender", "open", "clear"):
             print(f"UNMEASURED — {exc}")
             return 1
         print(f"NOT SENT — {exc}, so the other machine is unmeasured")

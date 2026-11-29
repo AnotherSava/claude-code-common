@@ -556,6 +556,14 @@ REPL printed `_pyrepl` tracebacks in a loop, 353 MB of them before anything stop
 the still-running command into the background at its two-minute timeout, so the loop kept writing there until
 a `TaskStop` ended it.
 
+**A heredoc behind `xargs` feeds `xargs`, not the command it runs.** Twice in November 2026 a sender check was
+written as `grep -l … | xargs -I{} python - {} <<'EOF'`. The heredoc replaced the piped file list as `xargs`'s
+input, so `xargs` ran `python - "<one script line>"` once per line of the script, each child with stdin on the
+null device. Python on Windows reports that device as a terminal (`sys.stdin.isatty()` is `True` under
+`< /dev/null`, measured 2026-11-28 with Python 3.13), so every child started the REPL and hit the same
+`_pyrepl` traceback loop. The two logs reached 129.9 GB and 5.1 GB and left the disk at 7.5 MB free. Hand
+`xargs` a command that takes the file as an argument, such as a script file, never `python -`.
+
 The safe route when the value must be validated before use is to prove it works rather than to pattern-match
 it — a guessed prefix check rejected a perfectly good key here, and the fix was to attempt the API call and
 store only on success. That keeps the value in a variable and a pipe, never in a command line or a script
