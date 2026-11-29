@@ -122,6 +122,7 @@ SECRET_DENY = [
     # find -exec, submodule foreach, ssh options after the host
     "find . -maxdepth 2 -name .git -exec git -C {}/.. config --list \\;",
     "find . -path '*/.git/config' -exec cat {} +",
+    "find . ! -path '*/hooks/*' -path '*/.git/config' -exec cat {} +",
     "git submodule foreach 'git config --local --list'",
     "ssh host.example -p 22 'git config --local --list'",
     # Brace and glob spellings, bare redirections, a rebuilt listing, other secret keys
@@ -174,6 +175,9 @@ SECRET_ALLOW = [
     "docker compose config --services",
     "ssh -F ~/.ssh/config host.example uptime",
     "code .git/config",
+    # A find that excludes .git names no config, so a later reader of a $( ) path stays allowed
+    "find . -not -path './.git/*' -name x; cat $(git -C ~/.claude/skills rev-parse --show-toplevel)/.claude/commit-checks.sh",
+    "find . ! -path './.git/*' -type f | head; cat $(git rev-parse --show-toplevel)/README.md",
     # A listing piped into something that prints none of it, and searches for the text itself
     "git config --list | grep -q lfs && echo yes",
     "git config --local --list | wc -l",

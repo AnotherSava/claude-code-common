@@ -243,6 +243,26 @@ def prints_content(argv: list[str]) -> bool:
     return not (tool in GREPS and any(w in QUIET_GREP or QUIET_BUNDLE.fullmatch(w) for w in rest))
 
 
+FIND_PATTERN_TESTS = {"-path", "-ipath", "-wholename", "-iwholename", "-name", "-iname", "-regex", "-iregex"}
+
+
+def find_named_words(argv: list[str]) -> list[str]:
+    """A `find` command's words, less each pattern a `-not` or `!` excludes.
+
+    `find . -not -path './.git/*'` keeps the config out of what find visits, so its pattern names nothing
+    read; counted as naming the config, it made `refusal` treat every `$(…)` operand of a later reader on
+    the same line as a possible config read.
+    """
+    words, i = [], 0
+    while i < len(argv):
+        if argv[i] in ("-not", "!") and i + 2 < len(argv) and argv[i + 1] in FIND_PATTERN_TESTS:
+            i += 3
+            continue
+        words.append(argv[i])
+        i += 1
+    return words
+
+
 def reader_operands(argv: list[str]) -> list[str] | None:
     """The files a reader reads, its search pattern or script excluded, or None for a non-reader."""
     tool = tool_name(argv[0])
@@ -287,7 +307,9 @@ def refusal(command: str, depth: int = 0, outer_names_config: bool = False) -> s
     named = []
     for cmd, argv in zip(found, argvs):
         operands = reader_operands(argv) if argv else None
-        named += operands if operands is not None else argv
+        if operands is None:
+            operands = find_named_words(argv) if argv and tool_name(argv[0]) == "find" else argv
+        named += operands
         named += [target for _, target in cmd.redirects]
     names_config = outer_names_config or any(is_repo_config(w) for w in named)
     names_listed = any(w == "--name-only" for argv in argvs for w in argv)
