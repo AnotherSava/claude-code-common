@@ -291,3 +291,4 @@
 - [No project model pin](feedback_no_project_model_pin.md) — never pin a model in a project's .claude/settings.json; the user picks it per session, and ANTHROPIC_MODEL outranks it anyway
 - [Windows agents viewable on Windows](user_windows_agents_viewable_on_windows.md) — Windows-box agents must stay viewable from Windows Terminal; a Mac-only view (agterm-server) is a blocker
 - [agterm/agwinterm parity](feedback_agterm_agwinterm_parity.md) — before the dashboard adopts an agterm capability, check agwinterm has it; ask agwinterm for the same form
+- [A form asks only what the source lacks](feedback_form_asks_only_what_source_lacks.md) — derive and hide inputs the source supplies; a closed set is a preselected drop-down, not a text box
