@@ -20,7 +20,9 @@ through `run.sh` as the `deploy` function does:
   succeeds    the script exits 0 and prints the address it brought up
   detached    the server is still listening afterwards — closing the stream must not cost that
   answers     a server that binds the port and then exits before answering a request fails the run,
-              naming its logs, instead of printing the address of a server that is gone
+              naming its logs and printing the error log's last lines, instead of printing the address of
+              a server that is gone
+  never binds a command that exits before binding the port fails the run and prints the error it logged
   db sync     a second run with --db runs DEV_DB_SYNC_CMD after the first server has stopped, and a sync
               that fails still restarts the server and is named again beside the address
 
