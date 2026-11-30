@@ -36,7 +36,7 @@ Don't give up on an explicit instruction at a minor obstacle (a tool not loaded,
 
 Exclude `node_modules/` from all file and content searches.
 
-Do not inline Python into Bash via `python -c`; use a heredoc (`python <<'EOF' … EOF`). On Windows keep the whole command under about 6,500 characters (`~/.claude/learnings/bash-portability.md`).
+Do not inline Python into Bash via `python -c`; use a heredoc (`python <<'EOF' … EOF`). On Windows keep the whole command under about 6,500 characters (`~/.claude/learnings/bash-portability.md`). A Python script that writes a file opens it with `newline="\n"`: text mode on Windows turns every line ending to CRLF (`~/.claude/learnings/python-text-mode-newlines-windows.md`).
 
 Do not add logic, data structures, classes or exports to production code that exist only to support tests.
 
