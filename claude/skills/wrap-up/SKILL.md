@@ -217,8 +217,8 @@ such as `memo C2` names one item and a section never continues another's count. 
   bookmark will move to where `layout` named a reviewed tree. Add a note under a commit only where the user needs it to decide, such as a
   file going whole into a group that fits part of it. Then the push, but only when it goes anywhere other than
   `origin/main`, the usual target, which goes unsaid. The last line is the review bookmark, and it answers
-  one question: does it move past what this review covered? Say yes or no first, then the follow-up commits that
-  stay past it for the next review, by count: "Review bookmark: moves past everything reviewed", then "3 follow-up
+  one question: does it move past what this review covered? Say yes or no first, then how many commits it covers and
+  how many follow-up commits stay past it for the next review: "Review bookmark: moves past everything reviewed", then "covers 12 commits; 3 follow-up
   commits wait for the next review", no closing period. When no commit holds only reviewed content it stays where it is, and the line says why.
 
 Leave out a heading with nothing under it, the heading included: no "Nothing.", "None." or sentence explaining

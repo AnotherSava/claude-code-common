@@ -644,7 +644,7 @@ def _coverage_part(repo: str, sync: str, head: str | None, bookmark: str | None,
     if problem:
         return f"the next review has no base to record: {problem}"
     if bookmark:
-        return f"{len(commits)} commit(s) on HEAD past {called}, which the next review covers"
+        return f"{len(commits)} follow-up commit(s) on HEAD past {called}, not covered by it, for the next review"
     if upstream is None:
         return "no bookmark and no upstream, so the next review starts from HEAD and unpushed commits are outside it"
     if pushing and commits:
@@ -684,7 +684,7 @@ def forecast(repo: str, publish: bool) -> str:
         elif remote is None and local is None:
             outcome = "none on either side, so nothing is published"
         elif local == remote:
-            outcome = f"stays at {_short(local)}, where local and origin already agree"
+            outcome = f"stays at {_short(local)}, already on origin from an earlier push"
         elif after == remote:
             outcome = f"stays at origin's {_short(remote)}" + (f", which replaces the older local {_short(local)}" if local else "")
         elif not publish:
@@ -695,8 +695,23 @@ def forecast(repo: str, publish: bool) -> str:
             branch = _git(repo, "symbolic-ref", "--quiet", "--short", "HEAD").stdout.strip()
             _, refusal = _replacement(repo, local, remote, (branch, head) if branch and head else None)
             outcome = f"origin stays at {_short(remote)}: {refusal}" if refusal else f"origin moves to {_short(local)} (from {_short(remote)})"
-    parts = [outcome, _coverage_part(repo, sync, head, after, _short(after), True)] + _record_part(repo, head)
+    parts = [outcome] + _sent_part(repo, head, after) + [_coverage_part(repo, sync, head, after, _short(after), True)] + _record_part(repo, head)
     return "review bookmark after this push: " + " · ".join(parts)
+
+
+def _sent_part(repo: str, head: str | None, after: str | None) -> list[str]:
+    """How many commits the push sends, and how many of them the bookmark will cover, or nothing when the branch has
+    no upstream to count from. The user reads "stays at" as nothing reviewed, so the line says what is covered."""
+    upstream = _resolve(repo, "@{upstream}")
+    if not upstream or not head:
+        return []
+    sent = int(_git(repo, "rev-list", "--count", f"{upstream}..{head}").stdout.strip() or 0)
+    if not sent:
+        return []
+    covered = 0
+    if after and _is_ancestor(repo, after, head):
+        covered = int(_git(repo, "rev-list", "--count", f"{upstream}..{after}").stdout.strip() or 0)
+    return [f"this push sends {sent} commit(s), {covered} of them covered by the bookmark"]
 
 
 def main() -> int:
