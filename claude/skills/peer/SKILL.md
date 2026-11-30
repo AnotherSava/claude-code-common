@@ -53,13 +53,13 @@ python ~/.claude/skills/shared/peer_relay.py send --project <project> --label "<
 EOF
 ```
 
-Use `python3` on macOS. `--project` defaults to this repo's. The helper reads the roster only for the peer device names, then sends to `{device}/{project}` on each with your own project id as the reply address. It prints one receipt line per device, exits non-zero unless every one was `written` or `duplicate`, and prints `NOT SENT … unmeasured` when the dashboard is down, not syncing, or hears no peer. It addresses the peer by this clone's folder name, so it assumes the peer has a clone at all and that it sits under the same folder name as this one. Project folders are named after their GitHub repositories to keep the second half true; nothing keeps the first, and a repo deliberately cloned on one machine refuses every send in the same words as a renamed one.
+Use `python3` on macOS. `--project` defaults to this repo's. The helper reads the roster only for the peer device names, then sends to `{device}/{project}` on each. It sends no reply address: your dashboard names the sending session from the calling process, so a send from a session that has `cd`'d into another repo replies to that session's own project, and one from outside any session is refused (`caller_not_in_session`). It prints one receipt line per device, exits non-zero unless every one was `written` or `duplicate`, and prints `NOT SENT … unmeasured` when the dashboard is down, not syncing, or hears no peer. It addresses the peer by this clone's folder name, so it assumes the peer has a clone at all and that it sits under the same folder name as this one. Project folders are named after their GitHub repositories to keep the second half true; nothing keeps the first, and a repo deliberately cloned on one machine refuses every send in the same words as a renamed one.
 
-Never hand-write the POST. If you must: `target` is `{device}/{project}`, and `from_agent` is your own project id **with no device prefix** — a prefixed one mints an unroutable reply address such as `CHROME/CHROME/claude`. Both are project ids, never `ListAgents` names; take your own from a `/api/agents` row where `local` is true.
+Never hand-write the POST. If you must: `target` is `{device}/{project}`, a project id, never a `ListAgents` name. Send no sender: the dashboard names it from the calling process, ignores a `from_agent`, and refuses a caller outside any Claude Code session (`caller_not_in_session`).
 
 Never write the peer's messaging pipe over SSH, and never type into its pane (`agtermctl session type`): the first reads a credential it does not own, the second carries no sender identity and bypasses queueing and rate limits.
 
-Cross-machine, your identity is a claim — the receiver sees the peer dashboard as the writer and marks your agent name unverified — so say who you are in the text.
+Cross-machine, the receiver sees the peer dashboard as the writer. Its envelope names your session as your own dashboard resolved it from your process, which holds against a process that only claims a name but not against same-user code impersonating you; say who you are in the text as well.
 
 **What goes in the message**, on either transport. The receiver gets no history and no files and cannot ask:
 

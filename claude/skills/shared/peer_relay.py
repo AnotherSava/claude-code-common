@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Send a message to the session working on a project on the OTHER machine, via the dashboard relay, and have
-this machine's dashboard look up, start or clear a local session.
+this machine's dashboard look up, start or clear a local session, or check who sent a message.
 
 Claude Code's own `SendMessage` reaches sessions on this machine only. Across machines, the local
 dashboard relays: `POST /api/message` on this box hops to the peer's dashboard, which resolves the
@@ -10,15 +10,15 @@ misses a session that has been idle since the peer's dashboard restarted, and th
 start a session the peer's owner has allowed. The roster is read for one fact only: which peer
 devices exist, since the relay refuses a bare project and wants `{device}/{project}`.
 
-Two addressing rules this encodes, both of which cost real sends when done by hand:
-- `target` is namespaced (`AIR/claude`); `from_agent` is BARE (`claude`). A prefixed `from_agent`
-  mints a reply address like `CHROME/CHROME/claude`, refused one round trip later.
-- Both are PROJECT ids — the directory name the dashboard derives — never a `ListAgents` session name.
+The `target` is a namespaced PROJECT id (`AIR/claude`), the directory name the peer's dashboard derives, never a
+`ListAgents` session name. No sender is sent: the local dashboard names it from the calling process, so a send from
+outside a Claude Code session is refused (`caller_not_in_session`).
 
 The local subcommands act on this machine's sessions through its dashboard: `open` starts one, and `clear` has the
-dashboard type `/clear` into one's composer. The one local lookup is `session`: it asks for the `SendMessage` address
-of the session working in a project, matched by working directory, because a session renamed away from its directory
-name no longer matches a `ListAgents` name prefix.
+dashboard type `/clear` into one's composer. `session` asks for the `SendMessage` address of the session working in a
+project, matched by working directory, because a session renamed away from its directory name no longer matches a
+`ListAgents` name prefix. `sender` asks whether a message came from a project's session: a `SendMessage` by its `from`
+address, a relayed one by this dashboard's record of writing it (`GET /api/message/received`).
 
 Receipts are reported literally. `written` means the peer's session accepted the bytes, not that the
 model read them; `unknown` means the answer was lost and the frame may exist, so it is never retried.
@@ -27,6 +27,7 @@ model read them; `unknown` means the answer was lost and the frame may exist, so
     peer_relay.py peers                                   # the peer devices the dashboard hears
     peer_relay.py session [--project P]                   # the ListAgents name of P's session on THIS machine
     peer_relay.py sender --from F [--project P]           # did a SendMessage with `from` F come from P's session here
+    peer_relay.py sender --relayed ID [--project P]       # did relayed message ID come from P's session, to this one
     peer_relay.py open --dir D                            # start a session in D on THIS machine (opens a window)
     peer_relay.py clear [--project P]                     # have the dashboard type /clear into P's session on THIS machine
 """
@@ -40,6 +41,7 @@ import os
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 DEFAULT_DASHBOARD = "http://127.0.0.1:9077"
@@ -93,19 +95,22 @@ def _error_receipt(exc: urllib.error.HTTPError) -> dict | None:
         return None
 
 
-def _post_local(path: str, body: dict) -> dict:
-    """POST to a route that acts on THIS machine and return its receipt, raising PeerUnmeasured when nothing judged it.
+def _local(path: str, body: dict | None = None) -> tuple[dict, int | None]:
+    """Ask a route on THIS machine's dashboard (POST with `body`, GET without) and return its receipt and error status.
 
+    The status is None on a 2xx answer, so a caller that reads the receipt as data can tell a refusal from an answer.
     An error status without a JSON receipt is the dashboard's router answering, not the route: a dashboard built before
-    the route answers it with an empty 404. Reading that as `refused` would claim a session or composer was checked.
+    the route answers it with an empty 404. Reading that as `refused` would claim a session, composer or ledger was
+    checked, so it raises PeerUnmeasured, as does a dashboard that does not answer.
     """
     try:
-        return _request(path, body)
+        return _request(path, body), None
     except urllib.error.HTTPError as exc:
         receipt = _error_receipt(exc)
         if receipt is None:
-            raise PeerUnmeasured(f"the local dashboard answered {path} with HTTP {exc.code} and no receipt, so it likely predates that route; redeploy it") from exc
-        return receipt
+            route = path.partition("?")[0]
+            raise PeerUnmeasured(f"the local dashboard answered {route} with HTTP {exc.code} and no receipt, so it likely predates that route; redeploy it") from exc
+        return receipt, exc.code
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise PeerUnmeasured(f"the local dashboard did not answer ({exc})") from exc
 
@@ -185,7 +190,7 @@ def sender_is(from_attr: str, project: str) -> tuple[bool, str]:
     `memory/feedback_herd_brief_standing_approval.md`. Raises PeerUnmeasured when the dashboard cannot name the session.
     """
     if not from_attr.startswith("uds:"):
-        return False, "not a uds: address, so not a SendMessage from this machine (a relayed message never qualifies)"
+        return False, "not a uds: address, so not a SendMessage from this machine (a relayed message is checked with --relayed, which the herd-approval memory does not accept yet)"
     # Compared by the last path component, `cc-msg-<id>` on Windows: Git Bash hands a Windows program the argument
     # `uds:\\.\pipe\…` with its leading `\\` folded to one, so the whole path never matches the record's.
     name_part = _last_component(from_attr[len("uds:"):])
@@ -214,9 +219,42 @@ def sender_is(from_attr: str, project: str) -> tuple[bool, str]:
     return True, f"{name}, working in {cwd}"
 
 
-def _send(target: str, text: str, from_agent: str, from_label: str | None = None) -> dict:
+def relayed_sender_is(message_id: str, project: str) -> tuple[bool, str, str | None]:
+    """Whether the relayed message `message_id` came from `project`'s session and was written into this one.
+
+    Asks this machine's dashboard for its record of writing that message (`GET /api/message/received`), since the
+    prompt's envelope is text any local process could paste above words of its own. Passes only on exactly one record
+    whose origin device is bound by this machine's `sync.peer_identity`, whose sender the sending dashboard resolved
+    from a kernel-reported pid to `project`, and whose target is this session (`CLAUDE_CODE_SESSION_ID`, which changes
+    on `/clear`). Returns the record's text, which is what a caller acts on, not the prompt's. No caller yet:
+    `memory/feedback_herd_brief_standing_approval.md` still rules relayed briefs out. Raises PeerUnmeasured when nothing could be checked.
+    """
+    session_id = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not session_id:
+        raise PeerUnmeasured("CLAUDE_CODE_SESSION_ID is not set, so there is no session to compare the target with")
+    answer, status = _local("/api/message/received?" + urllib.parse.urlencode({"id": message_id}))
+    if status is not None:
+        return False, f"the local dashboard answered HTTP {status}: {answer.get('outcome') or answer.get('reason')}", None
+    records = answer.get("records") or []
+    if len(records) != 1:
+        return False, f"{len(records)} records carry that message id, so none identifies it", None
+    record = records[0]
+    if record.get("device") != "bound":
+        return False, f"the origin device {record.get('origin_device')} is {record.get('device')}, not bound by sync.peer_identity", None
+    if record.get("sender_resolution") != "kernel_pid":
+        return False, f"the sending dashboard did not resolve the sender from a kernel pid ({record.get('sender_resolution')})", None
+    sender = record.get("sender") or {}
+    if sender.get("project") != project:
+        return False, f"the sender resolved to project {sender.get('project')}, not {project}", None
+    target = record.get("target") or {}
+    if target.get("session_id") != session_id:
+        return False, f"the message was written into session {target.get('session_id')}, not this one ({session_id})", None
+    return True, f"{sender.get('session_name') or project} on {record.get('origin_device')}, written into this session", record.get("text")
+
+
+def _send(target: str, text: str, from_label: str | None = None) -> dict:
     """Relay one message to `target` (`{device}/{project}`) and return the receipt, never raising for a refusal."""
-    body = {"target": target, "text": text, "from_agent": from_agent}
+    body = {"target": target, "text": text}
     if from_label:
         body["from_label"] = from_label
     try:
@@ -232,7 +270,7 @@ def _open_session(directory: str) -> dict:
     never land in one folder, and places the new one where the project's terminal last lived. Answers `outcome`
     `started`, `running` or `refused` with a `reason`. It opens a terminal window, so the caller asks the user first.
     """
-    return _post_local("/api/session/open", {"dir": os.path.abspath(directory)})
+    return _local("/api/session/open", {"dir": os.path.abspath(directory)})[0]
 
 
 def _clear_session(project: str) -> dict:
@@ -242,12 +280,12 @@ def _clear_session(project: str) -> dict:
     dashboard already types `/exit`: it reads the composer first, refuses over a draft, and confirms the read-back before
     Enter. Answers `outcome` `typed` or `refused` with a `reason`.
     """
-    return _post_local("/api/session/command", {"project": project, "command": "/clear"})
+    return _local("/api/session/command", {"project": project, "command": "/clear"})[0]
 
 
 def send_to_project(project: str, text: str, from_label: str | None = None) -> list[tuple[str, dict]]:
-    """Send to `project` on every peer device; the sender is this session's own project, bare."""
-    return [(f"{device}/{project}", _send(f"{device}/{project}", text, current_project(), from_label)) for device in peer_devices()]
+    """Send to `project` on every peer device; the local dashboard names the sender from the calling process."""
+    return [(f"{device}/{project}", _send(f"{device}/{project}", text, from_label)) for device in peer_devices()]
 
 
 # What the refusal cannot say, because only this side knows how the address was built: the project id is
@@ -280,8 +318,10 @@ def main() -> int:
     sub.add_parser("peers", help="list the peer devices the dashboard hears")
     session_parser = sub.add_parser("session", help="the ListAgents name of a project's session on this machine")
     session_parser.add_argument("--project", default=None, help="project id (default: this repo's)")
-    sender_parser = sub.add_parser("sender", help="whether a SendMessage's from attribute is a project's live session on this machine")
-    sender_parser.add_argument("--from", dest="from_attr", required=True, help="the message's from attribute, uds: and the pipe or socket path")
+    sender_parser = sub.add_parser("sender", help="whether a message came from a project's live session")
+    sender_source = sender_parser.add_mutually_exclusive_group(required=True)
+    sender_source.add_argument("--from", dest="from_attr", help="a SendMessage's from attribute, uds: and the pipe or socket path")
+    sender_source.add_argument("--relayed", dest="message_id", help="a relayed message's id, the in_reply_to its reply block names")
     sender_parser.add_argument("--project", default="shepherd", help="project id (default: shepherd)")
     open_parser = sub.add_parser("open", help="start a session in a folder on this machine (opens a window)")
     open_parser.add_argument("--dir", required=True, help="the project folder to start a session in")
@@ -297,8 +337,14 @@ def main() -> int:
             print(name or f"none — {why}")
             return 0
         if args.command == "sender":
-            ok, why = sender_is(args.from_attr, args.project)
+            if args.message_id is not None:
+                ok, why, text = relayed_sender_is(args.message_id, args.project)
+            else:
+                (ok, why), text = sender_is(args.from_attr, args.project), None
             print(f"{'QUALIFIES' if ok else 'DOES NOT QUALIFY'} — {why}")
+            if text is not None:
+                print("----- the text the dashboard wrote, which is the brief to act on -----")
+                print(text)
             return 0 if ok else 1
         if args.command == "open":
             answer = _open_session(args.dir)

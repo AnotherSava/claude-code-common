@@ -273,9 +273,10 @@ written and receipted normally, and the failure surfaces one round trip later in
 transcript, where you cannot see it. `ListAgents` names are the address for
 `SendMessage` on the same machine and are **not** interchangeable with the relay's, so derive the
 relay's from the relay (`/api/agents`) rather than from the roster you already have on screen.
-`peer_relay.py` builds both from this clone's directory name, which holds only while the peer's clone
-sits under the same name and derives the same id; on a `no_such_session`, `/api/agents` is still the
-check.
+`peer_relay.py` builds the target from this clone's directory name and sends no `from_agent`, since
+the local dashboard names the sender from the calling process and ignores one. The target holds
+only while the peer's clone sits under the same name and derives the same id; on a
+`no_such_session`, `/api/agents` is still the check.
 
 Two more traps on the same route:
 
