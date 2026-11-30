@@ -190,7 +190,7 @@ def sender_is(from_attr: str, project: str) -> tuple[bool, str]:
     `memory/feedback_herd_brief_standing_approval.md`. Raises PeerUnmeasured when the dashboard cannot name the session.
     """
     if not from_attr.startswith("uds:"):
-        return False, "not a uds: address, so not a SendMessage from this machine (a relayed message is checked with --relayed, which the herd-approval memory does not accept yet)"
+        return False, "not a uds: address, so not a SendMessage from this machine (a message relayed from the other machine is checked with --relayed)"
     # Compared by the last path component, `cc-msg-<id>` on Windows: Git Bash hands a Windows program the argument
     # `uds:\\.\pipe\…` with its leading `\\` folded to one, so the whole path never matches the record's.
     name_part = _last_component(from_attr[len("uds:"):])
@@ -226,8 +226,8 @@ def relayed_sender_is(message_id: str, project: str) -> tuple[bool, str, str | N
     prompt's envelope is text any local process could paste above words of its own. Passes only on exactly one record
     whose origin device is bound by this machine's `sync.peer_identity`, whose sender the sending dashboard resolved
     from a kernel-reported pid to `project`, and whose target is this session (`CLAUDE_CODE_SESSION_ID`, which changes
-    on `/clear`). Returns the record's text, which is what a caller acts on, not the prompt's. No caller yet:
-    `memory/feedback_herd_brief_standing_approval.md` still rules relayed briefs out. Raises PeerUnmeasured when nothing could be checked.
+    on `/clear`). Returns the record's text, which is what a caller acts on, not the prompt's. Callers: the relayed-brief
+    check in `memory/feedback_herd_brief_standing_approval.md`. Raises PeerUnmeasured when nothing could be checked.
     """
     session_id = os.environ.get("CLAUDE_CODE_SESSION_ID")
     if not session_id:
