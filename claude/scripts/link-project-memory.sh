@@ -61,6 +61,39 @@ if [ "$print_cache_path" = 1 ]; then
   exit 0
 fi
 
+# --- On Windows, settle whether a link can be made before changing anything ---
+# The elevation refusal says "Nothing was changed", so it runs ahead of the migration below,
+# which moves the cache's files into the repo and removes the cache folder. Refusing after that
+# would leave the memory moved with no link to it, and the project would load none.
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    link_win="$(cygpath -w "$cache_mem" 2>/dev/null || echo "$cache_mem")"
+    target_win="$(cygpath -w "$repo_mem" 2>/dev/null || echo "$repo_mem")"
+    ps_link="New-Item -ItemType SymbolicLink -Path '$link_win' -Target '$target_win'"
+
+    # Idempotent, but only for a symlink: a junction from an older run of this script
+    # also reads back as a symlink to `[ -L ]`, and re-running is how one gets replaced.
+    # readlink yields a POSIX path (lowercased drive, maybe trailing slash), so normalize
+    # both sides to Windows form before comparing. What this cannot see is a symlink that
+    # was itself made without elevation — indistinguishable from a good one here, and left
+    # alone; `check-install.py` is what reports the ones under `~/.claude`.
+    link_type="$(powershell -NoProfile -Command "(Get-Item -LiteralPath '$link_win' -Force).LinkType" 2>/dev/null | tr -d '\r')"
+    if [ "$link_type" = "SymbolicLink" ] && [ "$(cygpath -w "$(readlink "$cache_mem")" 2>/dev/null)" = "$target_win" ]; then
+      echo "already linked: $cache_mem -> $repo_mem"
+      exit 0
+    fi
+
+    if [ "$(powershell -NoProfile -Command "([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)" 2>/dev/null | tr -d '\r')" != "True" ]; then
+      echo "error: this shell is not elevated, and a link made without elevation is one" >&2
+      echo "       Windows can refuse to follow (WinError 448). Nothing was changed." >&2
+      echo "       Run this in PowerShell as Administrator, then re-run this script:" >&2
+      echo "         $ps_link" >&2
+      exit 1
+    fi
+
+    ;;
+esac
+
 mkdir -p "$repo_mem"
 
 # --- Migrate any files already sitting in the un-versioned cache ------------
@@ -104,30 +137,6 @@ fi
 # a link it cannot make properly, and says what to run instead.
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*)
-    link_win="$(cygpath -w "$cache_mem" 2>/dev/null || echo "$cache_mem")"
-    target_win="$(cygpath -w "$repo_mem" 2>/dev/null || echo "$repo_mem")"
-    ps_link="New-Item -ItemType SymbolicLink -Path '$link_win' -Target '$target_win'"
-
-    # Idempotent, but only for a symlink: a junction from an older run of this script
-    # also reads back as a symlink to `[ -L ]`, and re-running is how one gets replaced.
-    # readlink yields a POSIX path (lowercased drive, maybe trailing slash), so normalize
-    # both sides to Windows form before comparing. What this cannot see is a symlink that
-    # was itself made without elevation — indistinguishable from a good one here, and left
-    # alone; `check-install.py` is what reports the ones under `~/.claude`.
-    link_type="$(powershell -NoProfile -Command "(Get-Item -LiteralPath '$link_win' -Force).LinkType" 2>/dev/null | tr -d '\r')"
-    if [ "$link_type" = "SymbolicLink" ] && [ "$(cygpath -w "$(readlink "$cache_mem")" 2>/dev/null)" = "$target_win" ]; then
-      echo "already linked: $cache_mem -> $repo_mem"
-      exit 0
-    fi
-
-    if [ "$(powershell -NoProfile -Command "([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)" 2>/dev/null | tr -d '\r')" != "True" ]; then
-      echo "error: this shell is not elevated, and a link made without elevation is one" >&2
-      echo "       Windows can refuse to follow (WinError 448). Nothing was changed." >&2
-      echo "       Run this in PowerShell as Administrator, then re-run this script:" >&2
-      echo "         $ps_link" >&2
-      exit 1
-    fi
-
     # Clear a stale junction/symlink. Never force-delete a populated dir —
     # migration above leaves one only when files collided, which must be kept.
     if [ -L "$cache_mem" ]; then
