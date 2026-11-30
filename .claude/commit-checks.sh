@@ -231,6 +231,22 @@ claude_md_size() {
 }
 run "CLAUDE.md size" claude_md_size
 
+# A saved `model` or `modelSettings` key changes the default on both machines once this file syncs; the
+# model is pinned by ANTHROPIC_MODEL and the effort default is the top-level effortLevel. The
+# PostModelSwitch hook claude/hooks/model-default-guard.py removes them after a switch, but a write it
+# never saw went out in a commit on 2026-11-29, so the gate checks the file itself.
+settings_saved_defaults() {
+  python3 - <<'EOF'
+import json, sys
+keys = [k for k in ("model", "modelSettings") if k in json.load(open("claude/settings.json", encoding="utf-8"))]
+if keys:
+    print(f"claude/settings.json carries {', '.join(keys)}; take it out (git diff claude/settings.json)")
+    sys.exit(1)
+print("claude/settings.json: no model or modelSettings key")
+EOF
+}
+run "settings defaults" settings_saved_defaults
+
 # Reported, never fatal. A skill git is ignoring is a real problem — the only copy stays on the
 # machine that made it — but it is a state of the repo rather than a defect in the change set, and
 # blocking an unrelated commit on it would train the gate away.
