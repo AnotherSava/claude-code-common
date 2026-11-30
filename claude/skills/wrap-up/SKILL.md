@@ -74,10 +74,15 @@ Sync as `~/.claude/skills/shared/sync-and-push.md` describes. A diverged branch 
 step 7, and a fetch failure is said there too.
 
 Before launching it, settle what belongs in the tree, since the review snapshots every untracked file that is not
-ignored and a reviewed path left out of the commits stops the bookmark from moving: delete junk such as crash dumps,
-and check every path this session did not write for a peer still writing it, both as
-`~/.claude/skills/shared/commit-grouping.md` describes under what belongs in the change set. A path held for a peer
-goes at the top of the summary, since the review will include it.
+ignored: delete junk such as crash dumps, and check every path this session did not write for a peer still writing it,
+both as `~/.claude/skills/shared/commit-grouping.md` describes under what belongs in the change set. A path held for a
+peer goes at the top of the summary, since the review will include it; holding it out of the commits does not stop the
+bookmark moving past the reviewed ones.
+
+From the launch until step 8's commits, nothing is committed outside this run. A peer's handoff that arrives in that
+window joins the commit plan where `layout` puts it, among the reviewed commits when a later round or a kept polish's
+review read it and as a follow-up commit after them otherwise (a polish taken back leaves it a follow-up), never a `/yolo` of its own, as `commit-grouping.md` says under
+a recorded review.
 
 Then launch the saved `review-auto` workflow in fix mode, building its args as
 `~/.claude/skills/shared/review-auto-args.md` describes. Pass no `rounds`: the workflow runs until a round finds nothing worth
@@ -208,13 +213,13 @@ such as `memo C2` names one item and a section never continues another's count. 
 - **To save** (`S`) — what `/reflect` drafted, each with its destination.
 - **Repo checks** (`R`) — clean-up proposals, untracked skills, related issues, finished plans to archive, a diverged
   branch.
-- **Commits** — the plan, each commit as its message alone, with no file list, and which reviewed commit ends at the
-  reviewed tree where `layout` named one. Add a note under a commit only where the user needs it to decide, such as a
+- **Commits** — the plan, each commit as its message alone, with no file list, and which reviewed commit the
+  bookmark will move to where `layout` named a reviewed tree. Add a note under a commit only where the user needs it to decide, such as a
   file going whole into a group that fits part of it. Then the push, but only when it goes anywhere other than
   `origin/main`, the usual target, which goes unsaid. The last line is the review bookmark, and it answers
   one question: does it move past what this review covered? Say yes or no first, then the follow-up commits that
   stay past it for the next review, by count: "Review bookmark: moves past everything reviewed", then "3 follow-up
-  commits wait for the next review", no closing period. When no commit ends at the reviewed tree it stays where it is, and the line says why.
+  commits wait for the next review", no closing period. When no commit holds only reviewed content it stays where it is, and the line says why.
 
 Leave out a heading with nothing under it, the heading included: no "Nothing.", "None." or sentence explaining
 why it is empty. A review skipped because nothing changed since the bookmark leaves Review out too.

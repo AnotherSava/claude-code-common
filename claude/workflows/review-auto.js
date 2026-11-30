@@ -7,7 +7,7 @@ export const meta = {
     { title: 'Verify', detail: 'one skeptic per finding, judging truth and realism; findings rated theoretical with nobody reaching them share one per lens' },
     { title: 'Fix', detail: 'one agent applies the fix-class findings, adds a log line or doc sentence for note-class, runs the gate' },
     { title: 'Polish', detail: 'once the review converged with no gap: /clean-code, then /docs-relevance over the polished code, then the gate' },
-    { title: 'Polish review', detail: 'every lens over the polish diff alone, sized like any round; a confirmed defect or a gap reverts the whole polish' },
+    { title: 'Polish review', detail: 'every lens over the polish diff and anything else written since the tree the review read, sized like any round; a confirmed defect or a gap reverts the whole polish' },
     { title: 'Bookmark', detail: 'one agent records which tree the review covered, when it covered all of it' },
   ],
 }
@@ -239,7 +239,7 @@ function fixPrompt(fixes, noted) {
     ...(noted.length ? [`For each of these rare cases, add only a log line or a sentence in the docs that names the case. Add no logic, no branch, no guard and no test for them:\n${list(noted)}`] : []),
   ]
   const gate = GATE
-    ? `When done, run the project's gate exactly as \`${GATE}\` with its output redirected to a file and no pipe after it, and report its exit status as gate_exit. A pipe would replace the gate's exit status with the last command's. Do not trim or filter what you read to decide pass or fail.`
+    ? `When done, run the project's gate from the repo root and report its exit status as gate_exit. ${gateRun()} Do not trim or filter what you read to decide pass or fail.`
     : 'No gate command was given: report gate_exit null and say so in gate_tail.'
   return `${CONTEXT}\n\nScope: ${args.scope}\n\n${HANDS_OFF}\n\n${sections.join('\n\n')}\n\nTouch nothing beyond what these items need. If an item turns out not to need a change, skip it and say why. ${SELF_CHECK} ${gate}`
 }
@@ -268,17 +268,22 @@ const fixReports = []
 const silentLenses = []
 const seen = new Set()
 let stopReason = `hard cap of ${MAX_ROUNDS} rounds reached`
-// What the next round reviews. The first round reads the whole scope; each later one reads only the diff the previous
-// round's fixes made, since everything else was already read — re-reading it is what kept every round finding new
-// items in old code. Without a snapshot to bound that diff (no bookmark, or a snapshot that failed) a round falls back
-// to the whole scope, which is slower but misses nothing.
+// What the next round reviews. The first round reads the whole scope; each later one reads only the diff from the tree
+// the rounds before it read to the last fixer's snapshot, since everything else was already read — re-reading it is
+// what kept every round finding new items in old code. Without a snapshot to bound that diff (no bookmark, or a
+// snapshot that failed) a round falls back to the whole scope, which is slower but misses nothing.
 let scope = args.scope
 let pack = null
 // Set where the loop bounds `scope` to one round's fix diff, so `reviewRound` reads the decision instead of re-deriving it.
 let narrow = false
-// The tree the last fixer left, as its snapshot saw it: what the bookmark records after fixes. The live tree would also
-// take in anything another writer changed outside a fixer's window, which no diff-scoped round ever read.
-let lastFixed = null
+// The newest tree whose whole content a round has read or is about to read: the launch snapshot, then each fixer's
+// snapshot, which the next round reads as the diff from the one before. What the bookmark records unless a polish is
+// kept, and where the polish review starts reading. Each diff starts at the previous snapshot, never at one taken just
+// before the fixer: a snapshot is the whole working tree, so a write another session made between two rounds sits in
+// the next fixer's snapshot, and a diff starting after that write would record it as reviewed without any round
+// reading it. A note round leaves it alone, since no round reads a note. Null once a fixer's snapshot failed, which
+// gives the next round the whole scope and, should the run end there, the bookmark the live tree.
+let reviewedTree = BOOKMARK ? BOOKMARK.tree : null
 let quiet = false
 let capped = false
 
@@ -288,8 +293,10 @@ let capped = false
 const SMALL_DIFF = 200
 
 // One reviewer per lens, or one carrying every lens over a small diff, and one skeptic per new finding. Without a pack
-// the size is unknown, and a `narrow` scope (a fix-diff round, bounded by one round's fixes, or the polish diff,
-// bounded by one clean-up pass) is taken as small. `tag` names the round in labels and ids; the polish review passes
+// the size is unknown, and a `narrow` scope (a later round's diff or the polish diff, each from the reviewed tree) is
+// taken as small. That diff is mostly one round's fixes or one clean-up pass, but it also holds any note and any
+// other writer's change since the reviewed tree, of whatever size, so a large peer write with a failed pack is read
+// by one reviewer carrying every lens. `tag` names the round in labels and ids; the polish review passes
 // its own `seen`, so a finding worded like an earlier round's is still verified against the polish diff.
 async function reviewRound({ round, tag, scope, pack, narrow, earlier, seen, reviewPhase, verifyPhase }) {
   const silent = []
@@ -359,10 +366,7 @@ for (let round = 1; round <= MAX_ROUNDS; round++) {
   }
   if (!fixes.length) {
     quiet = true
-    if (noted.length) {
-      await fixRound(round, [], noted)
-      lastFixed = BOOKMARK ? await snapshot(`snapshot:after:r${round}`, 'Snapshot') : null
-    }
+    if (noted.length) await fixRound(round, [], noted)
     const gaps = [
       ...(silent.length ? [`the ${silent.join(', ')} lens returned nothing`] : []),
       ...(unverified.length ? [`${unverified.length} finding(s) went unverified`] : []),
@@ -370,13 +374,12 @@ for (let round = 1; round <= MAX_ROUNDS; round++) {
     stopReason = `round ${round} found nothing that earns code${gaps.length ? ` among what ran; ${gaps.join(' and ')}` : ''}`
     break
   }
-  const before = BOOKMARK ? await snapshot(`snapshot:before:r${round}`, 'Snapshot') : null
   const report = await fixRound(round, fixes, noted)
-  const after = before ? await snapshot(`snapshot:after:r${round}`, 'Snapshot') : null
-  lastFixed = after
-  narrow = Boolean(before && after)
-  pack = narrow ? await makePack(before, after, `pack:r${round + 1}`) : null
-  scope = narrow ? `Only the changes round ${round}'s fixes made to ${BOOKMARK.repo}, and nothing else: \`git -C "${BOOKMARK.repo}" diff ${before} ${after}\`. Everything outside that diff was already reviewed. The original scope, for context: ${BOOKMARK.called}` : args.scope
+  const after = BOOKMARK ? await snapshot(`snapshot:after:r${round}`, 'Snapshot') : null
+  narrow = Boolean(reviewedTree && after)
+  pack = narrow ? await makePack(reviewedTree, after, `pack:r${round + 1}`) : null
+  scope = narrow ? `Only the changes made to ${BOOKMARK.repo} since the tree the last round read, and nothing else: \`git -C "${BOOKMARK.repo}" diff ${reviewedTree} ${after}\`. They are round ${round}'s fixes, and any change another writer made meanwhile, which no round has read; everything outside that diff was already reviewed. The original scope, for context: ${BOOKMARK.called}` : args.scope
+  reviewedTree = after
   if (!report) {
     stopReason = `round ${round}'s fixer returned nothing, so none of its fixes were applied`
     break
@@ -452,12 +455,20 @@ const CLEAN_STEPS = '- Skip its gate step: the workflow runs the gate once both 
 const DOCS_STEPS = '- Work in its sandbox as it says, then apply the patch it hands back to the repo with `git apply` and confirm with `git status --short` that the files it names changed. A patch that does not apply is reported in notes and left unapplied.\n- The code is already cleaned up; the docs describe it as it now stands.'
 
 function gatePrompt() {
-  return `${HANDS_OFF} Run the project's gate exactly as \`${GATE}\` from the repo at ${BOOKMARK.repo}, with its output redirected to a file and no pipe after it, and nothing else. Report its exit status, and the last 40 lines of that file as output. A pipe would replace the gate's exit status with the last command's.`
+  return `${HANDS_OFF} Run the project's gate from the repo at ${BOOKMARK.repo}, and nothing else. ${gateRun()} Report its exit status, and the last 40 lines of review-gate.log as output.`
 }
 
-// The polish runs only over a review that would otherwise be recorded, so what it adds is the one change left
-// unreviewed. Everything it cannot keep — a failed gate, a confirmed defect, a lens or a verifier that returned
-// nothing — takes the whole polish back to the reviewed tree. A polish pass that returned nothing is the one outcome left
+// A gate can outlast the Bash tool's 10-minute foreground limit, and a workflow agent is made to report the moment its
+// turn ends, so one that backgrounded the gate and waited on a Monitor reported while it still ran and the review went
+// unrecorded. The wait therefore stays inside the turn. The exit file is written by the command itself, so the status
+// read back is the gate's own: no pipe follows it.
+function gateRun() {
+  return `Start it with run_in_background as exactly \`G=$(git rev-parse --absolute-git-dir) && rm -f "$G/review-gate.exit" && { ${GATE}; } > "$G/review-gate.log" 2>&1; echo $? > "$G/review-gate.exit"\`, then wait for it inside your turn: make repeated foreground Bash calls, each passing a Bash timeout of 600000 so the tool's 120-second default does not move it to the background, and each a Python heredoc that checks every 5 seconds for review-gate.exit in that git dir and returns once it exists or 540 seconds have passed, until the file exists. Never end your turn or use Monitor while it is missing, since ending the turn makes you report before the gate has finished. The exit status is the number in review-gate.exit, and its output is review-gate.log beside it.`
+}
+
+// The polish runs only over a review that would otherwise be recorded, so what it adds is left unreviewed, beside any
+// note or other writer's change made since `reviewedTree`. Everything it cannot keep — a failed gate, a confirmed
+// defect, a lens or a verifier that returned nothing — takes the whole polish back to the tree it started from. A polish pass that returned nothing is the one outcome left
 // unreverted, since what it edited is unknown; the run then records no bookmark, so /wrap-up polishes that tree again.
 async function polish() {
   const result = { polished: false, kept: false, detail: '', rows: [], notes: [], gap: null }
@@ -481,7 +492,11 @@ async function polish() {
 
   const after = await snapshot('polish:after')
   if (!after) return { ...result, detail: 'the polished tree could not be snapshotted', gap: 'the polish snapshot failed' }
-  if (after === before) return { ...result, polished: true, detail: 'nothing to polish' }
+  // The polish review reads from the tree the rounds read, not from `before`: a note a fix round added, and a write
+  // another session made since that tree, are in `before` and in no round's diff, so a kept polish would otherwise
+  // record them as reviewed unread.
+  const base = reviewedTree || before
+  if (after === base) return { ...result, polished: true, detail: 'nothing to polish' }
 
   async function takeBack(reason) {
     // Only the passes' own edits: a polish review finding names a file it read, which the polish may never have touched.
@@ -501,14 +516,17 @@ async function polish() {
     if (gate?.exit_status !== 0) return takeBack(gate ? `the gate failed after the polish:\n${gate.output}` : 'the gate agent returned nothing')
   }
 
-  const scope = `Only the changes a clean-up pass just made to ${BOOKMARK.repo}, and nothing else: \`git -C "${BOOKMARK.repo}" diff ${before} ${after}\`. A clean-up must not change behaviour, so any behaviour it changed is a defect, however small.`
-  const pack = await makePack(before, after, 'polish:pack')
+  const scope = `Only the changes made to ${BOOKMARK.repo} since the tree the review read, and nothing else: \`git -C "${BOOKMARK.repo}" diff ${base} ${after}\`. Most are a clean-up pass's edits, and a clean-up must not change behaviour, so any behaviour one changed is a defect, however small. Anything else in that diff — a note a fix round added, or a change another writer made meanwhile — no round has read: review it as an ordinary change.`
+  const pack = await makePack(base, after, 'polish:pack')
   const { rows, silent } = await reviewRound({ round: 1, tag: 'polish', scope, pack, narrow: true, earlier: [], seen: new Set(), reviewPhase: 'Polish review', verifyPhase: 'Polish review' })
   result.rows.push(...rows)
   if (silent.length) return takeBack(`the ${silent.join(', ')} lens returned nothing over the polish`)
   if (rows.some(r => r.disposition === 'unverified')) return takeBack('a finding in the polish went unverified')
   // Any confirmed finding, whatever its realism: the triage's note and drop route a rare or unreached case away
   // from code, but nothing runs a fixer after the polish, and a clean-up that changed behaviour at all is not one to keep.
+  // This also takes the polish back over a rare or theoretical finding in a note or a peer's write in that diff, which
+  // the revert leaves in place: the clean-up is lost and /wrap-up reruns it by hand, and the recorded tree, `reviewedTree`,
+  // excludes that content so the next review reads it.
   const defects = rows.filter(r => r.verdict?.real)
   if (defects.length) return takeBack(`the polish review confirmed ${defects.map(r => r.id).join(', ')}`)
   return { ...result, polished: true, kept: true, tree: after, detail: `kept: ${result.rows.filter(r => r.disposition === 'polish').length} change(s), reviewed` }
@@ -522,10 +540,9 @@ table.push(...polished.rows)
 async function recordBookmark() {
   const gap = reviewGap || polished.gap
   if (gap) return { recorded: false, detail: `not recorded: ${gap}` }
-  // The reviewed tree is the one at launch when nothing was applied, the last fixer's snapshot after fixes, and the
-  // polished snapshot after a kept polish; none of them holds what another writer changed meanwhile. Only a fix round
-  // whose snapshot failed falls back to the live tree.
-  const reviewed = polished.kept ? polished.tree : fixReports.length ? lastFixed : BOOKMARK.tree
+  // A kept polish's snapshot, whose review read everything since `reviewedTree`, or else `reviewedTree` itself; either
+  // holds another writer's change only where a round read it. A null `reviewedTree` falls back to the live tree.
+  const reviewed = polished.kept ? polished.tree : reviewedTree
   const tree = reviewed ? ` --tree ${reviewed}` : ''
   const done = await runCommand(`${SCOPE_SCRIPT} mark --repo "${BOOKMARK.repo}" --base ${BOOKMARK.base}${tree}${polished.polished ? ' --polished' : ''}`, 'bookmark', 'Bookmark')
   if (!done) return { recorded: false, detail: 'not recorded: the bookmark agent returned nothing' }

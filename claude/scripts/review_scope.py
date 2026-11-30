@@ -18,8 +18,9 @@ Several moments act on it, and each belongs to a different caller:
   set at the recorded tree: what the review covered, which `shared/commit.py --reviewed` stages from the recorded tree itself so
   the reviewed commits hold exactly what was reviewed, and what changed after it, which goes in follow-up commits.
 - `advance`, run by `/yolo`, `/wrap-up` and `/review-manual` after their commits, moves the bookmark to the newest
-  commit since the review's base whose tree is exactly the recorded one, so an edit made after the review and committed with it leaves the bookmark where
-  it was, while one committed after it does not hold it back. `push` then publishes it.
+  commit since the review's base that holds only reviewed content, so an edit made after the review and committed with
+  it leaves the bookmark where it was, one committed after it does not hold it back, and neither does a reviewed file
+  held out of the commits. `push` then publishes it.
 
 `forecast`, run just before every push, says where the bookmark will stand once the push is done, and `status`,
 run after it and at the end of every skill that pushes, reports where it stands. Neither changes anything.
@@ -369,24 +370,55 @@ def pack(repo: str, base: str, tree: str | None) -> tuple[str, int]:
     return path, changed
 
 
-def _reviewed_commit(repo: str, record: dict, head: str) -> str | None:
-    """The newest commit on HEAD's first-parent line since the review's base whose tree is the reviewed one: the
-    commit the reviewed change set ended at, with any follow-up commits after it. The base itself counts, for a
-    review of a tree nothing changed since."""
+def _tree_of(repo: str, commit: str) -> str:
+    return _git(repo, "rev-parse", f"{commit}^{{tree}}").stdout.strip()
+
+
+def _first_parent_since_base(repo: str, record: dict, head: str) -> list[str]:
+    """The commits on HEAD's first-parent line since the review's base, newest first."""
     listed = _git(repo, "rev-list", "--first-parent", f"{record['base']}..{head}")
     if listed.returncode != 0:
         raise RuntimeError(f"git rev-list from the review's base failed: {listed.stderr.strip()}")
-    for commit in listed.stdout.split() + [record["base"]]:
-        if _git(repo, "rev-parse", f"{commit}^{{tree}}").stdout.strip() == record["tree"]:
-            return commit
-    return None
+    return listed.stdout.split()
+
+
+def _holds_only_reviewed(repo: str, base: str, commit: str, tree: str) -> bool:
+    """Whether `commit` changes something since `base` and every path it changes holds the reviewed tree's content.
+    A reviewed path it leaves at the base's content is allowed: that is a file held back from the commits, such as a
+    peer's file still being written, and holding it back leaves nothing unreviewed in the commit."""
+    changed = {path for _, path in _diff_pairs(repo, "--name-status", base, commit)}
+    if not changed:
+        return False
+    differs = {path for _, path in _diff_pairs(repo, "--name-status", commit, tree)}
+    return not changed & differs
+
+
+def _exact_tree_commit(repo: str, record: dict, head: str) -> str | None:
+    """The newest commit on HEAD's first-parent line since the review's base with exactly the reviewed tree, or the
+    base itself when its tree is the reviewed one, for a review of a tree nothing changed since; None when none has."""
+    return next((commit for commit in _first_parent_since_base(repo, record, head) + [record["base"]]
+                 if _tree_of(repo, commit) == record["tree"]), None)
+
+
+def _reviewed_commit(repo: str, record: dict, head: str) -> str | None:
+    """The commit the reviewed change set ended at, with any follow-up commits after it: the one with exactly the
+    reviewed tree, or failing that the newest commit on HEAD's first-parent line since the review's base that holds
+    only reviewed content. That one need not hold the whole reviewed tree, so a file held back from the commits does not
+    keep the bookmark from the ones that went in."""
+    return _exact_tree_commit(repo, record, head) or next(
+        (commit for commit in _first_parent_since_base(repo, record, head)
+         if _holds_only_reviewed(repo, record["base"], commit, record["tree"])), None)
+
+
+NO_REVIEWED_COMMIT = ("no commit since the review's base holds only reviewed content: the reviewed changes are still "
+                      "uncommitted, or every commit holding them also holds a change the review did not see")
 
 
 def _ancestry_refusal(repo: str, record: dict, head: str | None, reviewed: str | None) -> str | None:
     """Why the bookmark could not move to the commit holding the reviewed tree, or None. `reviewed` is that commit,
     or None while no commit holds it yet, when the one that will is a descendant of HEAD and HEAD stands in for it.
     Both `_advance_target` and `layout` call this, so `layout` cannot offer a split that `advance` then refuses on ancestry
-    grounds; `advance` can still refuse when no commit ends at the reviewed tree, which `layout` cannot foresee."""
+    grounds; `advance` can still refuse when no commit holds only reviewed content, which `layout` cannot foresee."""
     if head is None or not _is_ancestor(repo, record["base"], head):
         return "the review's base is no longer an ancestor of HEAD"
     current = _resolve(repo, REF)
@@ -395,16 +427,25 @@ def _ancestry_refusal(repo: str, record: dict, head: str | None, reviewed: str |
     return None
 
 
-def _advance_target(repo: str, record: dict, head: str | None) -> tuple[str | None, str | None]:
-    """The commit `advance` would move the bookmark to for this record, or None with the reason it would refuse.
-    Both `advance` and `status` call this, so the line `status` prints cannot promise an advance that refuses."""
+def _advance_target(repo: str, record: dict, head: str | None) -> tuple[str | None, str | None, bool]:
+    """The commit `advance` would move the bookmark to for this record, or None with the reason it would refuse, and
+    whether the record is spent. Both `advance` and `status` call this, so the line `status` prints cannot promise an
+    advance that refuses. A record is spent when its reviewed commit left reviewed paths out and a commit after it holds
+    content the review did not see: every later commit's diff from the base carries that content too, so no later
+    commit can carry the bookmark further, and the paths left out go to the next review."""
     reviewed = _reviewed_commit(repo, record, head) if head else None
     refusal = _ancestry_refusal(repo, record, head, reviewed)
     if refusal:
-        return None, refusal
+        return None, refusal, False
     if reviewed is None:
-        return None, "no commit since the review's base holds the reviewed tree: it is still uncommitted, or a commit left part of it out or added a change it does not hold"
-    return reviewed, None
+        return None, NO_REVIEWED_COMMIT, False
+    partial = _tree_of(repo, reviewed) != record["tree"]
+    spent = partial and reviewed != head
+    if partial and reviewed == _resolve(repo, REF):
+        if spent:
+            return None, f"the bookmark already stands at {reviewed[:12]}, and a commit after it holds content the review did not see", True
+        return None, f"the bookmark already stands at {reviewed[:12]}, the newest commit holding only reviewed content", False
+    return reviewed, None, spent
 
 
 def advance(repo: str) -> str:
@@ -413,13 +454,22 @@ def advance(repo: str) -> str:
     if record is None:
         return "not advanced: no completed review is recorded"
     head = _resolve(repo, "HEAD")
-    reviewed, refusal = _advance_target(repo, record, head)
+    reviewed, refusal, spent = _advance_target(repo, record, head)
     if refusal:
+        if spent:
+            os.remove(path)
+            return f"not advanced: {refusal}; the record is dropped, and the reviewed path(s) left out of the bookmarked commit go to the next review"
         return f"not advanced: {refusal}"
     _git(repo, "update-ref", REF, reviewed)
-    os.remove(path)
+    # A reviewed commit that left reviewed files out keeps the record while nothing follows it, so committing their
+    # reviewed content next can carry the bookmark past them too. The next `mark` replaces it.
+    missing = len(_changes(repo, reviewed, record["tree"]))
+    if spent or not missing:
+        os.remove(path)
     after = _git(repo, "rev-list", "--count", f"{reviewed}..{head}").stdout.strip()
-    return f"advanced: {REF} -> {reviewed[:12]}" + (f", with {after} follow-up commit(s) after it for the next review" if after != "0" else "")
+    kept = "go to the next review, since a commit after it holds content the review did not see" if spent else "the record stays for them"
+    return (f"advanced: {REF} -> {reviewed[:12]}" + (f", with {after} follow-up commit(s) after it for the next review" if after != "0" else "")
+            + (f"; {missing} reviewed path(s) are not in it, and {kept}" if missing else ""))
 
 
 def _changes(repo: str, old: str, new: str) -> list[tuple[str, str]]:
@@ -429,9 +479,9 @@ def _changes(repo: str, old: str, new: str) -> list[tuple[str, str]]:
 
 def layout(repo: str) -> dict:
     """How /yolo and /wrap-up split the change set when a recorded review covers it: `reviewed` holds what HEAD lacks of the
-    reviewed tree, staged from that tree so the commits end at exactly it; `after` holds what changed since the
-    review, committed after them. A path can be in both, with its reviewed content first. `applies` is false, with
-    the reason, wherever the record cannot be committed as reviewed, and the change set is then committed as usual."""
+    reviewed tree, staged from that tree so the commits end at it, less any path held back; `after` holds what changed
+    since the review, committed after them. A path can be in both, with its reviewed content first. `applies` is false,
+    with the reason, wherever the record cannot be committed as reviewed, and the change set is then committed as usual."""
     record = _read_record(repo)
     if record is None:
         return {"applies": False, "why": "no completed review is recorded"}
@@ -439,7 +489,7 @@ def layout(repo: str) -> dict:
     refusal = _ancestry_refusal(repo, record, head, None)
     if refusal:
         return {"applies": False, "why": refusal}
-    if _reviewed_commit(repo, record, head):
+    if _exact_tree_commit(repo, record, head):
         return {"applies": False, "why": "a commit since the review's base already holds the reviewed tree"}
     # `reviewed` is HEAD's diff to the reviewed tree, so a commit that reached HEAD after `mark` (a pull of the other
     # machine's work) would enter it as a change to undo, and committing it would revert that work.
@@ -453,7 +503,7 @@ def layout_text(found: dict) -> str:
     if not found["applies"]:
         return f"reviewed tree: none to commit as reviewed — {found['why']}; commit the change set as usual"
     lines = [f"reviewed tree: {found['tree'][:12]} (from {found['base'][:12]}{', polished' if found['polished'] else ''})",
-             "reviewed — the first commits, committed with `shared/commit.py --reviewed <paths>`, the last of them ending at exactly the reviewed tree:"]
+             "reviewed — the first commits, committed with `shared/commit.py --reviewed <paths>`, the last of them ending at the reviewed tree, less any path held back:"]
     lines += [f"  {status} {path}" for status, path in found["reviewed"]] or ["  (none)"]
     lines.append("after the review — follow-up commits, staged from the working tree as usual:")
     lines += [f"  {status} {path}" for status, path in found["after"]] or ["  (none)"]
@@ -604,11 +654,14 @@ def _coverage_part(repo: str, sync: str, head: str | None, bookmark: str | None,
 
 
 def _record_part(repo: str, head: str | None) -> list[str]:
-    """A recorded review still waiting, and whether `advance` would take it, or nothing when none is recorded."""
+    """A recorded review still waiting, and whether `advance` would take it, or nothing when none is recorded or the
+    record is spent, which leaves nothing to wait for and which the next `advance` drops."""
     record = _read_record(repo)
     if not record:
         return []
-    reviewed, refusal = _advance_target(repo, record, head)
+    reviewed, refusal, spent = _advance_target(repo, record, head)
+    if refusal and spent:
+        return []
     return [f"a recorded review of tree {record['tree'][:12]} cannot advance: {refusal}" if refusal else f"a recorded review ending at {reviewed[:12]} awaits `advance`"]
 
 

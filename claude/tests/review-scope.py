@@ -93,14 +93,18 @@ def main() -> int:
         write(a, "app.txt", "two\n")
         write(a, "new.txt", "untracked\n")
         review(a)
+        check("status names the waiting review nothing holds yet", "cannot advance: no commit since the review's base holds only reviewed content" in review_scope.status(a), True)
         sh(a, "add", "app.txt")
         sh(a, "commit", "-qm", "partial")
-        check("a commit leaving out a reviewed file does not advance", review_scope.advance(a).startswith("not advanced: no commit since the review's base holds the reviewed tree"), True)
-        check("status names the waiting review HEAD does not hold", "cannot advance: no commit since the review's base holds the reviewed tree" in review_scope.status(a), True)
+        partial = sh(a, "rev-parse", "HEAD")
+        # A reviewed file held out of the commits, as a peer's file still being written is, does not keep the bookmark
+        # from the reviewed commit that went in, and the record stays so the held file can follow.
+        check("a commit leaving out a reviewed file advances to that commit", review_scope.advance(a), f"advanced: {review_scope.REF} -> {partial[:12]}; 1 reviewed path(s) are not in it, and the record stays for them")
+        check("advancing again with nothing new refuses", review_scope.advance(a), f"not advanced: the bookmark already stands at {partial[:12]}, the newest commit holding only reviewed content")
         sh(a, "add", "new.txt")
         sh(a, "commit", "-qm", "rest")
         reviewed = sh(a, "rev-parse", "HEAD")
-        check("committing exactly the reviewed tree, untracked file included, advances", review_scope.advance(a), f"advanced: {review_scope.REF} -> {reviewed[:12]}")
+        check("committing the held file's reviewed content carries it on to the reviewed tree", review_scope.advance(a), f"advanced: {review_scope.REF} -> {reviewed[:12]}")
         check("and consumes the record", review_scope.advance(a), "not advanced: no completed review is recorded")
         check("status before the bookmark is pushed", review_scope.status(a), f"review bookmark: local {reviewed[:12]} · origin none (differ) · 0 commit(s) on HEAD past it, which the next review covers")
         # Its commit is not on origin yet, but the branch push about to run sends HEAD, which holds it.
@@ -378,7 +382,40 @@ def main() -> int:
         write(r, "app.txt", "redacted\n")
         sh(r, "add", "app.txt")
         sh(r, "commit", "-qm", "reviewed, redacted")
-        check("a reviewed commit carrying a later fix does not advance", review_scope.advance(r).startswith("not advanced: no commit since the review's base holds the reviewed tree"), True)
+        check("a reviewed commit carrying a later fix does not advance", review_scope.advance(r).startswith("not advanced: no commit since the review's base holds only reviewed content"), True)
+
+        # A peer's file is in the reviewed tree but held out of the reviewed commit, and a follow-up comes after it:
+        # the bookmark moves to the reviewed commit and stays behind the follow-up, which every later commit's diff
+        # from the base carries, so the record can carry it no further and is dropped.
+        h = os.path.join(scratch, "h")
+        subprocess.run(["git", "init", "-q", h], check=True)
+        commit(h, "app.txt", "base\n")
+        write(h, "app.txt", "reviewed\n")
+        write(h, "peer.txt", "a peer is still writing this\n")
+        review(h)
+        write(h, "notes.md", "written after the review\n")
+        check("layout puts the peer's file among the reviewed paths", review_scope.layout(h)["reviewed"], [("M", "app.txt"), ("A", "peer.txt")])
+        review_scope.stage_reviewed(h, ["app.txt"])
+        sh(h, "commit", "-qm", "reviewed, peer file held")
+        held_commit = sh(h, "rev-parse", "HEAD")
+        sh(h, "add", "notes.md")
+        sh(h, "commit", "-qm", "follow-up")
+        check("the reviewed commit is the target, with the follow-up after it", review_scope.advance(h), f"advanced: {review_scope.REF} -> {held_commit[:12]}, with 1 follow-up commit(s) after it for the next review; 1 reviewed path(s) are not in it, and go to the next review, since a commit after it holds content the review did not see")
+        check("the record is dropped once a follow-up sits after the reviewed commit", review_scope.advance(h), "not advanced: no completed review is recorded")
+        # Held again with nothing after the reviewed commit, the record stays; the peer then commits the file with
+        # content the review did not see, which spends it.
+        write(h, "app.txt", "reviewed again\n")
+        review(h)
+        review_scope.stage_reviewed(h, ["app.txt"])
+        sh(h, "commit", "-qm", "reviewed again, peer file held")
+        again = sh(h, "rev-parse", "HEAD")
+        check("with nothing after it the record stays for the held file", review_scope.advance(h), f"advanced: {review_scope.REF} -> {again[:12]}; 1 reviewed path(s) are not in it, and the record stays for them")
+        write(h, "peer.txt", "finished by the peer\n")
+        sh(h, "add", "peer.txt")
+        sh(h, "commit", "-qm", "peer file, finished")
+        check("status leaves out a record a later commit has spent", "recorded review" in review_scope.status(h), False)
+        check("advance drops the spent record", review_scope.advance(h), f"not advanced: the bookmark already stands at {again[:12]}, and a commit after it holds content the review did not see; the record is dropped, and the reviewed path(s) left out of the bookmarked commit go to the next review")
+        check("and it stays dropped", review_scope.advance(h), "not advanced: no completed review is recorded")
 
         # The pack a review round reads holds the untracked file as well as the edit, and an old pack is cleared.
         base = sh(r, "rev-parse", "HEAD")

@@ -37,6 +37,9 @@ puts the specific question to the user:
 - **A failing gate.** Show its output.
 - **A branch that has diverged from its upstream.** A rebase is the user's call.
 - **A path another session may still be writing** (`shared/commit-grouping.md`, the busy-peer check).
+- **A `review-auto` run or a `/wrap-up` still open in this session.** A commit made now sits under the commits that
+  run will make, so the bookmark cannot move past them (`shared/commit-grouping.md`, under a recorded review). Put the
+  change into that run's plan as a follow-up instead.
 
 After the push, the one question the run may ask is the shared step's ask before starting another repo's session
 for files this session wrote there (`shared/sync-and-push.md`, **Other repos**), since that opens a terminal window.

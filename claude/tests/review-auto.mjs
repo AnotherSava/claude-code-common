@@ -59,6 +59,9 @@ function promptIds(prompt) {
 const BEFORE = 'b'.repeat(40), AFTER = 'a'.repeat(40)
 async function run(args, reviews, verdicts, { fixer, reviewer, verifier, polish = {} } = {}) {
   const calls = []
+  // The last tree a fix round's snapshot returned: the polish starts from it unless `polish.before` scripts another
+  // writer's change since, as it does in a run where nothing else writes.
+  let latest = BEFORE
   async function agent(prompt, opts) {
     calls.push({ prompt, ...opts })
     opts = { ...opts, label: opts.label.replace(/:retry$/, '') }
@@ -66,9 +69,10 @@ async function run(args, reviews, verdicts, { fixer, reviewer, verifier, polish 
     if (opts.phase === 'Polish') {
       const step = opts.label.slice('polish:'.length)
       const tree = t => ({ exit_status: 0, output: `${t}\n` })
-      if (step === 'snapshot') return tree(polish.before ?? BEFORE)
-      if (step === 'after') return tree(polish.after ?? polish.before ?? BEFORE)
-      if (step === 'reverted') return tree(polish.reverted ?? polish.before ?? BEFORE)
+      const before = polish.before ?? latest
+      if (step === 'snapshot') return tree(before)
+      if (step === 'after') return tree(polish.after ?? before)
+      if (step === 'reverted') return tree(polish.reverted ?? before)
       if (step === 'revert') return { exit_status: 0, output: 'reverted' }
       if (step === 'gate') return 'gate' in polish ? polish.gate : { exit_status: 0, output: 'ok' }
       if (step in (polish.passes || {})) return polish.passes[step]
@@ -92,8 +96,12 @@ async function run(args, reviews, verdicts, { fixer, reviewer, verifier, polish 
       if (verifier) { const answer = verifier(summary, round); if (answer !== undefined) return answer }
       return verdicts[summary] || null
     }
-    // Between fix rounds the workflow snapshots the tree; a before and an after that differ bound the next round's diff.
-    if (opts.phase === 'Snapshot') return 'snapshot' in polish ? polish.snapshot(opts.label) : { exit_status: 0, output: `${opts.label.includes(':before:') ? 'c'.repeat(40) : 'd'.repeat(40)}\n` }
+    // After each fixer the workflow snapshots the tree; the next round's diff runs from the tree before to this one.
+    if (opts.phase === 'Snapshot') {
+      const done = 'snapshot' in polish ? polish.snapshot(opts.label) : { exit_status: 0, output: `${'d'.repeat(40)}\n` }
+      if (opts.label.startsWith('snapshot:') && done?.exit_status === 0) latest = done.output.trim()
+      return done
+    }
     if (opts.phase === 'Fix') return fixer ? fixer(prompt, round) : { applied: promptIds(prompt).map(id => ({ id, change: 'done' })), skipped: [], gate_exit: 0, gate_tail: 'ok' }
     if (opts.phase === 'Bookmark') return { exit_status: 0, output: 'recorded: scripted' }
     throw new Error(`unexpected phase ${opts.phase}`)
@@ -196,7 +204,7 @@ async function capsAtDefaultRounds() {
 async function laterRoundsReviewTheFixDiff() {
   const fixed = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [FIXABLE], 2: [] }, FIXABLE_VERDICT)
   const second = fixed.calls.filter(c => c.phase === 'Review' && c.label.endsWith(':r2'))
-  check('round two reviews only the diff round one\'s fixes made', second.length > 0 && second.every(c => c.prompt.includes(`diff ${'c'.repeat(40)} ${'d'.repeat(40)}`)), true)
+  check('round two reviews only the diff round one\'s fixes made', second.length > 0 && second.every(c => c.prompt.includes(`diff ${BEFORE} ${'d'.repeat(40)}`)), true)
   check('round one still reviews the whole scope', fixed.calls.filter(c => c.phase === 'Review' && c.label.endsWith(':r1')).every(c => c.prompt.includes('Scope: the diff\n')), true)
   const widened = await run({ ...ARGS, scope: 'the diff\n\nAlso in scope: commit 1234', review_bookmark: BOOKMARK }, { 1: [FIXABLE], 2: [] }, FIXABLE_VERDICT)
   const reviewsOf = round => widened.calls.filter(c => c.phase === 'Review' && c.label.endsWith(`:r${round}`))
@@ -207,6 +215,27 @@ async function laterRoundsReviewTheFixDiff() {
 
   const unbooked = await run(ARGS, { 1: [FIXABLE], 2: [] }, FIXABLE_VERDICT)
   check('without a bookmark no snapshot is taken and round two reviews the whole scope', [unbooked.calls.some(c => c.phase === 'Snapshot'), unbooked.calls.filter(c => c.phase === 'Review' && c.label.endsWith(':r2')).every(c => c.prompt.includes('Scope: the diff\n'))], [false, true])
+}
+
+// A snapshot is the whole working tree, so a write another session makes between two rounds is in the next fixer's
+// snapshot; only a diff starting where the last one ended puts it in front of a round.
+async function writesBetweenRoundsAreReviewed() {
+  const trees = { 'snapshot:after:r1': '1'.repeat(40), 'snapshot:after:r2': '2'.repeat(40) }
+  const snapshot = label => ({ exit_status: 0, output: `${trees[label] ?? 'f'.repeat(40)}\n` })
+  const verdicts = { 'defect fix-1': verdict(true, true, 'common', 'crash'), 'defect fix-2': verdict(true, true, 'common', 'crash') }
+  const { result, calls } = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [finding('fix-1', { frequency: 'common' })], 2: [finding('fix-2', { frequency: 'common' })], 3: [] }, verdicts, { polish: { snapshot } })
+  const scopeOf = round => calls.filter(c => c.phase === 'Review' && c.label.endsWith(`:r${round}`)).map(c => c.prompt.includes(`diff ${round === 2 ? BEFORE : trees['snapshot:after:r1']} ${trees[`snapshot:after:r${round - 1}`]}`))
+  check('each later round reads from the tree the round before it read', [scopeOf(2), scopeOf(3)], [[true], [true]])
+  check('and the bookmark records the last fixer\'s snapshot', bookmarkCalls(calls)[0]?.prompt.includes(`--tree ${trees['snapshot:after:r2']}`), true)
+  check('no snapshot is taken before a fixer', calls.some(c => c.label.startsWith('snapshot:before:')), false)
+  check('the run is recorded', result.bookmark.recorded, true)
+
+  const noted = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [finding('only-rare')] }, { 'defect only-rare': verdict(true, true, 'rare', 'cosmetic') }, { polish: { before: 'e'.repeat(40) } })
+  const polishReview = noted.calls.filter(c => c.phase === 'Polish review' && c.label.startsWith('review:'))
+  check('a note, or another writer\'s change, since the reviewed tree is read by the polish review even with nothing polished', [polishReview.length, polishReview.every(c => c.prompt.includes(`diff ${BEFORE} ${'e'.repeat(40)}`))], [LENSES.length, true])
+  check('which then records the tree it read', markPrompt(noted.calls).includes(`--tree ${'e'.repeat(40)} --polished`), true)
+  const refused = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [], polish: [finding('behaviour', { frequency: 'common' })] }, { 'defect behaviour': verdict(true, true, 'common', 'recoverable') }, { polish: { before: 'e'.repeat(40) } })
+  check('a defect found there leaves the bookmark at the tree the rounds read', [markPrompt(refused.calls).includes(`--tree ${BEFORE}`), markPrompt(refused.calls).includes('--polished')], [true, false])
 }
 
 async function noGate() {
@@ -291,7 +320,8 @@ async function silentLensIsReported() {
 }
 
 // What the review-scope hook passes. The workflow only ever reads it, so any strings do.
-const BOOKMARK = { repo: '/scratch/repo', base: 'b45e', tree: '7ree', called: 'the diff' }
+// The launch snapshot is the tree the polish starts from by default, as it is when nothing else wrote during the run.
+const BOOKMARK = { repo: '/scratch/repo', base: 'b45e', tree: BEFORE, called: 'the diff' }
 const bookmarkCalls = calls => calls.filter(c => c.phase === 'Bookmark')
 
 async function readOnly() {
@@ -304,7 +334,7 @@ async function readOnly() {
   check('a fix-class finding is still triaged as one', result.triage.find(r => r.finding === 'defect fixable').disposition, 'fix')
   check('a complete read-only review is recorded', result.bookmark.recorded, true)
   const mark = bookmarkCalls(calls)[0]?.prompt || ''
-  check('against the tree at launch, since nothing it ran changed the tree', mark.includes('mark --repo "/scratch/repo" --base b45e --tree 7ree'), true)
+  check('against the tree at launch, since nothing it ran changed the tree', mark.includes(`mark --repo "/scratch/repo" --base b45e --tree ${BEFORE}`), true)
 }
 
 async function readOnlyGapIsNotRecorded() {
@@ -322,7 +352,7 @@ async function noBookmarkPassed() {
 
 async function fixModeRecording() {
   const clean = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {})
-  check('a fix-mode run whose first round is quiet records the launch tree', bookmarkCalls(clean.calls)[0]?.prompt.includes('--tree 7ree'), true)
+  check('a fix-mode run whose first round is quiet records the launch tree', bookmarkCalls(clean.calls)[0]?.prompt.includes(`--tree ${BEFORE}`), true)
 
   const fixed = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [FIXABLE], 2: [] }, FIXABLE_VERDICT)
   check('after fixes a quiet round records', fixed.result.bookmark.recorded, true)
@@ -367,7 +397,7 @@ async function polishKept() {
 async function polishNothingToDo() {
   const { result, calls } = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {})
   check('a polish that changed nothing skips the gate and the review', [polishCalls(calls, 'gate').length, calls.filter(c => c.phase === 'Polish review').length], [0, 0])
-  check('and still counts as polished, against the launch tree', markPrompt(calls).includes('--tree 7ree --polished'), true)
+  check('and still counts as polished, against the launch tree', markPrompt(calls).includes(`--tree ${BEFORE} --polished`), true)
   check('and says so', result.polish.detail, 'nothing to polish')
 }
 
@@ -386,7 +416,7 @@ async function polishTakenBack() {
     check(`${label} reverts every file the polish changed, and only those`, revert.endsWith(`revert --repo "/scratch/repo" --tree ${BEFORE} "src/app.ts" "README.md"`), true)
     check(`${label} marks every polish row reverted`, result.triage.filter(r => r.disposition === 'polish').every(r => r.outcome.startsWith('reverted: ')), true)
     check(`${label} marks no finding row reverted`, result.triage.filter(r => r.round === 'polish' && r.disposition !== 'polish').some(r => String(r.outcome).startsWith('reverted: ')), false)
-    check(`${label} records the reviewed tree, unpolished`, [result.bookmark.recorded, markPrompt(calls).includes('--tree 7ree'), markPrompt(calls).includes('--polished')], [true, true, false])
+    check(`${label} records the reviewed tree, unpolished`, [result.bookmark.recorded, markPrompt(calls).includes(`--tree ${BEFORE}`), markPrompt(calls).includes('--polished')], [true, true, false])
   }
   const silent = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {}, { polish: { after: AFTER, passes: CHANGED }, reviewer: (lens, round) => round === 'polish' ? null : undefined })
   check('a lens silent over the polish reverts it too', silent.result.polish.detail, 'reverted: the bugs lens returned nothing over the polish')
@@ -425,7 +455,7 @@ async function fixerChecksItsOwnDiff() {
 }
 
 // The pack is a path ending .diff; anything else the pack agent prints, or a failure, leaves the round without one.
-const packed = changed => ({ snapshot: label => label.startsWith('pack:') ? { exit_status: 0, output: `/g/review-pack/${label.slice(5)}.diff\nchanged-lines: ${changed}\n` } : { exit_status: 0, output: `${label.includes(':before:') ? 'c'.repeat(40) : 'd'.repeat(40)}\n` } })
+const packed = changed => ({ snapshot: label => label.startsWith('pack:') ? { exit_status: 0, output: `/g/review-pack/${label.slice(5)}.diff\nchanged-lines: ${changed}\n` } : { exit_status: 0, output: `${'d'.repeat(40)}\n` } })
 const PACKED = packed(40)
 
 async function reviewerCountFollowsDiffSize() {
@@ -458,7 +488,7 @@ async function reviewerCountFollowsDiffSize() {
 async function roundsReadOnePreparedDiff() {
   const { calls } = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [FIXABLE], 2: [] }, FIXABLE_VERDICT, { polish: PACKED })
   const packCommands = calls.filter(c => c.label.startsWith('pack:')).map(c => c.prompt.split('\n').pop())
-  check('round one packs from the review base, a later round from the fix\'s two trees', [packCommands[0].endsWith('pack --repo "/scratch/repo" --base b45e'), packCommands[1].endsWith(`--base ${'c'.repeat(40)} --tree ${'d'.repeat(40)}`)], [true, true])
+  check('round one packs from the review base, a later round from the tree before the fix to its snapshot', [packCommands[0].endsWith('pack --repo "/scratch/repo" --base b45e'), packCommands[1]?.endsWith(`--base ${BEFORE} --tree ${'d'.repeat(40)}`)], [true, true])
   const at = round => calls.filter(c => (c.phase === 'Review' || c.phase === 'Verify') && c.label.endsWith(`:r${round}`))
   check('every reviewer and verifier of a round is pointed at its pack', [at(1).every(c => c.prompt.includes('/g/review-pack/r1.diff')), at(2).every(c => c.prompt.includes('/g/review-pack/r2.diff'))], [true, true])
   const failed = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [FIXABLE], 2: [] }, FIXABLE_VERDICT, { polish: { snapshot: label => label.startsWith('pack:') ? { exit_status: 1, output: 'boom' } : PACKED.snapshot(label) } })
@@ -498,7 +528,7 @@ async function refusesNonBooleanFix() {
 // ~/.claude/workflows, so a CRLF file breaks every run while git, normalizing to LF, shows nothing changed.
 check('the workflow file carries no carriage return', SOURCE.includes('\r'), false)
 
-for (const test of [triageAndStop, stopsAfterQuietRound, nothingFoundCallsNoFixer, capsAtDefaultRounds, laterRoundsReviewTheFixDiff, noGate, refusesBadArgs, unverifiedIsNotRefuted, verifierThatThrows, deadFixerStopsTheLoop, skippedFixIsNotReportedAsFixed, silentLensIsReported, readOnly, readOnlyGapIsNotRecorded, noBookmarkPassed, fixModeRecording, polishKept, polishNothingToDo, polishTakenBack, polishRevertIncomplete, deadPolishPass, polishOnlyAfterCleanReview, refusesNonBooleanFix, fixerChecksItsOwnDiff, reviewerCountFollowsDiffSize, roundsReadOnePreparedDiff, lowPriorFindingsShareAVerifier]) {
+for (const test of [triageAndStop, stopsAfterQuietRound, nothingFoundCallsNoFixer, capsAtDefaultRounds, laterRoundsReviewTheFixDiff, writesBetweenRoundsAreReviewed, noGate, refusesBadArgs, unverifiedIsNotRefuted, verifierThatThrows, deadFixerStopsTheLoop, skippedFixIsNotReportedAsFixed, silentLensIsReported, readOnly, readOnlyGapIsNotRecorded, noBookmarkPassed, fixModeRecording, polishKept, polishNothingToDo, polishTakenBack, polishRevertIncomplete, deadPolishPass, polishOnlyAfterCleanReview, refusesNonBooleanFix, fixerChecksItsOwnDiff, reviewerCountFollowsDiffSize, roundsReadOnePreparedDiff, lowPriorFindingsShareAVerifier]) {
   try { await test() } catch (error) { failures.push(`  FAIL ${test.name} threw: ${error.stack}`) }
 }
 for (const line of failures) console.log(line)

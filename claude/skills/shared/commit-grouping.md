@@ -54,8 +54,8 @@ Run `python3 ~/.claude/scripts/review_scope.py layout` before grouping. When its
 completed `review-auto` run covered exactly that tree, and the commits split in two:
 
 - **Reviewed commits come first** and hold only the paths under `reviewed`, committed with `commit.py --reviewed`,
-  which stages their reviewed content whatever the disk copy holds now. The last of them ends at exactly the
-  reviewed tree.
+  which stages their reviewed content whatever the disk copy holds now. The last of them ends at the reviewed tree,
+  less any path held back.
 - **Follow-up commits hold the paths under `after the review`**: everything changed once the review finished. They
   commit from the working tree as usual, with messages describing what each actually changed.
 - **A path in both lists** is committed twice, its reviewed version first.
@@ -63,11 +63,24 @@ completed `review-auto` run covered exactly that tree, and the commits split in 
   published cannot enter history even for one commit. For a path whose disk copy is the reviewed one, fix the file and
   pass it as a plain path in that commit; for a path also edited after the review, write the reviewed version out
   (`git show <tree>:<path>`), redact it, and pass `--from-file <path>=<file>`.
-- **A path held back** (a peer still writing it) stays out of both lists.
+- **A path held back** (a peer still writing it, or not handed over) stays out of both lists. It does not hold the
+  bookmark back: `advance` moves it to the newest commit holding only reviewed content. When no commit follows that
+  one, it keeps the record, so committing the held path's reviewed content next carries the bookmark further. Any
+  other commit after it, a follow-up or the held path with new content, ends that: `advance` drops the record, and
+  the held path goes to the next review.
+- **Nothing is committed between the review and the reviewed commits.** A peer's handoff that arrives while a review
+  is running or its summary is open goes into this plan where `layout` puts it, never through a `/yolo` of its own:
+  under `reviewed` when a later round or a kept polish's review read it, since the recorded tree holds a write made
+  during the run only where one did, and as a follow-up commit after the reviewed ones otherwise. A polish taken back
+  records the tree before it, so a write only the polish review read is a follow-up too. The bookmark is one
+  pointer, so an unreviewed commit under the reviewed ones holds it behind them, and a commit after `mark` makes
+  `layout` refuse the split. Nothing catches a commit made between the launch and `mark`, since `mark` records HEAD as
+  it then stands: where the commit holds content newer than the recorded tree, `layout` lists under `reviewed` a
+  deletion or older content that undoes it. The recorded tree is the launch snapshot, older than any such commit, after
+  a read-only run, or a fix run with no round of fixes and no kept polish.
 
-Where a confidentiality fix or a held-back path changes what the reviewed commits hold, no commit ends at the
-reviewed tree and `advance` leaves the bookmark where it was; say so in the plan. Run `review_scope.py advance` after
-the last commit either way.
+Where a confidentiality fix changes what a reviewed commit holds, that commit holds content the review did not see and
+`advance` stops before it; say so in the plan. Run `review_scope.py advance` after the last commit either way.
 
 A line beginning `reviewed tree: none` means there is nothing to split; group as usual.
 
