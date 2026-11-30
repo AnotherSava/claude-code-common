@@ -386,10 +386,10 @@ def _holds_only_reviewed(repo: str, base: str, commit: str, tree: str) -> bool:
     """Whether `commit` changes something since `base` and every path it changes holds the reviewed tree's content.
     A reviewed path it leaves at the base's content is allowed: that is a file held back from the commits, such as a
     peer's file still being written, and holding it back leaves nothing unreviewed in the commit."""
-    changed = {path for _, path in _diff_pairs(repo, "--name-status", base, commit)}
+    changed = {path for _, path in _changes(repo, base, commit)}
     if not changed:
         return False
-    differs = {path for _, path in _diff_pairs(repo, "--name-status", commit, tree)}
+    differs = {path for _, path in _changes(repo, commit, tree)}
     return not changed & differs
 
 
