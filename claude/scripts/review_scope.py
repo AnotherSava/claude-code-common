@@ -686,7 +686,7 @@ def forecast(repo: str, publish: bool) -> str:
         elif local == remote:
             outcome = f"stays at {_short(local)}, already on origin from an earlier push"
         elif after == remote:
-            outcome = f"stays at origin's {_short(remote)}" + (f", which replaces the older local {_short(local)}" if local else "")
+            outcome = f"stays at origin's {_short(remote)}, already there from an earlier push" + (f", and replaces the older local {_short(local)}" if local else "")
         elif not publish:
             outcome = f"origin stays at {_short(remote)}: this push does not publish the local {_short(local)}"
         elif _unpublished(repo, local, *([head] if head else [])):
@@ -700,17 +700,22 @@ def forecast(repo: str, publish: bool) -> str:
 
 
 def _sent_part(repo: str, head: str | None, after: str | None) -> list[str]:
-    """How many commits the push sends, and how many of them the bookmark will cover, or nothing when the branch has
-    no upstream to count from. The user reads "stays at" as nothing reviewed, so the line says what is covered."""
-    upstream = _resolve(repo, "@{upstream}")
-    if not upstream or not head:
+    """How many commits the push sends, and how many of them the bookmark will cover. The user reads "stays at" as
+    nothing reviewed, so the line says what is covered.
+
+    The commits sent are those on HEAD that no branch on origin holds yet, read from this clone's remote-tracking refs
+    rather than `ls-remote`. `@{upstream}` would miscount in a fork whose branch tracks the third-party project while
+    pushes go to origin (learnings/git-fork-push-target.md), and a branch's first push has no upstream at all. When
+    origin cannot be read, the count is the local bookmark's, which origin's newer one may exceed."""
+    if not head or not _has_remote(repo):
         return []
-    sent = int(_git(repo, "rev-list", "--count", f"{upstream}..{head}").stdout.strip() or 0)
+    on_origin = f"--remotes={REMOTE}"
+    sent = int(_git(repo, "rev-list", "--count", head, "--not", on_origin).stdout.strip() or 0)
     if not sent:
         return []
     covered = 0
     if after and _is_ancestor(repo, after, head):
-        covered = int(_git(repo, "rev-list", "--count", f"{upstream}..{after}").stdout.strip() or 0)
+        covered = int(_git(repo, "rev-list", "--count", after, "--not", on_origin).stdout.strip() or 0)
     return [f"this push sends {sent} commit(s), {covered} of them covered by the bookmark"]
 
 

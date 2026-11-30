@@ -71,6 +71,7 @@ def main() -> int:
         sh(a, "branch", "-q", "--unset-upstream")
         check("a branch with no upstream starts from HEAD", review_scope.plan(a)["base"], unpushed)
         check("and status says unpushed commits are outside it", review_scope.status(a).endswith("no bookmark and no upstream, so the next review starts from HEAD and unpushed commits are outside it"), True)
+        check("forecast counts what a branch's first push sends", "· this push sends 1 commit(s), 0 of them covered by the bookmark ·" in review_scope.forecast(a, True), True)
         sh(a, "reset", "-q", "--hard", first)
         sh(a, "branch", "-q", "--set-upstream-to=origin/main")
 
@@ -145,7 +146,7 @@ def main() -> int:
         sh(a, "pull", "-q")
         newer = sh(b, "rev-parse", "HEAD")
         check("status counts from origin's newer bookmark, as the next plan will", f"· 0 follow-up commit(s) on HEAD past origin's {newer[:12]}, not covered by it, for the next review" in review_scope.status(a), True)
-        check("forecast takes origin's newer bookmark over the older local one", review_scope.forecast(a, True).startswith(f"review bookmark after this push: stays at origin's {newer[:12]}, which replaces the older local {reviewed[:12]} · 0 follow-up commit(s) on HEAD past {newer[:12]}, not covered by it, for the next review"), True)
+        check("forecast takes origin's newer bookmark over the older local one", review_scope.forecast(a, True).startswith(f"review bookmark after this push: stays at origin's {newer[:12]}, already there from an earlier push, and replaces the older local {reviewed[:12]} · 0 follow-up commit(s) on HEAD past {newer[:12]}, not covered by it, for the next review"), True)
         check("and the push it forecast finds nothing to publish", (review_scope.push(a), bookmark(a)), ("up to date", newer))
         sh(a, "update-ref", review_scope.REF, reviewed)
         check("the first machine picks it up at its next plan", review_scope.plan(a)["base"], sh(b, "rev-parse", "HEAD"))
