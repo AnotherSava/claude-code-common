@@ -22,8 +22,8 @@
 # needs the path asks here instead of re-deriving it.
 #
 # On Windows, run it from an elevated shell. Windows refuses to follow a link created by a
-# non-administrator, so without elevation this refuses and prints the command rather than
-# making one — see the case in learnings/git-bash-windows-symlinks.md.
+# non-administrator, so without elevation this refuses, changes nothing, and prints how to re-run
+# it elevated — see the case in learnings/git-bash-windows-symlinks.md.
 
 set -euo pipefail
 
@@ -86,11 +86,14 @@ case "$(uname -s)" in
     if [ "$(powershell -NoProfile -Command "([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)" 2>/dev/null | tr -d '\r')" != "True" ]; then
       echo "error: this shell is not elevated, and a link made without elevation is one" >&2
       echo "       Windows can refuse to follow (WinError 448). Nothing was changed." >&2
-      echo "       Run this in PowerShell as Administrator, then re-run this script:" >&2
-      echo "         $ps_link" >&2
+      # The fix is this script run elevated, never `$ps_link` alone: the cache folder still
+      # exists here, and New-Item refuses a path that does, so only the migration below clears it.
+      repo_win="$(cygpath -w "$repo_root" 2>/dev/null || echo "$repo_root")"
+      echo "       Run this script itself in PowerShell as Administrator; it moves the cache's" >&2
+      echo "       files into the repo, then links:" >&2
+      echo "         & \"\$env:ProgramFiles\Git\bin\bash.exe\" \"\$HOME/.claude/scripts/link-project-memory.sh\" '$repo_win'" >&2
       exit 1
     fi
-
     ;;
 esac
 
@@ -133,8 +136,9 @@ fi
 # no admin needed" this branch used to run bought a link some processes will not walk.
 # Measured 2026-09-18: all 19 caches it had made on the Windows machine were unreadable
 # from a Python launched over SSH, alongside two of the `~/.claude` links, while every
-# link installed from an elevated prompt beside them was fine. So this refuses to make
-# a link it cannot make properly, and says what to run instead.
+# link installed from an elevated prompt beside them was fine. So the elevation check
+# ahead of the migration refuses to make a link it cannot make properly, and says what
+# to run instead.
 case "$(uname -s)" in
   MINGW* | MSYS* | CYGWIN*)
     # Clear a stale junction/symlink. Never force-delete a populated dir —
