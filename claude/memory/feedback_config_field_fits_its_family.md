@@ -12,3 +12,9 @@ Before adding a config field, find the family it belongs to and copy that family
 **How to apply:** read the sibling fields before writing the new one, and say which family you matched it to. Watch for false precedents: a flag at the top level may be there because it is a cross-cutting modifier over several features, or a feature switch whose notification is a side effect, rather than an alert knob like the one you are adding. That is exactly the misreading that produced the first mistake.
 
 **Defaults belong to an audience, not to the code.** A default that is useful to someone who built the binary can be an unexplained surprise to someone who just installed it, so split them by build channel rather than picking one and defending it. The signal is the release workflow: set an explicit environment variable in the step that produces the installer and bake it in at build time. Do not infer it from `CI` or `debug_assertions`, which both answer a different question, since a local deploy also builds `--release` and a CI check workflow runs in CI while shipping nothing. An explicit value in the config file must still win over either default.
+
+**A preference of the user's own is their value, not the default.** When the user asks for behaviour that suits their
+own data — on 2026-11-29, leaving places used before 2022 out of a web app's suggestion lists, so years of old trips
+need no cleaning up — build it as a setting whose default is the neutral behaviour (every year offered), and put their
+value in their own instance's stored settings. They asked for that explicitly so other users are not affected; read
+the same request into the next "hide my old X" or "use my Y" without being told.

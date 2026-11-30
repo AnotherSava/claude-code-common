@@ -132,6 +132,7 @@
 - [Drift-proof doc anchors](feedback_drift_proof_doc_anchors.md) — anchor a range on its stable end and let it run open ("X onward"); a line number or today's last item reads exhaustive after it stops being
 - [Derive, don't mirror](feedback_derive_dont_mirror.md) — before fixing when stored state is committed or synced, ask whether it's derivable and whether anything reads it
 - [Config field fits its family](feedback_config_field_fits_its_family.md) — copy the siblings' placement and on/off idiom; split a default by build channel, since yours is a stranger's surprise
+- [No personal data in examples](feedback_no_personal_data_in_examples.md) — placeholders, errors, docs and fixtures never reuse the user's own data; use a public place's
 - [Icon-scale colour separation](feedback_icon_colour_separation.md) — adjacent steps of a small scale separate on hue not shade, away from the opposite pole; render candidates at final size
 - [Scratch lives in the project's tmp/](feedback_scratch_lives_in_project_tmp.md) {always} — file tools can't read $TEMP back, so previews and contact sheets go in the repo's gitignored tmp/
 - [A subagent gets its own scratch dir](feedback_subagent_gets_its_own_scratch.md) — name tmp/<label>/ and forbid deleting anything else; "delete your scratch in tmp/" got the whole shared tmp/ rm -rf'd
