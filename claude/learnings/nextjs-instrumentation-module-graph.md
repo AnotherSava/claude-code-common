@@ -46,6 +46,30 @@ Anything long-lived started from the hook and observed from a request: a message
 
 **Testing will not catch it.** Unit tests import one copy of the module, so a module-level singleton passes everything. The only honest check is the deployed process: read the value back from the route that consumes it, not from the log line that sets it.
 
+## A Node API in the hook warns even behind the runtime check
+
+The build compiles `instrumentation.ts` for the Edge runtime as well as for Node, and it scans the file's own code
+without regard to an `if (process.env.NEXT_RUNTIME !== 'nodejs') return` guard above it. A `process.exit(1)` written
+in `register` after that guard drew, on Next 16.4 with Turbopack (2026-11-29):
+
+```
+Warning: A Node.js API is used (process.exit at line: 30) which is not supported in the Edge Runtime.
+```
+
+Move the Node-only work into a module of its own and import it only under the Node runtime, the pattern Next's
+instrumentation guide gives under "Importing runtime-specific code":
+
+```ts
+// instrumentation.ts
+export async function register() {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  const { startNode } = await import('./instrumentation-node');
+  await startNode();
+}
+```
+
+The build then sees no Node API in the file it compiles for Edge, and the warning is gone.
+
 ## Related
 
 - `nextjs-tailwind4-css-gotchas.md` — the other class of "it ran but had no effect" in this stack.
