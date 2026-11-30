@@ -37,7 +37,8 @@ New-ScheduledTaskTrigger -AtLogOn -User $identity
 - `StartWhenAvailable` = **False** — a run missed because the machine was off is simply skipped, never
   caught up. For anything that must not miss a day, this must be set explicitly.
 - `DisallowStartIfOnBatteries` = **True** — on a laptop the task silently does not start on battery.
-- `ExecutionTimeLimit` = `PT72H`.
+- `ExecutionTimeLimit` = `PT72H`. A process meant to run until logoff takes
+  `-ExecutionTimeLimit ([TimeSpan]::Zero)`, which registers unelevated and reads back as `PT0S`.
 
 ```powershell
 New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
@@ -103,6 +104,12 @@ the access failure into a message that says which task and that an Administrator
 Stopping before replacing is its own hazard, because `Stop-ScheduledTask` *does* succeed unelevated.
 An installer that stops the task and then fails to register leaves it stopped, so the thing it was
 keeping alive is gone until the next logon with nothing saying so. Restart it on the failure path.
+
+## `RestartCount` did not restart a task whose process was killed
+
+Do not count on `-RestartCount` to bring back a process that something else killed. Measured 2026-11-29: a task registered with `-RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1)` had its process ended with `taskkill /PID <pid> /T /F`. The task went to `Ready` with `LastTaskResult` 1, and Task Scheduler started no new instance in the half hour after. A new instance would have logged a failed bind, because another process had taken its port by then, and the log holds none. A process that exits by itself with a failure code was not tried.
+
+A restart of the service by other means therefore needs no step that stops the task first.
 
 ## Bash-to-PowerShell quoting
 

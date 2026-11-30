@@ -87,6 +87,21 @@ The `/htmlview/sheet?headers=true&gid=<gid>` page also has the links, but wrappe
 `https://www.google.com/url?q=…&sa=D&…` redirects and buried in Google's undocumented table markup, where the
 row has to be read back out of `<th id="<gid>R<n>">`. `export?format=html` answers 400.
 
+## Cell colours: the CSV drops them, the xlsx keeps them
+
+The same per-tab xlsx export carries each cell's fill, three hops apart:
+
+1. The cell in `xl/worksheets/sheet1.xml` names a cell format by index: `<c r="C4" s="10" t="s">`. No `s` means
+   format 0.
+2. `<cellXfs>` in `xl/styles.xml` lists the formats in that order, each `<xf … fillId="5">`.
+3. `<fills>` in the same file lists the fills: `<fill><patternFill patternType="solid"><fgColor rgb="FF00FF00"/>`.
+   The `rgb` is ARGB, so drop the leading alpha pair. Fills 0 and 1 are always `none` and `lightGray`, the
+   defaults every workbook starts with.
+
+Measured 2026-11-29 on a crew shift sheet: every colour a person picked came out as a solid `rgb` fill, never a
+theme colour, and the export holds no merged cells for a painted run. Read white as unpainted: it is the sheet's own
+background.
+
 ## Linking a reader back to one row
 
 The counterpart to reading it: sending someone to the line a row came from. The fragment Sheets' own "get link to
@@ -114,8 +129,8 @@ reshaping the document would report every row below the insert as changed.
 Nothing Google exposes says that row 40 now is the row 40 of an hour ago. Plan identity yourself before building on
 a sheet that has no id column of its own:
 
-- **The CSV and xlsx exports and the Sheets API** carry cell values and positions only. A row inserted above shifts
-  every position below it.
+- **The CSV and xlsx exports and the Sheets API** carry cell values, formatting and positions, and nothing that
+  names a row. A row inserted above shifts every position below it.
 - **Version history** (Drive API `revisions.list`) gives whole-workbook snapshots, which Google merges into coarse
   versions, and needs OAuth. Pairing two snapshots row to row is the same matching problem as pairing your own syncs.
 - **Per-cell edit history** ("Show edit history" on a cell) exists only in the editor UI. There is no API for it.

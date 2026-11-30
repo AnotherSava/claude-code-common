@@ -323,6 +323,7 @@ and decides for itself, exiting 0 silently otherwise. Consequences worth designi
 
 - Without `if`, the hook process is forked for **every** call to the matched tool, so put the cheap early-out at the top.
 - Self-filtering matches the whole argument blob, not the command verb — a script grepping for `doppler` also fires on `cd repo && ls doppler-guard.py`. Anchor the pattern (e.g. to the start of the command) when incidental mentions would be noise.
+- **A `SessionStart` hook's `additionalContext` waits for the user's first prompt.** It is added to the context and nothing acts on it until a turn starts, so a freshly opened session told to ask its user something sits idle until the user types. Measured 2026-11-29 with the dashboard's leftover-process question. To make a session act as soon as it starts, write a message into its inbox (`messagingSocketPath` in its `~/.claude/sessions/<pid>.json`) once that record exists; a delivered message starts a turn by itself.
 - **An injected `additionalContext` is written into the transcript**, so the hook's own reminder text becomes a permanent false positive for any later search on its keywords. Grepping `~/.claude/projects/**/*.jsonl` for `doppler` matched 915 files once the guard hook was live — nearly all of them the injected reminder, not a real Doppler session. Frequency counts over transcripts are meaningless for any term a hook injects; search for a distinctive phrase the *hook* never emits (an error string, a flag) instead.
 
 ## `/clear` fires SessionEnd → SessionStart with a new transcript

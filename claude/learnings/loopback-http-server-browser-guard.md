@@ -32,6 +32,16 @@ The cost is that a caller reaching the server through a hostname alias that reso
 
 A cross-site page cannot send `Content-Type: application/json` without a CORS preflight. A server that never answers `OPTIONS` with CORS headers fails that preflight, so the browser never sends the request. Without a preflight the page is limited to form and text content types, which a JSON extractor requiring `application/json` rejects (axum 0.8's `Json` answers `415`). Against an ordinary site, then, the `Origin` check is a backstop; its real job is rebinding, where the request is same-origin and none of this applies.
 
+## A server that serves its own page through `tailscale serve`
+
+The refusals in "Refuse every `Origin`, `null` included" and "Rebinding on `GET` needs a loopback `Host`" fit a server with no pages and loopback callers only. A loopback server fronted by `tailscale serve` has a browser as its intended client, so each check needs one more allowance, and each allowance can be exact.
+
+Measured 2026-11-29 on Windows, tailscale 1.104.5, with a Python `http.server` bound to `127.0.0.1` and a mapping on a separate front port:
+
+- **Host:** a proxied request arrives with the node's MagicDNS name and the front port in `Host`, the name the browser used. Allow loopback plus that one name, read from `Self.DNSName` in `tailscale status --json`, which ends in a dot. A rebound page still fails, since its `Host` is the attacker's domain. Ask Tailscale again after a failed read: a server started at logon can be up before Tailscale is connected.
+- **Origin:** the page's own POST carries `Origin: https://<name>:<front port>`, whose authority equals the `Host` header. Once the `Host` check has passed, accept a command whose `Origin` authority equals `Host` or that carries no `Origin`, and refuse the rest. Requiring `application/json` still keeps another site's form out.
+- **Server-sent events:** the mapping passed an event stream through as it was written. Three events written about two seconds apart reached `curl` inside a six-second window, on a stream the server never closed.
+
 ## Probing the guard
 
 - A guard written inside the handler runs after the body extractor. A probe with an empty or wrong-shaped body gets `415`/`400`/`422` and never reaches the guard, so send a valid body, chosen to be harmless if admitted (an end event for a made-up id).

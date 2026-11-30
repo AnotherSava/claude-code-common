@@ -36,6 +36,14 @@ It reads the DOM only. A URL changed with `history.pushState`, or anything that 
 invisible to it (`google-maps-link-coordinates.md` has a case). For that, use CDP through `puppeteer-core` against
 the installed Chrome.
 
+## A page fed by a server
+
+A status page that fills itself from an event stream can be probed from a `file://` copy, without its server. The `EventSource` fails at once there, so nothing holds the page open, and the probe calls the page's own render function with a made-up payload: a function declared at the top level of a classic script is a global. Clicking the page's controls and reading back `localStorage` worked from `file://` too.
+
+Against the live page the recipe's flags did not finish. Measured 2026-11-29 with Chrome 158 on Windows: `--dump-dom --virtual-time-budget=9000 --timeout=30000` on a page holding an `EventSource` open had not exited after 90 seconds and was killed, while `--screenshot --timeout=12000` on the same URL exited and captured the page as it stood when its first image had loaded. The cause of the hang was not identified.
+
+A `--window-size=400,900` screenshot of that page came out 400 px wide with the page laid out wider than that and clipped on the right, so it does not show a phone's layout.
+
 ## What CDP adds: real keys, a drop, and a clipboard of its own
 
 Driven through `puppeteer-core`, the installed Chrome takes trusted input, which a probe script's own events are

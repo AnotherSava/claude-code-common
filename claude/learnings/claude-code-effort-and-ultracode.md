@@ -56,6 +56,19 @@ Read out of 2.1.251 beside the layer walk that fills `byModel`. How `default` is
 cli, env and settings was not traced, so the across-file half rests on the precedence list rather than on
 this snippet.
 
+## `CLAUDE_EFFORT` reports the level and does not set it
+
+Claude Code writes `CLAUDE_EFFORT` into the environment of the commands it runs, holding the level the
+current turn is using. Finding `CLAUDE_EFFORT=medium` in a Bash call therefore says what the session is
+running at and nothing about where that came from; the variable that sets a level is
+`CLAUDE_CODE_EFFORT_LEVEL`. Third-party pages describe it as read-only, and a machine where it was set
+nowhere (shell profiles, Windows user and machine variables) still showed it inside a session.
+
+Observed 2026-11-29 on 2.1.322 and not explained: a session ran at `medium` while user settings held
+`"effortLevel": "high"`, with no `CLAUDE_CODE_EFFORT_LEVEL`, no `--effort` flag, no `modelSettings`, and
+no project or managed settings. The model had been switched during the session and the session resumed
+with `--continue`; whether either resets the level was not established.
+
 ## `ultracode` is a settings key, despite what its description says
 
 ```json

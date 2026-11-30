@@ -15,6 +15,15 @@ browser installed.
    Every form bound to an action carries a hidden `$ACTION_ID_<hex>` input; the hex is the action's id. A page
    with two such forms carries two ids, in document order.
 
+   An action with arguments bound to it (`syncNow.bind(null, slug)`) renders differently, and a grep for
+   `$ACTION_ID_` finds nothing. Its form carries three hidden inputs instead: `$ACTION_REF_<n>` with no value,
+   `$ACTION_<n>:0` holding `{"id":"<hex>","bound":"$@1"}`, and `$ACTION_<n>:1` holding the bound arguments as a JSON
+   array. Read them from the form's markup, and post all three back with the values HTML-unescaped:
+
+   ```bash
+   curl -s -X POST 'localhost:<port>/admin/<slug>' -F '$ACTION_REF_2='      -F '$ACTION_2:0={"id":"<hex>","bound":"$@1"}' -F '$ACTION_2:1=["<slug>"]'
+   ```
+
 2. POST a multipart body to the same page: the `$ACTION_ID_<hex>` field with an empty value, plus the form's own
    fields as the page rendered them.
 

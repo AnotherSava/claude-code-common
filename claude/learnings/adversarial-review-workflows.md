@@ -372,7 +372,8 @@ exactly the kind of edit — a helper extracted, a type narrowed — that slips 
 Anthropic's `pr-review-toolkit` recommends the simplifier last, as a polish step "after review
 passes", and does not review what it changes. `review-auto` keeps that order and closes the gap: once
 the loop converges it snapshots the tree, runs `/clean-code` then `/docs-relevance`, runs the gate,
-and reviews the polish diff alone through every lens. Anything it cannot keep — a failed gate, a
+and reviews through every lens the diff from the tree the review read, which holds the polish and
+anything else written since, such as a note or a peer's file. Anything it cannot keep — a failed gate, a
 confirmed defect however rarely reached, a lens or verifier that came back empty — reverts the whole polish to the snapshot
 instead of going to a fixer, because a fix after the last review would recreate the problem one level
 down, and a partial revert of edits that span files (a consolidated duplicate) can break the rest.
