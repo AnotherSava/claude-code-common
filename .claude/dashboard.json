@@ -1,0 +1,8 @@
+{
+  "leftovers": {
+    "rules": [
+      {"image": "bash.exe", "args": "claude_hook.py", "action": "close", "show": false},
+      {"image": "conhost.exe", "action": "close", "show": false}
+    ]
+  }
+}
