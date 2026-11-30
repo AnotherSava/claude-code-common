@@ -385,7 +385,7 @@ async function polishKept() {
   check('each pass works over the whole pending change set, not the review scope', ['clean-code', 'docs-relevance'].every(k => polishCalls(calls, k)[0].prompt.includes('the working tree and the unpushed commits') && !polishCalls(calls, k)[0].prompt.includes('\nScope: ')), true)
   check('the gate runs once over the polish', polishCalls(calls, 'gate').length, 1)
   const reviews = calls.filter(c => c.phase === 'Polish review' && c.label.startsWith('review:'))
-  check('every lens reviews the polish diff alone', reviews.length === LENSES.length && reviews.every(c => c.prompt.includes(`diff ${BEFORE} ${AFTER}`)), true)
+  check('every lens reviews the diff from the tree the review read, here the polish alone', reviews.length === LENSES.length && reviews.every(c => c.prompt.includes(`diff ${BEFORE} ${AFTER}`)), true)
   check('and is read-only', reviews.every(c => c.prompt.includes('You are read-only')), true)
   check('nothing is reverted', polishCalls(calls, 'revert').length, 0)
   check('the polish rows are in the table as applied', result.triage.filter(r => r.disposition === 'polish').map(r => [r.lens, r.file, r.outcome]), [['clean-code', 'src/app.ts', 'applied'], ['docs', 'README.md', 'applied']])
