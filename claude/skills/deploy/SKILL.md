@@ -90,8 +90,9 @@ Otherwise detect it:
 - else **Makefile deploy target** is yes (the project already scripts its own build and install, as an Xcode app does) → `make` (§2b)
 - else **Dev-server dir** is non-empty (a `package.json` with a `dev` script — Next.js, Remix, SvelteKit, Vite, a plain Node server) → `dev-server` (§2a)
 - else **Static web entry (index.html)** is yes (a static site with no `dev` script — plain HTML/JS served from a directory) → `dev-server` (§2a), configured as a static file server
+- else **Project start script** is yes (a committed `scripts/dev.sh` and no other server signal, such as a Python server) → `dev-server` (§2a), started with `bash scripts/dev.sh`
 - else → **STOP**. Tell the user:
-  > The `deploy` skill recognizes Tauri (`src-tauri/tauri.conf.json`), IntelliJ plugins (`build.gradle[.kts]` using `org.jetbrains.intellij[.platform]`), .NET (`src/*.csproj`), a `Makefile` with a `deploy:` target, and local web servers (a `package.json` with a `dev` script, or a static `index.html`). None was found in the current directory. If this is a different stack, add a new underlying script in `~/.claude/skills/deploy/scripts/` and extend the skill.
+  > The `deploy` skill recognizes Tauri (`src-tauri/tauri.conf.json`), IntelliJ plugins (`build.gradle[.kts]` using `org.jetbrains.intellij[.platform]`), .NET (`src/*.csproj`), a `Makefile` with a `deploy:` target, and local web servers (a `package.json` with a `dev` script, a static `index.html`, or a committed `scripts/dev.sh`). None was found in the current directory. If this is a different stack, add a new underlying script in `~/.claude/skills/deploy/scripts/` and extend the skill.
   >
   > If you meant to ship this somewhere public, that isn't `deploy`: a site goes live through the project's CI pipeline, and a versioned artifact through the `release` skill.
 
