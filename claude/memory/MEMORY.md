@@ -293,3 +293,5 @@
 - [Windows agents viewable on Windows](user_windows_agents_viewable_on_windows.md) — Windows-box agents must stay viewable from Windows Terminal; a Mac-only view (agterm-server) is a blocker
 - [agterm/agwinterm parity](feedback_agterm_agwinterm_parity.md) — before the dashboard adopts an agterm capability, check agwinterm has it; ask agwinterm for the same form
 - [A form asks only what the source lacks](feedback_form_asks_only_what_source_lacks.md) — derive and hide inputs the source supplies; a closed set is a preselected drop-down, not a text box
+- [React to failure in a loop](feedback_react_to_failure_in_a_loop.md) — hold the handle and re-check the surroundings only after a call fails, not on every pass
+- [Press the dialog yourself](feedback_press_the_dialog_yourself.md) — a button exposed to UI Automation is pressed with InvokePattern, no pointer; don't ask the user to click
