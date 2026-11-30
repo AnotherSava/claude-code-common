@@ -165,6 +165,23 @@
       "pinned": "the server's compose.yml lives outside any repo (beside the ClipCascade client on the Windows desktop) and both clients store this port in their saved server URL; changing it means editing the compose file and logging both clients in again"
     },
     {
+      "port": 3911,
+      "use_case": "isekai-slow-life-dev-server",
+      "owner": "isekai-slow-life",
+      "scope": "machine",
+      "status": "assigned",
+      "notes": "isekai-slow-life's local dev server, started by deploy-dev-server.sh as: bash scripts/dev.sh"
+    },
+    {
+      "port": 3912,
+      "use_case": "isekai-slow-life-dev-tailnet",
+      "owner": "isekai-slow-life",
+      "scope": "machine",
+      "status": "assigned",
+      "notes": "Tailnet front port for isekai-slow-life's dev server on 3911. Allocated by deploy-dev-server.sh; the origin cannot share its own number.",
+      "front_for": 3911
+    },
+    {
       "port": 3939,
       "use_case": "what-is-next-dev-server",
       "owner": "what-is-next",
