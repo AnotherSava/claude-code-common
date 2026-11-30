@@ -15,7 +15,7 @@ Measured 2026-11-29 against a running axum 0.8 server on each machine, with a ch
 
 ## macOS: `lsof -Fpn`
 
-`/usr/sbin/lsof -nP -a -iTCP@127.0.0.1:<client port> -sTCP:ESTABLISHED -Fpn` took 13 ms. It prints a `p<pid>` line per process, an `f<fd>` line per descriptor, and an `n<local>-><remote>` line per connection:
+`/usr/sbin/lsof -nP -a -iTCP@127.0.0.1:<client port> -sTCP:ESTABLISHED -Fpn` took 13 to 31 ms per call. It prints a `p<pid>` line per process, an `f<fd>` line per descriptor, and an `n<local>-><remote>` line per connection:
 
 ```text
 p9711
