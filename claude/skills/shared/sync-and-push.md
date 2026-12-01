@@ -22,8 +22,12 @@ step `push.py` would have taken around it: `review_scope.py forecast --publish` 
 and the **CI** watch, querying with `gh run list --repo <url of the remote pushed to> --commit <sha>` and
 re-querying until every workflow a push triggers has a run. A single query made before the list catches up reads as "no CI" while a run fails.
 
-- **CI.** For each `ci:` line `push.py` printed, make one `run_in_background` Bash call with the command it names, and
-  report each result when it arrives. A `ci:` line saying no run is listed yet, or fewer runs than workflow files,
+- **CI.** For each `ci:` line `push.py` printed, make one `run_in_background` Bash call with the command it names,
+  exactly as printed: no redirect, no pipe and no `; echo` after it, since the task's exit code is then whatever ran
+  last. When it arrives, read the run's conclusion with `gh run view <id> --repo <url> --json conclusion` before
+  reporting, never the notification's exit code alone, and name that conclusion in the report. Measured 2026-12-01: a
+  watch wrapped as `… > tmp/ci-build.log 2>&1; echo "build exit $?"` finished as exit 0 while its log said
+  `build exit 1`, and a failed Build was reported as passed (`learnings/gh-cli.md`). A `ci:` line saying no run is listed yet, or fewer runs than workflow files,
   means re-query with the `gh run list --repo … --commit <sha>` command it names until every workflow a push triggers appears, then watch the new runs
   too: the list can answer with a subset, and a run missing from it is a result nobody reads.
 - **Other repos.** Run `python3 ~/.claude/skills/shared/peer_repo_changes.py`. For each repo with a `session: <name>`

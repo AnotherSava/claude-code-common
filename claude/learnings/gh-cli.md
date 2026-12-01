@@ -221,7 +221,11 @@ Measured 2026-10-04: a Build that failed on its windows-latest job was reported 
 first form, so a red push was announced as still running and then as fine. The failure was found only
 because a later `gh run list` printed `conclusion: failure`. `$?` after a pipeline is the *last*
 command's; `${PIPESTATUS[0]}` in bash or `$pipestatus[1]` in zsh reads the first, but redirecting to
-a file and reading the exit code directly removes the question. The derivation, including that
+a file and reading the exit code directly removes the question. The second form is right only in a
+foreground call whose output is read. As a background task it fails the same way as the first: the
+task's exit code, the one its completion notice reports, is the `echo`'s. Measured 2026-12-01: such a
+task finished as `exited with code 0` while its own output said `exit: 1`, and a failed Build was
+reported as passed. In the background, run the watch bare and read the conclusion. The derivation, including that
 `${PIPESTATUS[0]}` under zsh expands to an empty string rather than erroring, is in
 `bash-portability.md`.
 

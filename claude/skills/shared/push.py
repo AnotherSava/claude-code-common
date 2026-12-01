@@ -68,7 +68,7 @@ def _ci_runs(repo: str, sha: str, remote_url: str) -> list[str]:
     runs = json.loads(listed.stdout or "[]")
     if not runs:
         return [f"ci: no run listed yet for {sha[:12]} — the list lags a push; re-query with `gh run list {gh_repo} --commit {sha}`"]
-    lines = [f"ci: {run['workflowName']} {run['status']} — watch with `gh run watch {run['databaseId']} {gh_repo} --exit-status --compact`" for run in runs]
+    lines = [f"ci: {run['workflowName']} {run['status']} — watch with `gh run watch {run['databaseId']} {gh_repo} --exit-status --compact`, run as printed, then read its conclusion with `gh run view {run['databaseId']} {gh_repo} --json conclusion`" for run in runs]
     # A workflow file that never triggers on a push (a tag release, a manual dispatch) also counts here, so a short list
     # asks for a re-query rather than reporting a run as missing.
     files = [name for name in os.listdir(workflows) if name.endswith((".yml", ".yaml"))]
