@@ -254,6 +254,16 @@
             "async": true
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -S \"$HOME/.claude/hooks/link-guard.py\"",
+            "async": false,
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SessionEnd": [

@@ -200,6 +200,10 @@ run "workflow realism hook" python3 claude/tests/workflow-realism.py
 # time that is wrong.
 run "local time hook" python3 claude/tests/local-time.py
 
+# The Stop hook that sends back a reply handing the user a localhost or file:// link. Too quiet and a link that opens
+# on one machine reaches the user; firing on an address inside code or on a tailnet link costs a follow-up turn.
+run "link guard hook" python3 claude/tests/link-guard.py
+
 # The PreToolUse guards that read Bash commands, and the shared module that finds command position
 # for them. A guard that refuses too little leaks a secret into the transcript; one that refuses too
 # much blocks writing about the thing it guards, which is how the Doppler guard's first version
@@ -239,6 +243,7 @@ run "CLAUDE.md size" claude_md_size
 settings_saved_defaults() {
   python3 - <<'EOF'
 import importlib.util, json, sys
+sys.path.insert(0, "claude/hooks")  # the hook imports its sibling _hooklog, as it does run as a script
 spec = importlib.util.spec_from_file_location("model_default_guard", "claude/hooks/model-default-guard.py")
 guard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(guard)

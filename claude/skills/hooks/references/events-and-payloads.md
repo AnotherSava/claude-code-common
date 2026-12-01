@@ -9,7 +9,7 @@ than guessing what a payload contains or what order events fire in.
 | Event | Cadence | Can block? |
 |---|---|---|
 | `SessionStart`, `SessionEnd` | once per session | no |
-| `UserPromptSubmit`, `Stop`, `StopFailure` | once per turn | `UserPromptSubmit` only |
+| `UserPromptSubmit`, `Stop`, `StopFailure` | once per turn | `UserPromptSubmit`, and `Stop` (keeps the turn going, through `decision: "block"` or `hookSpecificOutput.additionalContext`) |
 | `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied` | per tool call | `PreToolUse` only |
 | `FileChanged`, `CwdChanged`, `WorktreeCreate`, `WorktreeRemove`, `Notification`, `ConfigChange`, `InstructionsLoaded`, `DirectoryAdded` | async, off the main loop | no |
 | `MessageDisplay` | **per streaming chunk** | rewrites the delta |
@@ -122,6 +122,10 @@ Tool events additionally:
     "updatedInput": { "command": "modified" } } }
 ```
 
+`Stop` takes `hookSpecificOutput` too, with `"hookEventName": "Stop"` and `additionalContext`, which
+keeps the turn going without the hook-error notice `decision: "block"` shows the user
+(`claude/hooks/link-guard.py`).
+
 `PermissionDenied` supports `retry: true`; `FileChanged` and `InstructionsLoaded` support
 `skipNotification: true`. Strings are capped at 10,000 chars — oversized output is written to a
 file and previewed.
@@ -154,6 +158,9 @@ what actually happens or what the user sees.
 - `prompt` appears only on `UserPromptSubmit`; use it verbatim if persisting it.
 - `notification_type` appears only on `Notification`; `source` only on `SessionStart`; `reason`
   only on `SessionEnd`.
+- `Stop` carries `last_assistant_message`, the reply's final text, and `stop_hook_active`, set when
+  a `Stop` hook already continued this turn; a hook that continues the turn checks it to avoid a
+  loop.
 
 ## Environment
 
@@ -168,5 +175,6 @@ controlling TTY, and stdout captured with ESC bytes stripped.
 
 There is no hook for a mid-turn user interrupt (ESC), for thinking, or for a terminal resize.
 `Stop` fires *before* the final assistant text is flushed to the transcript — roughly a 350 ms
-race — so a hook that reads the transcript on `Stop` may miss the last message. Use a file watcher
-as the authority when that matters.
+race — so a hook that reads the transcript on `Stop` may miss the last message. A hook that needs
+only that message's text reads `last_assistant_message` from the payload instead; for anything else
+in the transcript, use a file watcher as the authority when that matters.

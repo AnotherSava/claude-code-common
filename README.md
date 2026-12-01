@@ -999,6 +999,20 @@ A `PostToolUse` on `Bash`, `Read` and `Grep`. It finds every timestamp in the to
 
 ---
 
+### Link Guard
+
+**File:** `claude/hooks/link-guard.py`
+
+A `localhost` or `file://` link opens only on the machine that wrote it, and the user reads replies from either machine and a phone. The global `CLAUDE.md` says to hand over a tailnet URL from `claude/skills/shared/tailnet_publish.py` instead, and that rule is still missed when a dev server comes up or a report is written. This hook catches the link as the turn ends and sends the model back to publish it.
+
+A `Stop` hook, synchronous because a backgrounded hook cannot continue the turn. It reads `last_assistant_message` and looks for full URLs: `http(s)://` to `localhost`, `127.0.0.1`, `0.0.0.0` or `[::1]`, and any `file://` URL, as plain text or a markdown link. On a match it returns `additionalContext` naming the links and the publish commands, which keeps the turn going without the error notice a `decision: "block"` shows, and logs the links to `~/.claude/link-guard.log`. The model then publishes and gives the tailnet link in a follow-up. The hook publishes nothing itself, since a server's front port has to come from `ports.py allocate`.
+
+Fenced blocks and inline code spans are skipped, because commands and config values legitimately name loopback, so a link handed over inside backticks passes unseen. A turn the hook already continued arrives with `stop_hook_active` set and is never continued again.
+
+**Tests:** `python claude/tests/link-guard.py` — exit 0 when the hook fires on every bare loopback or file link and stays silent on code, tailnet links, lookalike hosts and an already-continued turn, 1 otherwise.
+
+---
+
 ### Model Default Guard
 
 **File:** `claude/hooks/model-default-guard.py`
