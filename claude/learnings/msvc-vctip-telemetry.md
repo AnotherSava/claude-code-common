@@ -13,7 +13,9 @@ Improvement Program, recorded as `OptIn=1` (DWORD) under
 
 The opt-out is `OptIn=0` there, or the same value under the policy key
 `HKLM\Software\Policies\Microsoft\VisualStudio\SQM`, which takes precedence. Both need an elevated
-write. The Visual Studio Installer's CEIP setting writes the first of them.
+write. The setting's dialog is in the Visual Studio IDE (Help > Privacy > Privacy Settings). A
+Build Tools-only install, the usual one for cargo and Tauri builds, has no IDE and so no such
+dialog: Microsoft's VSCEIP page says Build Tools must be configured through the registry.
 
 `VSCMD_SKIP_SENDTELEMETRY=1`, which most answers suggest first, does not cover this case. It stops
 only the telemetry call in `VsDevCmd.bat`, the developer-prompt script. Cargo and other tools that
