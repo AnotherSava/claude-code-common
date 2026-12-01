@@ -59,7 +59,7 @@ def main() -> int:
     links = _local_links(message)
     if not links:
         return 0
-    _log("block", session=payload.get("session_id"), links=links)
+    _log("continue", session=payload.get("session_id"), links=links)
     reason = (
         "Your reply hands the user a link that opens only on this machine: "
         + ", ".join(links)
