@@ -3,6 +3,11 @@
 Invoking a container (e.g. the OrcaSlicer `orca-spike` image, or any `docker run`)
 on this Windows box hits two path-translation traps, plus a heredoc gotcha.
 
+The box's selected engine is Docker Engine in WSL over an SSH context
+(`docker-engine-in-wsl-without-desktop.md`). There a bind-mount source resolves
+inside the distro, so it must be `/mnt/<drive>/…`: the `$PWD` and drive-letter
+mount forms below work only against a Docker Desktop context.
+
 ## Git Bash mangles container-absolute paths (`MSYS_NO_PATHCONV`)
 
 MSYS2/MINGW (Git Bash) auto-rewrites Unix-looking *arguments* into Windows paths.
@@ -23,13 +28,16 @@ stdin**, which dodges the conversion entirely and, for a secret, also keeps it o
 command line: `printf '%s' '/data/uploads' | doppler secrets set UPLOAD_DIR -p proj -c cfg --silent`.
 Verify by reading the value back — a native tool reading it doesn't re-convert.
 
+Against Docker Desktop, `$PWD` (`/d/…`) works as the host side. Against the WSL
+engine it mounts an empty directory with no error, so pass `/mnt/d/…` instead:
+
 ```bash
 MSYS_NO_PATHCONV=1 docker run --rm \
-  -v "$PWD/web/slicer/profiles:/out" \
+  -v "/mnt/d/work/web/slicer/profiles:/out" \
   --entrypoint bash img /out/build.sh
 ```
 
-## Spawning docker from Node: forward-slash + drive-letter mounts
+## Spawning docker from Node: forward-slash host paths
 
 `child_process.spawn` bypasses MSYS, but Node hands you backslash host paths.
 Docker Desktop accepts forward-slash absolute paths *with* the drive letter —
@@ -38,9 +46,16 @@ building the `-v` spec. Docker Desktop shares `D:` and
 `C:\Users\…\AppData\Local\Temp` (i.e. `os.tmpdir()`) by default, so staging temp
 dirs there mounts without extra config.
 
+The WSL engine rejects a drive-letter spec ("invalid volume specification", exit
+125); it needs the `/mnt/<drive>/…` form, which reaches both `D:` and the Temp dir:
+
 ```js
 const slash = (p) => path.resolve(p).replace(/\\/g, "/");
+// Docker Desktop:
 spawn("docker", ["run", "--rm", "-v", `${slash(hostDir)}:/out`, image, ...]);
+// Docker Engine in WSL:
+const wslPath = (p) => slash(p).replace(/^([A-Za-z]):/, (_, d) => `/mnt/${d.toLowerCase()}`);
+spawn("docker", ["run", "--rm", "-v", `${wslPath(hostDir)}:/out`, image, ...]);
 ```
 
 ## Heredoc eats backslashes — use the Write tool

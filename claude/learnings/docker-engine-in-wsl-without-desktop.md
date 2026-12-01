@@ -10,9 +10,9 @@ the scheduler's dev Postgres; anything in Git Bash that calls `docker` uses it.
   in `~/.wslconfig`, for the tmux server). Docker Engine there adds only `dockerd` and `containerd`. Podman
   machine and Rancher Desktop each register a distro of their own, and Microsoft's `wslc` (GA September 2026) runs a
   dedicated Hyper-V VM and lacked Compose in its preview.
-- **The Windows CLI keeps every script unchanged.** Compose reads the compose file and interpolates `${VARS}` on the
-  Windows side, so `doppler run -- docker compose …` works as before; a `wsl docker …` shim would need every variable
-  forwarded through `WSLENV`.
+- **The Windows CLI keeps scripts unchanged, except host bind mounts.** Compose reads the compose file and
+  interpolates `${VARS}` on the Windows side, so `doppler run -- docker compose …` works as before; a `wsl docker …`
+  shim would need every variable forwarded through `WSLENV`. A bind mount of a Windows path does change (see Traps).
 
 ## TCP through the WSL localhost relay loses output
 
@@ -56,6 +56,14 @@ On Windows:
   `bash -c` body in **single quotes** for PowerShell: inside double quotes PowerShell expands `$?` itself.
 - **Git Bash rewrites `/mnt/...` arguments** to `wsl.exe` into `C:/Program Files/Git/mnt/...`; prefix
   `MSYS_NO_PATHCONV=1` (`docker-windows-git-bash.md`).
+- **Bind-mount sources resolve inside the distro.** The daemon is Linux in Ubuntu, so a host path must be its
+  `/mnt/<drive>/…` form. A drive-letter spec (`-v D:/x:/out`) fails with "invalid volume specification" and exit 125.
+  Git Bash's `$PWD` (`/d/x`) is worse: the daemon creates an empty `/d/x` and the container sees nothing. A Compose
+  relative bind source expands on the client to a Windows path, which the daemon cannot resolve either; named
+  volumes are unaffected. Measured 2026-12-01: with `MSYS_NO_PATHCONV=1`, a `/mnt/d/…` mount and a
+  `/mnt/c/Users/<user>/AppData/Local/Temp` mount both listed their files. Convert in code (`D:\a\b` → `/mnt/d/a/b`),
+  or switch to a Docker Desktop context for a script that still builds drive-letter specs. The drive-letter recipe in
+  `docker-windows-git-bash.md` applies only to Docker Desktop.
 - **A new engine starts with empty volumes.** Data in Docker Desktop's volumes stays in Desktop's own distro
   (`docker-desktop`), so a dev database comes up empty until reseeded.
 - **Docker Desktop, if started again,** reclaims `/usr/bin/docker` in Ubuntu and its own contexts. It is safe to leave
