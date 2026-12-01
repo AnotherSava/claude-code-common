@@ -19,9 +19,10 @@
 # Arguments: --db runs DEV_DB_SYNC_CMD. Nothing else is accepted.
 #
 # Stops whatever holds the port, runs the data sync and the pre-start step if either is set, then relaunches DEV_CMD
-# detached so the server outlives this command and the Claude session. Logs go to
-# <DEV_DIR>/dev-server.log (errors: .err.log). A successful start is also
-# reported to the tauri-dashboard (TAURI_DASHBOARD_URL), best-effort and silent.
+# detached so the server outlives this command. Logs go to <DEV_DIR>/dev-server.log (errors: .err.log). A
+# successful start is also reported to the tauri-dashboard (TAURI_DASHBOARD_URL), best-effort and silent, and the
+# dashboard stops the server when the session that deployed it ends, unless the project's .claude/dashboard.json
+# sets dev_servers.action to keep.
 #
 # Both ports come from the ports registry, asked on every run and recorded there under the use cases
 # `ports.py dev-use-case` names: the one the server binds and the one the tailnet URL is served on. They cannot be the
@@ -150,7 +151,7 @@ if [ -n "$DEV_PRESTART_CMD" ]; then
     fi
 fi
 
-# 3. Launch detached so this command returns and the server outlives the session.
+# 3. Launch detached so this command returns and the server outlives it.
 #
 #    PORT carries the registry's number into the command. Next and Vite both read it, and Next classifies
 #    an env-supplied port as source `env` rather than `default`, which keeps its retry-on-collision path
