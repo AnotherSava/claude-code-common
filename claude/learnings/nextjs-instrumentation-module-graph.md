@@ -70,6 +70,20 @@ export async function register() {
 
 The build then sees no Node API in the file it compiles for Edge, and the warning is gone.
 
+## Hot reload does not reach what the hook started
+
+The `register` hook runs once per process. A timer or cron it starts closes over the modules as they were at boot, and
+`next dev`'s hot reload swaps the route bundles without touching those. Edit code the scheduled job calls and the
+pages run the new version while the job keeps running the old one, in the same process.
+
+Measured 2026-11-30 on Next 16 in dev: a scheduler started from `register` ran a sync adapter edited after boot. A
+manual refresh from a page stored the new adapter's output; the next scheduled tick ran the boot-time adapter and
+overwrote it, so a field the edit added read back as null. Nothing logged an error, and the adapter run on its own
+returned the right values.
+
+After changing code a hook-started job runs, restart the dev server before trusting anything that job writes.
+Production is not exposed, since a deploy starts a new process.
+
 ## Related
 
 - `nextjs-tailwind4-css-gotchas.md` — the other class of "it ran but had no effect" in this stack.
