@@ -34,7 +34,8 @@ log="$DEPLOY_REPO_DIR/tmp/deploy-make.log"
 echo "deploy: make ${args[*]}${*:+ $*} (full output: tmp/deploy-make.log)"
 
 start=$SECONDS
-make -C "$DEPLOY_REPO_DIR" "${args[@]}" "$@" > "$log" 2>&1 &
+# -C turns on make's own "Entering/Leaving directory" lines, which would otherwise end the log tail a failure prints.
+make --no-print-directory -C "$DEPLOY_REPO_DIR" "${args[@]}" "$@" > "$log" 2>&1 &
 pid=$!
 # A background job in a non-interactive shell ignores SIGINT, so Ctrl-C would stop this script and leave make
 # building. GNU make passes SIGTERM on to its recipe processes.

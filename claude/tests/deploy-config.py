@@ -215,9 +215,11 @@ def main() -> int:
             write(os.path.join(current, "config", "deploy.env"), "DEPLOY_TYPE=make\n")
             code, out = deploy(bash, current)
             check("make", make_result(code, out), "0 deploy to default True")
-            write(os.path.join(current, "config", "deploy.local.env"), "INSTALL_DIR=/opt/apps\n")
+            # Relative, because Git Bash rewrites an absolute POSIX path such as /opt/apps into a Windows one on its
+            # way to a native make.exe, which is MSYS path conversion, not deploy forwarding the value wrong.
+            write(os.path.join(current, "config", "deploy.local.env"), "INSTALL_DIR=build/apps\n")
             code, out = deploy(bash, current)
-            check("make (install-dir)", make_result(code, out), "0 deploy to /opt/apps True")
+            check("make (install-dir)", make_result(code, out), "0 deploy to build/apps True")
             write(os.path.join(current, "config", "deploy.env"), "DEPLOY_TYPE=make\nMAKE_TARGET=ship\n")
             code, out = deploy(bash, current, "EXTRA=x")
             check("make (target)", make_result(code, out), "0 ship x True")
