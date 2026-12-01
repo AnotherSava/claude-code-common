@@ -76,7 +76,9 @@ retry broke the same way, mid-path, and the user then tried pasting it into Powe
 So a command meant to be copied out of a reply:
 
 - keeps every line shorter than the terminal is wide — split it into several short commands, one per
-  fence or one per line, each complete on its own, rather than chaining with `&&`;
+  fence, or one per line with every line ending in `;`, each complete on its own, rather than chaining
+  with `&&`. A copy can also join the lines into one (the opposite failure below), and only the `;`
+  keeps joined commands apart;
 - orders the steps so a partial run is harmless — copy the new file in before renaming the old one
   away, never the reverse;
 - is not handed over at all when what remains is a plain file write: the Write tool can do that part
