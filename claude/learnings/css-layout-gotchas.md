@@ -279,6 +279,8 @@ Rule of thumb: for "fill the rest and truncate," reach for a grid `1fr` cell, no
 
 **Principle:** a defensive UI primitive declares not just what it needs, but the defaults an injector could seize.
 
+**Second case, and the cheaper fix — don't use the class name `dot` at all.** A list of names, each with `class="dot"` on its `<li>` to draw a red marker in `::before`, rendered as stacked, overlapping fragments in the user's Chrome only: dotted names wrapped word by word, and a white bar about 3 px wide sat above each marker (measured 2026-11-30). Firefox and headless Chrome, with or without the GPU, rendered it cleanly, so no amount of headless testing would have shown it. The injected `.dot { position: absolute; width: 3px; background: #fff }` landed on the `<li>` itself: absolute, 3 px wide, white. Moving the marker into its own element with a distinct class (`<span class="red-dot">`) fixed it without re-asserting anything. A single generic word as a class name (`dot`, `badge`, `pill`, `chip`) is what these injectors target, so a project-specific name is the first defence and the re-asserted defaults the second.
+
 ## `grid-column` (and margins, background) on a `display: contents` element are ignored
 
 A `display: contents` element generates **no box** — it's replaced in the layout by its children, which participate in the parent grid/flex as if they were direct children. So any property that applies to the element's *own box* — `grid-column` / `grid-row`, `margin`, `padding`, `background`, `width`, `align-self` — has **no effect** when set on the `display: contents` element. It must go on the child that actually generates the box.
