@@ -29,3 +29,7 @@ gh run rerun <run-id> --failed
 ```
 
 It runs on the same commit, and its result replaces the cancelled one on the branch's status.
+
+Wait before re-running while the capacity notice is current. On 2026-12-01 a re-run started at once
+waited its own 15 minutes and was cancelled the same way. A second re-run an hour after that got a runner
+and built in under three minutes.
