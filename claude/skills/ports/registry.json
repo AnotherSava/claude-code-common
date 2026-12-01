@@ -182,6 +182,14 @@
       "front_for": 3911
     },
     {
+      "port": 3913,
+      "use_case": "wsl-ubuntu-docker-ssh",
+      "owner": "wsl-ubuntu",
+      "scope": "machine",
+      "status": "assigned",
+      "notes": "sshd in the Ubuntu WSL distro, loopback only, carrying the Windows docker CLI's ssh context to Docker Engine in WSL (TCP through the WSL relay loses attach output)"
+    },
+    {
       "port": 3939,
       "use_case": "what-is-next-dev-server",
       "owner": "what-is-next",
