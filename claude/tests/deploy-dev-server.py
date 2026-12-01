@@ -80,9 +80,11 @@ ThreadingHTTPServer(("127.0.0.1", int(os.environ["PORT"])), Handler).serve_forev
 """
 
 # The shape of a Next server whose instrumentation hook throws: the port opens, nothing answers, and the
-# process is gone a moment later.
+# process is gone a moment later. SO_REUSEADDR, as Node and Python's HTTPServer set it, because the previous
+# case's server leaves the port in TIME_WAIT, and macOS refuses a plain bind over that.
 CRASHER = """import os, socket, sys, time
 s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 s.bind(("127.0.0.1", int(os.environ["PORT"])))
 s.listen()
 time.sleep(2)
