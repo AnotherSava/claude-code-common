@@ -234,15 +234,20 @@ run "CLAUDE.md size" claude_md_size
 # A saved `model` or `modelSettings` key changes the default on both machines once this file syncs; the
 # model is pinned by ANTHROPIC_MODEL and the effort default is the top-level effortLevel. The
 # PostModelSwitch hook claude/hooks/model-default-guard.py removes them after a switch, but a write it
-# never saw went out in a commit on 2026-11-29, so the gate checks the file itself.
+# never saw went out in a commit on 2026-11-29, so the gate checks the file itself. The key list is the
+# hook's GUARDED, loaded from it, so the two cannot drift.
 settings_saved_defaults() {
   python3 - <<'EOF'
-import json, sys
-keys = [k for k in ("model", "modelSettings") if k in json.load(open("claude/settings.json", encoding="utf-8"))]
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("model_default_guard", "claude/hooks/model-default-guard.py")
+guard = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(guard)
+settings = json.load(open("claude/settings.json", encoding="utf-8"))
+keys = [k for k in guard.GUARDED if k in settings]
 if keys:
     print(f"claude/settings.json carries {', '.join(keys)}; take it out (git diff claude/settings.json)")
     sys.exit(1)
-print("claude/settings.json: no model or modelSettings key")
+print(f"claude/settings.json: none of {', '.join(guard.GUARDED)}")
 EOF
 }
 run "settings defaults" settings_saved_defaults
