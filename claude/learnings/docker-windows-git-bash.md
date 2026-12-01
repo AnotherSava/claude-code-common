@@ -16,6 +16,12 @@ A container-side path passed to `docker run` — `/out/build-profiles.sh`,
 even a `/tmp/x.mjs` arg handed to `node` — gets silently rewritten to e.g.
 `C:/Program Files/Git/out/...`, so the command fails with "No such file or directory."
 
+A whole `-v` spec whose host side is a Git Bash path is converted as a
+colon-separated path list, with the halves joined by `;`. Measured 2026-12-01:
+`"/d/x/scripts:/scripts:ro"` reached a native program as
+`D:\x\scripts;C:\Program Files\Git\scripts;ro`. One such run left an empty host
+directory named `scripts;C` beside the real `scripts`.
+
 Fix: prefix the command with `MSYS_NO_PATHCONV=1`. (Double-slash `//out/...` is an
 alternative but applies per-arg and reads worse.)
 
