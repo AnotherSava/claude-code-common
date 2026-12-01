@@ -30,7 +30,7 @@ $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name   # e.g. MAC
 New-ScheduledTaskTrigger -AtLogOn -User $identity
 ```
 
-## Two defaults that silently defeat the point
+## Defaults that silently defeat the point
 
 `New-ScheduledTaskSettingsSet` defaults, read off a fresh object:
 
@@ -39,11 +39,13 @@ New-ScheduledTaskTrigger -AtLogOn -User $identity
 - `DisallowStartIfOnBatteries` = **True** — on a laptop the task silently does not start on battery.
 - `ExecutionTimeLimit` = `PT72H`. A process meant to run until logoff takes
   `-ExecutionTimeLimit ([TimeSpan]::Zero)`, which registers unelevated and reads back as `PT0S`.
+- `Priority` = `7`, which Task Scheduler runs below normal, with low I/O and memory priority. A service
+  meant to run at normal priority takes `-Priority 4`.
 
 ```powershell
 New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries -MultipleInstances IgnoreNew `
-    -ExecutionTimeLimit (New-TimeSpan -Hours 2)
+    -ExecutionTimeLimit (New-TimeSpan -Hours 2) -Priority 4
 ```
 
 Read the registered settings back with `(Get-ScheduledTask -TaskName X).Settings` — note the property
@@ -246,10 +248,11 @@ with `MSYS_NO_PATHCONV=1` so `/Run` and `/TN` are not rewritten as paths). Chang
 needs an Administrator prompt, as above.
 
 The process `/Run` starts belongs to Task Scheduler (its parent is the scheduler's `svchost`). It runs at the
-task's priority, measured as `Normal`, rather than the caller's, and it inherits none of the caller's environment.
-That makes `/Run` the way to restart a long-lived service from a shell whose children carry something unwanted: a
-Claude Code session's below-normal priority and its `CLAUDE_PID`, by which the session dashboard ties a process to
-the session and may stop it when the session ends.
+task's priority, not the caller's: `Normal` for a task registered with `-Priority 4`, below normal for one left
+at the default `7`. It inherits none of the caller's environment. That makes `/Run` on a `-Priority 4` task the
+way to restart a long-lived service from a shell whose children carry something unwanted: a Claude Code session's
+below-normal priority and its `CLAUDE_PID`, by which the session dashboard ties a process to the session and may
+stop it when the session ends.
 
 `/Run` takes no arguments, and the action's argument list is part of the definition. To pass a one-off option,
 the caller leaves a flag file and the task's launcher consumes it: deletes it and adds the option. A launch with no
