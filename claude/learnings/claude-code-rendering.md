@@ -89,6 +89,15 @@ So a command meant to be copied out of a reply:
   clipboard as one line, and which of the two the user pasted was not established, so whether a
   clipboard copy keeps a wide command whole is still unmeasured.
 
+The opposite failure happens too: a copy can lose line breaks the block does have. Measured
+2026-12-01 on Windows: a multi-line PowerShell block (a `foreach` loop over two registry keys)
+arrived with most of its line breaks replaced by runs of spaces. Each line had been padded out to the
+terminal's width, so the copy came out as one long line. Pasted into WSL bash, it failed on `(`.
+Pasted into an elevated PowerShell, it failed with `Unexpected token 'foreach'`, because a statement
+that ended at a line break now ran straight into the next one. A block survives both outcomes when
+every line ends with `;` and no construct spans lines, so it parses whether it arrives joined or line
+by line. The version written that way ran first time.
+
 # A long `!` command's ending is the part that drops out of view
 
 A command run with the `!` prefix streams its output while it runs (the interactive-mode docs say
