@@ -20,9 +20,8 @@
 #
 # Stops whatever holds the port, runs the data sync and the pre-start step if either is set, then relaunches DEV_CMD
 # detached so the server outlives this command. Logs go to <DEV_DIR>/dev-server.log (errors: .err.log). A
-# successful start is also reported to the tauri-dashboard (TAURI_DASHBOARD_URL), best-effort and silent, and the
-# dashboard stops the server when the session that deployed it ends, unless the project's .claude/dashboard.json
-# sets dev_servers.action to keep.
+# successful start is also reported to the tauri-dashboard (TAURI_DASHBOARD_URL), best-effort and silent; what the
+# dashboard then does with the server is described once, in section 2a of ../SKILL.md.
 #
 # Both ports come from the ports registry, asked on every run and recorded there under the use cases
 # `ports.py dev-use-case` names: the one the server binds and the one the tailnet URL is served on. They cannot be the
