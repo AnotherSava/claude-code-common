@@ -237,3 +237,20 @@ The Doppler CLI token is scoped per directory: it resolves from the repo it was 
 everywhere else with `you must provide a token`. A task that does not set `-WorkingDirectory` therefore
 authenticates in an interactive test and fails unattended, with an error that sounds like a credential
 problem rather than a location one.
+
+## Running a user task on demand, and passing it a one-off argument
+
+A task registered for the current user can be started and ended from that user's ordinary, unelevated shell:
+`schtasks /Run /TN <name>` and `schtasks /End /TN <name>` both succeeded on 2026-12-01 on Windows 11 (from Git Bash,
+with `MSYS_NO_PATHCONV=1` so `/Run` and `/TN` are not rewritten as paths). Changing the task's definition still
+needs an Administrator prompt, as above.
+
+The process `/Run` starts belongs to Task Scheduler (its parent is the scheduler's `svchost`). It runs at the
+task's priority, measured as `Normal`, rather than the caller's, and it inherits none of the caller's environment.
+That makes `/Run` the way to restart a long-lived service from a shell whose children carry something unwanted: a
+Claude Code session's below-normal priority and its `CLAUDE_PID`, by which the session dashboard ties a process to
+the session and may stop it when the session ends.
+
+`/Run` takes no arguments, and the action's argument list is part of the definition. To pass a one-off option,
+the caller leaves a flag file and the task's launcher consumes it: deletes it and adds the option. A launch with no
+flag file, such as the logon trigger, behaves as before.
