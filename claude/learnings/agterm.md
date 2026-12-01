@@ -425,6 +425,12 @@ bytes, one line, read back as `info` (with `infoMarkdown` and `infoHideAfter`) o
 node.
 
 - **The `--` rule is the same as `context`'s**: options, then `--`, then the text.
+- **`--markdown` takes inline markup plus two attributes**, `^[text](color: "NAME")` and
+  `^[text](dim: true)` (`SessionInfoMarkup.swift`, read 2026-11-30). A colour is a **name from
+  agterm's tint palette only** (red, orange, yellow, green, blue, purple, gray, teal, pink, brown,
+  indigo, mint), never `#rrggbb`, which row tints accept and info lines do not. An unknown name,
+  a line break, a control character or an unquoted attribute value refuses the whole write, so
+  one bad span blanks the line rather than degrading.
 - **`--hide-after SECONDS` makes the line expire unless rewritten**, so a writer that dies leaves
   nothing claiming a stale fact. Rewrite on a tick shorter than the expiry.
 - **An unknown `--target` answers `{"ok":false,"error":"no such session: <id>"}`**, which is
