@@ -24,19 +24,14 @@ from __future__ import annotations
 import json
 import os
 import sys
-from datetime import datetime
+from functools import partial
 from pathlib import Path
+
+from _hooklog import append_event
 
 GUARDED = ("model", "modelSettings")
 LOG_PATH = Path.home() / ".claude" / "model-default-guard.log"
-
-
-def _log(event: str, **data: object) -> None:
-    try:
-        with LOG_PATH.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"ts": datetime.now().astimezone().isoformat(), "event": event, **data}) + "\n")
-    except Exception:
-        pass
+_log = partial(append_event, LOG_PATH)
 
 
 def _settings_path() -> Path:

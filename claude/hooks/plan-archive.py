@@ -48,7 +48,10 @@ import os
 import re
 import sys
 from datetime import datetime
+from functools import partial
 from pathlib import Path, PureWindowsPath
+
+from _hooklog import append_event
 
 # Reached the way `conventions-check.py` reaches it; `abspath` rather than `realpath` so this works
 # whether the hook was invoked through ~/.claude/hooks or straight out of the checkout.
@@ -62,14 +65,7 @@ except BaseException:
     engine = None
 
 LOG_PATH = Path.home() / ".claude" / "plan-archive.log"
-
-
-def log(event: str, **data) -> None:
-    try:
-        with LOG_PATH.open("a", encoding="utf-8") as f:
-            f.write(json.dumps({"ts": datetime.now().isoformat(), "event": event, **data}) + "\n")
-    except Exception:
-        pass
+log = partial(append_event, LOG_PATH)
 
 
 def timestamp() -> str:
