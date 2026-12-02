@@ -5,7 +5,7 @@ The hook fails two ways. Silent on a bare `localhost` or `file://` link, it lets
 something that opens on one machine only; firing on an address inside code, on a tailnet link, or on a
 reply it already sent back, it costs a needless follow-up turn and teaches the model to skim it. Each
 case runs the real hook as a subprocess with a Stop payload, its home pointed at a scratch directory so
-the block log stays out of the real one.
+the hook's log stays out of the real one.
 """
 
 from __future__ import annotations
