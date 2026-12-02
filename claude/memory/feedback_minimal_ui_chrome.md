@@ -33,6 +33,8 @@ Strip UI chrome that repeats or explains what the interface already shows. Corre
 
 - **Pagination controls appear only once there is a second page** (2026-12-01). A task history panel showed "Newer", "Older" and "1–1 of 1" under a single entry; the owner had them hidden while every row fits on one page. Controls that can do nothing, and a count that says there is nothing to page through, are chrome answering no question this page asks.
 
+- **A terminal status line leaves out the universal key hint** (2026-12-02). The remote tab's reconnect countdown read `attempt 9 in 21s · Ctrl-C to stop`; when Enter-to-retry was added, the owner had the Ctrl-C hint cut as obvious, leaving `· Enter to retry now`. A key hint earns its place only when the key does something specific to this screen that nobody would guess.
+
 **Why:** the owner is the only user and already knows what the app does. Prose and duplicated indicators cost scanning effort without adding information, and they pad every control with vertical space.
 
 **How to apply:** ship the label and the control; add explanation only if asked. Never encode *state* in placeholder text — grey bullets in a token field read as an example value, not as "a secret is stored" (use a badge for state, and keep placeholders for examples/instructions). When a hint feels necessary, that is usually a sign the label is wrong. Related: [[feedback_sentence_case_ui]], [[feedback_no_underline_links]], [[feedback_about_what_not_how]].
