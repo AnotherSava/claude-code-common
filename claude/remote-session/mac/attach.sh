@@ -339,15 +339,15 @@ while [ "$stop" -eq 0 ]; do
     # Ticked against a wall-clock deadline, so Ctrl-C lands within a second and a wait straddling a
     # system sleep ends on waking, however Darwin treats a relative timer. Echo is off from here
     # through the next check, so a key pressed now cannot push the block off the rows the next
-    # drawing climbs back over. A Ctrl-C interrupts the sleep, which then fails, so its status is
-    # dropped or `set -e` would end the script before the loop reads stop.
+    # drawing climbs back over. The one-second read doubles as the tick and the Enter-to-retry key;
+    # a timeout or a Ctrl-C makes it fail, which `!` keeps from ending the script under `set -e`.
     deadline=$(( $(date +%s) + wait_secs ))
     stty -echo 2>/dev/null || true
     while [ "$stop" -eq 0 ]; do
         left=$(( deadline - $(date +%s) ))
         [ "$left" -gt 0 ] || break
-        printf '\r\033[K  attempt %d in %ds · Ctrl-C to stop' $((fails + 1)) "$left" >&2
-        sleep 1 || true
+        printf '\r\033[K  attempt %d in %ds · Enter to retry now' $((fails + 1)) "$left" >&2
+        ! read -r -t 1 _ || break
     done
     # The attempt itself can take ConnectTimeout, which a countdown frozen at 1s would misreport.
     [ "$stop" -ne 0 ] || printf '\r\033[K  attempt %d…' $((fails + 1)) >&2

@@ -93,11 +93,11 @@ and 6h34m, every one while the laptop was still asleep. Nothing on the Windows m
 by that, tmux keeping both the session and the agent in it, so the tab reattaches to the same
 conversation about a minute and a half after the Mac wakes — ssh takes up to 75 seconds to notice
 a transport that died during the sleep, and the first retry follows five seconds later — retrying
-from there out to once a minute for as long as that machine is away. Ctrl-C in the tab stops
-it. A reconnect creates the session when it is gone, the same as the picker does, so a tab that
-outlives a reboot of the Windows machine comes back resuming that directory's conversation. A
-reconnect is an attach like any other, so the Windows terminal's window takes this Mac's size again
-each time.
+from there out to once a minute for as long as that machine is away. Enter in the tab skips the
+wait and Ctrl-C stops it. A reconnect creates the session when it is gone, the same as the
+picker does, so a tab that outlives a reboot of the Windows machine comes back resuming that
+directory's conversation. A reconnect is an attach like any other, so the Windows terminal's
+window takes this Mac's size again each time.
 
 The one session a reconnect does not bring back is one whose agent exited cleanly: `/exit` typed on
 either machine, or the Claude Code Dashboard closing an idle session by typing it. That exit records
@@ -250,7 +250,7 @@ the first failure after a held session drops, the block shows only its header, w
 the dropped attach printed its error on tmux's screen, which the tab leaves, so ssh's line arrives
 with the next attempt. That ssh line is what separates an absent machine from a changed host key or
 a renamed WSL distro, which end in the same exit code. A holder that is down shows how to start it
-in the same place. Ctrl-C stops it trying.
+in the same place. Enter during the countdown tries again at once, and Ctrl-C stops it trying.
 
 **A tab says it stopped reconnecting.** That tab is finished with. Close it, then cmd+shift+r, which
 lists the project again and resumes that directory's conversation. Reaching for the chord without
