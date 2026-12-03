@@ -90,6 +90,24 @@ that survive both layers. It types ASCII only.
 
 To empty a field, tap it, send key 123 (move to end), then key 67 (delete) once per character.
 
+## Capturing a list taller than the screen
+
+Scroll it most of a screenful at a time and stitch the screenfuls into one image, then read the image once.
+Measured 2026-11-30 on a vertical list of cards in a Unity game, 1557 pixels of the screen high:
+
+- **A slow enough `input swipe` drag moves the content as far as the finger.** A 1177-pixel drag
+  moved the list 1176 pixels at 2.6 s, 1.3 s and 0.9 s, and 1173 at 0.6 s. A 300 ms flick throws it on after the
+  finger lifts, which is what scrolling to the top wants.
+- **Place each screenful by measuring, never by the drag.** Keep consecutive screenfuls overlapping (300 pixels
+  worked) and look for a strip from the top of the newer one in the older one with `TM_CCOEFF_NORMED`. The
+  offset found is how far the content moved.
+- **The end shows as a short move.** A drag that moves the content less than its own length has met the end, so
+  no extra drag is needed to see it stand still.
+- **Do not test for "still" with pixel equality.** A counter that ticks changes the pixels while the list stands
+  still. The measured offset being 0 between two looks is the test that survives it.
+- Rows either side of a seam come from different screenshots, so a value changing during the capture can be cut
+  into two moments; whatever reads the image has to be able to reject that.
+
 ## Matching screens
 
 An emulator renders the same screen to the same pixels. A crop cut from one capture matched later captures
