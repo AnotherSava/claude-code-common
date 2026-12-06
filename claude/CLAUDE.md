@@ -52,7 +52,7 @@ When one click by the user would settle the same thing, offer that first. When r
 
 **Check `~/.claude/learnings/` before diagnosing, and before writing code against a format, API or tool.** It is indexed by filename: glob it for the nouns in the task. A negative result from one probe is a reason to check what is written down, not a finding to report.
 
-When a problem resists the first attempt or two, search the web for the root cause and known fixes instead of iterating blindly. Three tweaks and three failures is the signal to stop and look it up; reproducing how a platform renders something means finding its algorithm.
+When a problem resists the first attempt or two, search the web for the root cause and known fixes instead of iterating blindly. Three tweaks and three failures is the signal to stop and look it up. A fix recorded as working that a measurement shows did not work is a failed attempt too: search before offering the next options. Reproducing how a platform renders something means finding its algorithm.
 
 ## Git Workflow
 

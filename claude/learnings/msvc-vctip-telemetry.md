@@ -23,4 +23,14 @@ find the linker themselves never run that script.
 
 Deleting `vctip.exe` also works, but the next Build Tools update puts it back.
 
-Not yet measured: whether a build run after the registry change still starts `vctip.exe`.
+The registry opt-out does not stop the linker starting it. Measured 2026-12-06 on Build Tools 14.44:
+with `OptIn=0` under both the `VSCommon\17.0\SQM` key and the policy key, a cargo release build still
+left a `vctip.exe` running ten minutes after the link. Whether it still uploads anything was not
+measured. Others report the same: fekir.info's "Disable vctip for good" (2026-01) set all three keys,
+rebooted, still saw it, and deleted the binary. Chromium deleted it too (issues.chromium.org
+40526760), and BuildXL lists `VCTIP.EXE` as a process allowed to outlive `cl.exe`/`link.exe`. So
+deleting every `vctip.exe` under the Visual Studio install is the established fix; builds keep
+working without it, and each Build Tools update puts it back. A Build Tools-only install sits under
+`C:\Program Files (x86)\Microsoft Visual Studio`, which a search of `C:\Program Files` alone misses.
+Measured 2026-12-06 on Build Tools 14.44: four copies (`Host{x64,x86}\{x64,x86}`) deleted, the
+`vctip.exe.config` files beside them left, and a cargo build linked and ran with no `vctip.exe` started.
