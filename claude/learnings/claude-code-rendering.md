@@ -115,3 +115,17 @@ A script meant for `!` keeps its own output short: the tool's log goes to a file
 the log's tail. The deploy skill's `deploy-make.sh` is that shape. The docs do not describe what the
 live view shows mid-run (how many lines, whether a timer), so check that on the build before relying
 on it.
+
+# Edit diffs: focus view is the only way to hide them
+
+When the user wants the inline diff after an Edit or Write gone, offer focus view. No setting, env
+var, keybinding or output style removes the diff by itself: output styles change the system prompt,
+not tool rendering, and `CLAUDE_CODE_BASH_EDIT_DIFF` covers only files a Bash command changed.
+
+Focus view shows the last prompt, one summary line per tool call (an edit gets its added and removed
+line counts) and the final response. `/focus` toggles it for the session. The settings key
+`viewMode` takes `default`, `verbose` or `focus` and sets the view a session starts in; the schema in
+the 2.1.333 binary describes it as "Default transcript view mode on startup", and `viewMode` beats
+`verbose` when both are set. Outside the fullscreen renderer, `/focus` refuses to turn off a view set
+by `"viewMode": "focus"` and says to remove the key and restart instead. `Ctrl+O` opens the full
+transcript when a collapsed call needs reading.
