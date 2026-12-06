@@ -105,6 +105,11 @@ ssh argument failed with `-F expects an argument`. PowerShell reading `-Command 
 it arrives, so a multi-line `foreach { … }` block printed nothing; keep each statement on one line and end the
 script with a blank line.
 
+Non-ASCII survives the trip both ways. Measured 2026-12-04: a `sh -s` script carrying a UTF-8 `✓` loaded it
+into a tmux buffer on the far side unchanged, and `capture-pane` returned it, along with emoji pane titles,
+intact on stdout. So text from the Mac (a paste, a message body) can travel on stdin to a WSL program instead
+of in an argument, which cmd.exe would mangle.
+
 Two more cleanups for readable output: start the script with `$ProgressPreference = "SilentlyContinue"` or
 PowerShell emits a wall of `#< CLIXML` progress objects onto the stream, and pipe results through `tr -d '\r'`
 locally since every line arrives CRLF.
