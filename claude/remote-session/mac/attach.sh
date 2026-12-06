@@ -218,11 +218,12 @@ keep_draft() {
 trap 'keep_draft; rm -f "$draft_file"' EXIT
 
 # Puts the draft into the session's prompt, unsent, just before the attach shows it. The far side
-# refuses while the agent waits on a question (wsl/cc-session.sh `paste`), or before the session
-# exists, since a reconnect creates it only in the attach that follows. A refused draft goes on the
-# clipboard, and agterm shows a panel over the session saying so: the attach covers anything printed
-# here within the second, and the panel stays over it. The script reaches the far side on stdin,
-# because cmd.exe, the Windows sshd's shell, mangles anything carried in the command line.
+# refuses while the agent is mid-turn or waits on a question (wsl/cc-session.sh `paste` lists the
+# glyphs), or before the session exists, since a reconnect creates it only in the attach that
+# follows. A refused draft goes on the clipboard, and agterm shows a panel over the session saying
+# so: the attach covers anything printed here within the second, and the panel stays over it. The
+# script reaches the far side on stdin, because cmd.exe, the Windows sshd's shell, mangles anything
+# carried in the command line.
 place_draft() {
     [ -s "$draft_file" ] || return 0
     paste_err=$(ssh -T $ssh_opts "$REMOTE_USER@$REMOTE_HOST" "$cc_session $mode paste" <"$draft_file" 2>&1) && { : >"$draft_file"; return 0; }
