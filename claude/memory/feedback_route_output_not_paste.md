@@ -53,6 +53,11 @@ run to the clipboard?" Showing it stays — the fence is what they read — but 
   I run `bash ~/.claude/scripts/await-handoff.sh <abs-log>` as a background command; its exit is my turn to read the
   log and report. On 2026-11-01 a one-off data-fix script was handed over without either, so the user had to type
   "done" for something the session could have seen, and asked for this to hold for every script, not just publish.
+- **A PowerShell script (an elevated step) writes its log as UTF-8**: `Tee-Object -Encoding utf8`
+  / `Add-Content -Encoding utf8` on PowerShell 7, and on Windows PowerShell 5.1, whose `Tee-Object` has no
+  `-Encoding` and writes UTF-16, `Out-File -Encoding utf8` for every line. A UTF-16 log hides its
+  `HANDOFF-EXIT=` line from the waiter's grep, so the run finishes unseen and the user has to type "done"
+  (2026-12-06, a vctip removal script).
 - When the command genuinely cannot tee (a GUI toggle, a dashboard click), do not ask for a
   transcript of it — go and measure the resulting state myself afterwards.
 - Copying the *output* back to me via the clipboard is the fallback for when no shared filesystem
