@@ -11,6 +11,8 @@ Observed cases, each of which swapped `timeout` and `async` in the `workflow-rea
 
 **The effort default is committed: top-level `"effortLevel": "high"`, set 2026-11-25 at the user's request** ("let's make high as default"), reversing the 2026-10-09 removal of all effort keys. The user still lowers the level per session from the usage budget left, so that is done with `s` in the `/effort` slider, which writes nothing. `modelSettings` and `ultracode` stay out: `modelSettings` is what Enter in the slider writes, and within one file its per-model value would override `effortLevel`; `ultracode: true` made every session start at xhigh with standing multi-agent workflow orchestration. Do not re-add either.
 
+**The view default is committed too: `"viewMode": "focus"`, set 2026-12-06 at the user's request** ("make this a default mode", after asking how to hide edit diffs). Sessions start in focus view; `/focus` toggles it per session.
+
 **Press `s` rather than Enter in the `/effort` slider.** That applies the level to the session and writes nothing, which is what keeps `modelSettings` out of the tree. It needs Claude Code 2.1.257 or later.
 
 Enter instead saves a default, which writes user settings and so recreates `modelSettings` here — the one key that returns on its own. No interactive toggle ever persists `ultracode`, so its absence holds without anyone maintaining it. The launch-time routes are `claude --effort <level>` and `CLAUDE_CODE_EFFORT_LEVEL`, and the env var makes `/effort` refuse to change the level at all while it is set. Mechanics in [[claude-code-effort-and-ultracode]].
