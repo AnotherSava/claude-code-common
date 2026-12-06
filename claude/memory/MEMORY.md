@@ -257,6 +257,7 @@
 - [Fix the class, not the instance](feedback_fix_the_class_not_the_instance.md) {always} — a defect in one member of an already-enumerated set is a defect in the set; find the list and check all of it
 - [A gap in a gate is a fix, not a memo](feedback_gap_in_a_gate_is_a_fix.md) {always} — a blind spot in a check the project already runs gets that check extended; parking it re-files the same class every review
 - [Scope by location glob](feedback_scope_by_location_glob.md) — extending a check to newly found files uses location globs that also catch future files there, never a list of today's files
+- [Shared helpers need an owner](feedback_shared_resources_need_an_owner.md) — a machine-wide helper sessions start on demand gets one owner process (the dashboard), not whichever session asks first
 - [Do it, don't offer a memo](feedback_do_it_dont_offer_a_memo.md) {always} — a concrete item settleable now gets done and reported; memos are for dropped ideas and work that cannot happen now
 - [A diagnosis that finds unbuilt work owes a plan](feedback_diagnosis_ends_with_a_plan.md) — "why is it like this?" answered by "never built" ends with the steps, not the findings
 - [A subagent calls the real function](feedback_subagent_calls_the_real_function.md) — never restate logic that exists as code — in a prompt, or by reading a rule's prose to prescribe a fix; run the real function against the candidate answer

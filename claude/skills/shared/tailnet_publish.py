@@ -11,7 +11,8 @@ issued, so publishing costs no new service and no new credential.
     tailnet_publish.py publish-port <port> [--target <origin>]   # front a server; prints https://<node>:<port>/
     tailnet_publish.py unpublish-port <port>
     tailnet_publish.py list                           # every published file and the path behind it
-    tailnet_publish.py serve                          # the loopback file server (spawned by publish)
+    tailnet_publish.py ensure                         # start the file server unless it answers
+    tailnet_publish.py serve                          # the loopback file server (spawned by ensure and publish)
 
 `--as` and `unpublish` take the URL path WITHOUT its leading slash (`claude/report.html`): Git Bash
 rewrites a leading-slash argument into a Windows path before a native program ever sees it. The
@@ -47,9 +48,12 @@ agent's edits whichever tool wrote them. A request carrying the RAW_HEADER gets 
 
 Every publish verifies by fetching the URL — for a file, comparing the bytes — because the serve config
 lives in tailscaled and survives a reboot while the loopback file server does not; a dead server leaves
-every local check passing while the URL answers 502. A path or port already mapped to something this
-module did not create is refused rather than repointed. The URL names whichever machine published, and
-answers only while that machine is awake.
+every local check passing while the URL answers 502. The dashboard runs `ensure` at its start and
+every minute after where its `publish_server_script` names this file, so a link published before a
+reboot or a crash answers again without anyone publishing; every publish still starts the server
+itself, which covers a machine where the dashboard is not running. A path or port already mapped to
+something this module did not create is refused rather than repointed. The URL names whichever machine
+published, and answers only while that machine is awake.
 """
 
 from __future__ import annotations
@@ -100,6 +104,10 @@ LOCK = STATE_DIR / "registry.lock"
 LOG = STATE_DIR / "server.log"
 KEY_PREFIX = "/f/"
 TARGET_PREFIX = f"http://127.0.0.1:{PUBLISH_PORT}{KEY_PREFIX}"
+# The variables the dashboard reads to tie a leftover process to the session it outlived. The server
+# belongs to no session, so it starts without them, or the session that happened to start it would be
+# asked at its end whether to close it.
+SESSION_VARS = ("CLAUDE_PID", "CLAUDE_CODE_SESSION_ID", "AGTERM_SESSION_ID")
 
 
 def _note(text: str) -> None:
@@ -365,10 +373,11 @@ def _start_server() -> bool:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     detach: dict[str, object] = ({"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NO_WINDOW}
                                  if sys.platform == "win32" else {"start_new_session": True})
+    env = {name: value for name, value in os.environ.items() if name.upper() not in SESSION_VARS}
     try:
         with LOG.open("ab") as fh:
             subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "serve"],
-                             stdin=subprocess.DEVNULL, stdout=fh, stderr=fh, **detach)
+                             stdin=subprocess.DEVNULL, stdout=fh, stderr=fh, env=env, **detach)
     except OSError as exc:
         _note(f"could not start the publish server: {exc}")
         return False
@@ -380,16 +389,22 @@ def _start_server() -> bool:
     return False
 
 
-def _ensure_server() -> bool:
+def _ensure_server() -> str | None:
+    """Make sure this copy's server answers on PUBLISH_PORT: `running` where it already did, `started`,
+    or `replaced` where an older copy's server was stopped first. None, with a NOTE, where it cannot."""
     held = _probe_server()
+    if held == "ours":
+        return "running"
+    if held == "other":
+        _note(f"127.0.0.1:{PUBLISH_PORT} is held by something else, so nothing was published.")
+        return None
     if held == "stale" and not _stop_stale_server():
         _note(f"an older publish server holds 127.0.0.1:{PUBLISH_PORT} and would not exit — stop it "
              "by hand, then publish again.")
-        return False
-    if held == "other":
-        _note(f"127.0.0.1:{PUBLISH_PORT} is held by something else, so nothing was published.")
-        return False
-    return held == "ours" or _start_server()
+        return None
+    if not _start_server():
+        return None
+    return "replaced" if held == "stale" else "started"
 
 
 def _host_allowed(host: str | None) -> bool:
@@ -690,11 +705,17 @@ def main() -> int:
                                                "which only a loopback-bound server may share")
     sub.add_parser("unpublish-port").add_argument("port", type=int)
     sub.add_parser("list")
+    sub.add_parser("ensure")
     sub.add_parser("serve")
     args = ap.parse_args()
 
     if args.cmd == "serve":
         return _run_server()
+    if args.cmd == "ensure":
+        outcome = _ensure_server()
+        if outcome:
+            print(outcome)
+        return 0 if outcome else 1
     if args.cmd == "list":
         for path, file in sorted(_read_registry().items()):
             print(f"/{path}  ->  {file}{'' if Path(file).exists() else '  (missing)'}")
