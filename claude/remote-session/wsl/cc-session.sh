@@ -7,7 +7,7 @@
 # and the interactive desktop both work. Starting it from an ext4 directory instead gets the
 # cmd.exe "UNC paths are not supported" failure.
 #
-# Usage: cc-session.sh <project> <origin> [<start|resume> [check|detach|shell|restart|name]]
+# Usage: cc-session.sh <project> <origin> [<start|resume> [check|detach|shell|restart|name|paste]]
 #
 # <project> is a directory name under WSL_PROJECT_ROOT, or the project's Windows path (`D:\...`),
 # which must lie under it; the Claude Code Dashboard passes the path, being the one caller that knows
@@ -46,6 +46,14 @@
 # it delivered a message to is one of these, and the name a Mac tab attaches to it by, without a
 # second copy of WSL_PROJECT_ROOT or of remote_session_name.
 #
+# A trailing `paste` reads text on stdin and places it in the running session's prompt as a
+# bracketed paste, which Claude Code takes as text and never as Enter, so nothing is submitted. It
+# is how a draft typed into a reconnecting Mac tab reaches the agent (mac/attach.sh). It creates
+# nothing and places nothing unless the pane's title opens with a glyph of an agent at its prompt
+# (lib.sh remote_session_attach says how the title gets there): the Claude Code Dashboard writes ✋
+# while the agent waits on a question or a permission, and a paste there would be read as keys
+# answering it, which is what keys typed into a dead tab did on 2026-10-03. Any refusal exits 8.
+#
 # A trailing `restart` fixes what a 6 or a 7 reported: a tmux server that no longer draws new panes
 # is stopped, the holder restarted to bring a fresh one up, and every session that was running
 # created again; a session that alone stopped drawing is created again by itself. It attaches
@@ -54,7 +62,7 @@
 #
 # The exit codes: 2 usage, 1 no such project directory, 4 the holder is down, 5 the session was
 # ended on purpose, 6 the tmux server no longer draws new panes, 7 this session never drew (both
-# check only). A failing `tmux attach-session` also exits 1, its status being this script's
+# check only), 8 a paste refused. A failing `tmux attach-session` also exits 1, its status being this script's
 # last — `kill-server`, and a session killed between the check below and the attach, both produce
 # it. The holder gets its own code because it is the one refusal here that clears without a person —
 # the sshd answers before logon and the holder's scheduled task fires at it — so a Mac tab that keeps
@@ -78,11 +86,11 @@ case $mode in
 esac
 check=${4:-}
 case $check in
-    ''|check|detach|shell|restart|name) ;;
+    ''|check|detach|shell|restart|name|paste) ;;
     *) mode= ;;
 esac
 if [ -z "$project" ] || [ -z "$origin" ] || [ -z "$mode" ]; then
-    echo "usage: cc-session.sh <project> <origin> [<start|resume> [check|detach|shell|restart|name]]" >&2
+    echo "usage: cc-session.sh <project> <origin> [<start|resume> [check|detach|shell|restart|name|paste]]" >&2
     exit 2
 fi
 
@@ -122,6 +130,28 @@ name=$(remote_session_name "$project")
 session="=$name"
 if [ "$check" = name ]; then
     printf '%s\n%s\n' "$project" "$name"
+    exit 0
+fi
+
+# The glyphs are the dashboard's `terminal_title::status_glyph`: idle, done unread and read, error,
+# working and waiting all leave the prompt taking text. ✋ (blocked), its 🐑 (another agent
+# controls the session) and a title with no glyph are refused, so a glyph added there is refused
+# here until it is listed.
+if [ "$check" = paste ]; then
+    if ! tmux has-session -t "$session" 2>/dev/null; then
+        echo "the $project session is not running yet, so the draft was not placed" >&2
+        exit 8
+    fi
+    title=$(tmux display-message -p -t "$session:" '#{pane_title}')
+    case $title in
+        '⚫ '*|'🟢 '*|'⚪ '*|'🔴 '*|'🔵 '*|'⏳ '*) ;;
+        *)
+            printf 'the agent is not at its prompt (title: %s), so the draft was not placed\n' "$title" >&2
+            exit 8
+            ;;
+    esac
+    tmux load-buffer -b remote-session-draft -
+    tmux paste-buffer -p -d -b remote-session-draft -t "$session:"
     exit 0
 fi
 

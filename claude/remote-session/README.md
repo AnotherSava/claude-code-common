@@ -93,7 +93,7 @@ and 6h34m, every one while the laptop was still asleep. Nothing on the Windows m
 by that, tmux keeping both the session and the agent in it, so the tab reattaches to the same
 conversation about a minute and a half after the Mac wakes — ssh takes up to 75 seconds to notice
 a transport that died during the sleep, and the first retry follows five seconds later — retrying
-from there out to once a minute for as long as that machine is away. Enter in the tab skips the
+from there out to once a minute for as long as that machine is away. cmd+r in the tab skips the
 wait and Ctrl-C stops it. A reconnect creates the session when it is gone, the same as the
 picker does, so a tab that outlives a reboot of the Windows machine comes back resuming that
 directory's conversation. A reconnect is an attach like any other, so the Windows terminal's
@@ -250,7 +250,21 @@ the first failure after a held session drops, the block shows only its header, w
 the dropped attach printed its error on tmux's screen, which the tab leaves, so ssh's line arrives
 with the next attempt. That ssh line is what separates an absent machine from a changed host key or
 a renamed WSL distro, which end in the same exit code. A holder that is down shows how to start it
-in the same place. Enter during the countdown tries again at once, and Ctrl-C stops it trying.
+in the same place. cmd+r during the countdown tries again at once, and Ctrl-C stops it trying.
+Enter does nothing there.
+
+**Typing while the link is down.** A line under the countdown takes a draft: type there, with
+Backspace and Ctrl-U to edit, and on the next attach the draft appears in Claude's prompt without
+being sent, for you to read and submit. It is placed only while the agent sits at its prompt. When
+the agent is waiting on a question or a permission, or the reconnect had to create the session, the
+draft goes on the clipboard instead and a panel over the tab says why. A tab that ends without
+placing it, by stopping, by a refusal or by the session ending on the far side, puts the draft on
+the clipboard and prints it under its notice. Keys typed while an attempt is under way, outside the
+draft line, are not echoed: they are discarded when that attempt fails, and reach the agent when it
+attaches.
+
+cmd+r is the `Reload page` line in `~/.config/agterm/keymap.conf`, which reloads an overlay's page
+and, in a tab with no overlay, runs `mac/retry-now.sh` with the tab's session id.
 
 **A tab says it stopped reconnecting.** That tab is finished with. Close it, then cmd+shift+r, which
 lists the project again and resumes that directory's conversation. Reaching for the chord without
@@ -366,6 +380,9 @@ Every piece below exists because something simpler was measured not to work; the
   dashboard learns which holder session a running agent is in, so it can ask the Mac to open a tab
   on one a message reached; it parses those two lines. With a trailing `shell` it
   opens a login shell in the project's directory and touches no session, which is what cmd+d runs.
+  With a trailing `paste` it places the text on its stdin in the session's prompt as a bracketed
+  paste, unsent, and only while the pane's title shows the agent at its prompt; that is how a draft
+  typed into a reconnecting Mac tab arrives, and any refusal exits 8.
   With a trailing `restart` it fixes what the check found blank: a tmux server that no longer draws
   new panes is stopped and brought back through the holder, with every session that was running
   created again, or a single session that never drew is created again on its own. Either way the
@@ -390,6 +407,9 @@ Every piece below exists because something simpler was measured not to work; the
   attaching, because the Windows sshd reports every remote exit as 0 once a terminal is allocated,
   and that check is the only place a refusal — the holder down, a missing directory, a session ended
   on purpose, a tmux server or a session that has stopped drawing — can be read.
+  Between two attempts the attach hands the tab to **`mac/reconnect-wait.py`**, which draws the
+  countdown and the draft line under it, and **`mac/retry-now.sh`** is what cmd+r runs to end that
+  wait early.
 - **`lib.sh`** holds what more than one piece has to agree on: the config loader, the rule for naming
   a session, the keepalive session's name, the check for whether the holder is up, the read that
   turns a session's attached clients into the machines they are sitting at, the command a new

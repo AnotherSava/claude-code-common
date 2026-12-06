@@ -129,6 +129,10 @@ EOF
     fi
 }
 
+# Known gap: status_rows does not count the draft row mac/reconnect-wait.py leaves under the
+# countdown, so a refusal after a countdown with a draft (the `*` case, or 255 while unsettled)
+# writes the check's stderr over that row without clearing it, and a short line leaves the tail of
+# the draft showing.
 status_end() {
     [ "$status_rows" -eq 0 ] || printf '\n' >&2
     status_rows=0
@@ -194,6 +198,44 @@ stop=0
 trap 'stop=1' INT TERM
 exec 3>&1  # the check's stdout, kept on the terminal while its stderr is captured
 
+# What the person types under the countdown (mac/reconnect-wait.py), kept across attempts until an
+# attach places it.
+draft_file=$(mktemp "${TMPDIR:-/tmp}/remote-session-draft.XXXXXX")
+
+# Where every unplaced draft goes, from keep_draft and from place_draft's refused paste.
+draft_to_clipboard() {
+    /usr/bin/pbcopy <"$draft_file"
+    : >"$draft_file"
+}
+
+# An unplaced draft has no other copy, so every way out keeps it: the EXIT trap covers each exit, and
+# the 0|5 case calls this before the tab close that kills the script before the trap can run.
+keep_draft() {
+    [ -s "$draft_file" ] || return 0
+    printf 'attach: your draft, not sent (it is on the clipboard):\n%s\n' "$(cat "$draft_file")" >&2
+    draft_to_clipboard
+}
+trap 'keep_draft; rm -f "$draft_file"' EXIT
+
+# Puts the draft into the session's prompt, unsent, just before the attach shows it. The far side
+# refuses while the agent waits on a question (wsl/cc-session.sh `paste`), or before the session
+# exists, since a reconnect creates it only in the attach that follows. A refused draft goes on the
+# clipboard, and agterm shows a panel over the session saying so: the attach covers anything printed
+# here within the second, and the panel stays over it. The script reaches the far side on stdin,
+# because cmd.exe, the Windows sshd's shell, mangles anything carried in the command line.
+place_draft() {
+    [ -s "$draft_file" ] || return 0
+    paste_err=$(ssh -T $ssh_opts "$REMOTE_USER@$REMOTE_HOST" "$cc_session $mode paste" <"$draft_file" 2>&1) && { : >"$draft_file"; return 0; }
+    draft_to_clipboard
+    why=$(printf '%s\n' "$paste_err" | tail -n 1 | tr -d '\000-\037' | cut -c 1-200)
+    if [ -n "${AGTERM_SESSION_ID:-}" ]; then
+        agterm_tab hud open "Draft not placed: it is on the clipboard" --detail "${why:-no reason given}" \
+            --position top-center --hide-after 15 >/dev/null 2>&1 || true
+    else
+        printf 'attach: draft not placed (%s); it is on the clipboard\n' "${why:-no reason given}" >&2
+    fi
+}
+
 # No lost connection is retried until this tab has held a live session (a holder that is down is,
 # from the first pass, since it clears by itself). After a pick, the picker's own inventory
 # ssh reached that machine seconds ago, so a failure here is news and is reported rather than
@@ -231,6 +273,7 @@ while [ "$stop" -eq 0 ]; do
     # has still created nothing, so the person's pick must not turn into a resume behind it.
     if [ "$status" -eq 0 ]; then
         flush_check_err
+        place_draft
         began=$(date +%s)
         ssh -t $ssh_opts "$REMOTE_USER@$REMOTE_HOST" "$remote" || status=$?
         [ $(( $(date +%s) - began )) -lt "$LIVE_SECS" ] || { settled=1; fails=0; wait_secs=$FIRST_WAIT; }
@@ -256,6 +299,7 @@ while [ "$stop" -eq 0 ]; do
             # after it runs inside agterm; the exit only covers a run outside agterm, where there
             # is no session to close.
             flush_check_err
+            keep_draft
             [ -z "${AGTERM_SESSION_ID:-}" ] || agterm_tab close >/dev/null 2>&1 || true
             exit 0
             ;;
@@ -336,19 +380,13 @@ while [ "$stop" -eq 0 ]; do
         status_draw "$where — unreachable since $since" "$check_err"
     fi
 
-    # Ticked against a wall-clock deadline, so Ctrl-C lands within a second and a wait straddling a
-    # system sleep ends on waking, however Darwin treats a relative timer. Echo is off from here
-    # through the next check, so a key pressed now cannot push the block off the rows the next
-    # drawing climbs back over. The one-second read doubles as the tick and the Enter-to-retry key;
-    # a timeout or a Ctrl-C makes it fail, which `!` keeps from ending the script under `set -e`.
-    deadline=$(( $(date +%s) + wait_secs ))
+    # The countdown and the draft line under it, which take the keyboard for the wait and give echo
+    # back off: it stays off through the next check, so a key pressed then cannot push the block off
+    # the rows the next drawing climbs back over. The helper exits 130 on Ctrl-C, which `|| :` keeps
+    # from ending the script under `set -e`; the INT trap has set stop by then.
     stty -echo 2>/dev/null || true
-    while [ "$stop" -eq 0 ]; do
-        left=$(( deadline - $(date +%s) ))
-        [ "$left" -gt 0 ] || break
-        printf '\r\033[K  attempt %d in %ds · Enter to retry now' $((fails + 1)) "$left" >&2
-        ! read -r -t 1 _ || break
-    done
+    /usr/bin/python3 "$here/reconnect-wait.py" --tab "${AGTERM_SESSION_ID:-none}" \
+        --attempt $((fails + 1)) --seconds "$wait_secs" --draft "$draft_file" || :
     # The attempt itself can take ConnectTimeout, which a countdown frozen at 1s would misreport.
     [ "$stop" -ne 0 ] || printf '\r\033[K  attempt %d…' $((fails + 1)) >&2
     wait_secs=$((wait_secs * 2))
@@ -356,9 +394,10 @@ while [ "$stop" -eq 0 ]; do
     drop_typed_input
 done
 
-# The countdown is no longer true once stopped, so it goes rather than stays above the notice.
+# The countdown is no longer true once stopped, so it goes rather than stays above the notice, and
+# the draft row under it with it. An unplaced draft is printed by keep_draft on the way out.
 stty echo 2>/dev/null || true
-[ "$status_rows" -eq 0 ] || printf '\r\033[K' >&2
+[ "$status_rows" -eq 0 ] || printf '\r\033[J' >&2
 tab_title "stopped"
 printf '\nattach: stopped reconnecting. Close this tab, then cmd+shift+r to open %s again.\n' "$project" >&2
 exit 130
