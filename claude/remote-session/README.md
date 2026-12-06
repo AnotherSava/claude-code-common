@@ -255,13 +255,13 @@ Enter does nothing there.
 
 **Typing while the link is down.** A line under the countdown takes a draft: type there, with
 Backspace and Ctrl-U to edit, and on the next attach the draft appears in Claude's prompt without
-being sent, for you to read and submit. It is placed only while the agent sits at its prompt. When
-the agent is waiting on a question or a permission, or the reconnect had to create the session, the
-draft goes on the clipboard instead and a panel over the tab says why. A tab that ends without
-placing it, by stopping, by a refusal or by the session ending on the far side, puts the draft on
-the clipboard and prints it under its notice. Keys typed while an attempt is under way, outside the
-draft line, are not echoed: they are discarded when that attempt fails, and reach the agent when it
-attaches.
+being sent, for you to read and submit. It is placed only while the agent sits idle at its prompt.
+When the agent is still working, is waiting on a question or a permission, or the reconnect had to
+create the session, the draft goes on the clipboard instead and a panel over the tab says why. A tab
+that ends without placing it, by stopping, by a refusal or by the session ending on the far side,
+puts the draft on the clipboard and prints it under its notice. Keys typed while an attempt is under
+way, outside the draft line, are not echoed: they are discarded when that attempt fails, and reach
+the agent when it attaches.
 
 cmd+r is the `Reload page` line in `~/.config/agterm/keymap.conf`, which reloads an overlay's page
 and, in a tab with no overlay, runs `mac/retry-now.sh` with the tab's session id.
@@ -381,7 +381,7 @@ Every piece below exists because something simpler was measured not to work; the
   on one a message reached; it parses those two lines. With a trailing `shell` it
   opens a login shell in the project's directory and touches no session, which is what cmd+d runs.
   With a trailing `paste` it places the text on its stdin in the session's prompt as a bracketed
-  paste, unsent, and only while the pane's title shows the agent at its prompt; that is how a draft
+  paste, unsent, and only while the pane's title shows the agent idle at its prompt; that is how a draft
   typed into a reconnecting Mac tab arrives, and any refusal exits 8.
   With a trailing `restart` it fixes what the check found blank: a tmux server that no longer draws
   new panes is stopped and brought back through the holder, with every session that was running

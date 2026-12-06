@@ -52,7 +52,8 @@
 # nothing and places nothing unless the pane's title opens with a glyph of an agent at its prompt
 # (lib.sh remote_session_attach says how the title gets there): the Claude Code Dashboard writes ✋
 # while the agent waits on a question or a permission, and a paste there would be read as keys
-# answering it, which is what keys typed into a dead tab did on 2026-10-03. Any refusal exits 8.
+# answering it, which is what keys typed into a dead tab did on 2026-10-03. A working agent (🔵) is
+# refused as well. Any refusal exits 8.
 #
 # A trailing `restart` fixes what a 6 or a 7 reported: a tmux server that no longer draws new panes
 # is stopped, the holder restarted to bring a fresh one up, and every session that was running
@@ -133,10 +134,11 @@ if [ "$check" = name ]; then
     exit 0
 fi
 
-# The glyphs are the dashboard's `terminal_title::status_glyph`: idle, done unread and read, error,
-# working and waiting all leave the prompt taking text. ✋ (blocked), its 🐑 (another agent
-# controls the session) and a title with no glyph are refused, so a glyph added there is refused
-# here until it is listed.
+# The glyphs are the dashboard's `terminal_title::status_glyph`: idle, done unread and read, error
+# and waiting leave the agent at its prompt. 🔵 (working) is refused: a draft pasted mid-turn sits
+# in the prompt to be sent by whatever is typed next. ✋ (blocked), its 🐑 (another agent controls
+# the session) and a title with no glyph are refused too, so a glyph added there is refused here
+# until it is listed.
 if [ "$check" = paste ]; then
     if ! tmux has-session -t "$session" 2>/dev/null; then
         echo "the $project session is not running yet, so the draft was not placed" >&2
@@ -144,7 +146,7 @@ if [ "$check" = paste ]; then
     fi
     title=$(tmux display-message -p -t "$session:" '#{pane_title}')
     case $title in
-        '⚫ '*|'🟢 '*|'⚪ '*|'🔴 '*|'🔵 '*|'⏳ '*) ;;
+        '⚫ '*|'🟢 '*|'⚪ '*|'🔴 '*|'⏳ '*) ;;
         *)
             printf 'the agent is not at its prompt (title: %s), so the draft was not placed\n' "$title" >&2
             exit 8
