@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-TOKEN_FILE = Path("<path from token-path>")
+TOKEN_FILE = Path("{{token-file-path}}")
 
 
 def notify(text: str, message_id: str) -> dict:
