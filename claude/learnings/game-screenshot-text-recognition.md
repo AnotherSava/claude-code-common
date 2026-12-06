@@ -53,10 +53,12 @@ The digits are right; only the points are wrong. Settle them by drawing.
 3. **Score against the crop's ink.** Turn the crop into a contrast map against its median (keep only the side the
    text is on: darker, or lighter for light text over a picture) and compare with `TM_CCOEFF_NORMED`.
 4. **Rank every placement of the points.** For each number with a magnitude suffix, try every place a point could
-   sit (at most three digits before it). True texts matched at 0.91 to 0.98 and every wrong placement at 0.84 or
+   sit (at most three digits before it). True texts matched at 0.90 to 0.98 and every wrong placement at 0.84 or
    less, 0.09 or more behind. Require the best above about 0.87 and ahead of the next by about 0.04.
 
-Drawing does not catch one digit read as a similar one: `17:08` for `17:09` still matched at 0.89.
+A score for the whole text does not catch one digit read as a similar one: `17:08` for `17:09` still matched at
+0.89. Scoring only that glyph's own place, once as read and once for each look-alike, does: every true digit led
+its nearest look-alike by 0.14 or more, and all 114 one-digit misreads led by less than 0.07.
 
 ## Running many lines
 

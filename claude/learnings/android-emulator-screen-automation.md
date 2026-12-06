@@ -100,7 +100,9 @@ Measured 2026-11-30 on a vertical list of cards in a Unity game, 1557 pixels of 
   finger lifts, which is what scrolling to the top wants.
 - **Place each screenful by measuring, never by the drag.** Keep consecutive screenfuls overlapping (300 pixels
   worked) and look for a strip from the top of the newer one in the older one with `TM_CCOEFF_NORMED`. The
-  offset found is how far the content moved.
+  offset found is how far the content moved. Cutoffs for the match, a looser one for a strip with animation in
+  it, and why feature matching fails on repeating cards are in
+  [scroll-offset-matching-repeated-ui.md](scroll-offset-matching-repeated-ui.md).
 - **The end shows as a short move.** A drag that moves the content less than its own length has met the end, so
   no extra drag is needed to see it stand still.
 - **Do not test for "still" with pixel equality.** A counter that ticks changes the pixels while the list stands
@@ -129,8 +131,8 @@ covers.
 
 ## Acting on what was matched
 
-**Tap where a match was found on this capture.** A tap sent to a remembered position after the popup it
-was meant for had gone landed on the icon underneath and opened a purchase page.
+**Tap where a match was found on this capture.** A tap sent to a remembered position after its popup had closed
+hit the icon underneath and opened a purchase page.
 
 **Act only when two consecutive captures find the same element in the same place.** That is what a
 finished animation looks like, and it replaces a fixed sleep after every tap: a step took about half a
