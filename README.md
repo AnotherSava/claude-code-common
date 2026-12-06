@@ -599,6 +599,20 @@ Finds, messages and routes work to other Claude Code sessions, on this machine o
 
 ---
 
+### Local Service
+
+Registers the Claude Code Dashboard's local services: programs that are not Claude Code sessions, such as a bot or a daemon, and deliver messages to their own project's session through the dashboard's `POST /api/session/notify`, starting the session when none runs. Registering one authorizes it to start turns in that session, so every write is shown to the user and applied only on a yes. Messages between sessions go through [`/peer`](#peer) instead.
+
+**Command:** `/local-service`
+
+**Features:**
+- `scripts/local_services.py` is the only writer of the dashboard's `local_services.json`, with `list` / `register` / `revoke` / `restore` / `rotate` / `token-path` as its surface. A write without `--apply` prints the registry it would leave, or the token file it would delete, and changes nothing; a refused request exits 2 with its reason
+- One label per program, scoped to one project directory: a label already registered for another directory is refused, so each service can be revoked alone and reaches no session but its own
+- Never writes or prints a token. The dashboard mints `local_services/<label>.token` for each unrevoked entry and deletes it on a revoke; `rotate` deletes the file so the dashboard mints a new one and refuses the old, and only the file's path is ever handed to a service or another session
+- Hands a service's author the client contract in `references/client.md`: the request, where the token is read from, and what each response means
+
+---
+
 ### GitHub Status
 
 Cross-machine overview of all your GitHub-owned local clones — branch, behind/ahead counts, uncommitted file/line totals, oldest pending work, open issues, how far behind [`/adopt`](#adopt) each clone is, and a description synthesized from the pending changes for each machine that has any. Prints a box table and publishes a self-contained HTML report on the tailnet, so the one link it hands over opens on either machine.

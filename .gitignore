@@ -35,6 +35,7 @@ claude/skills/*
 claude/skills/github-status/config/
 !claude/skills/heartbeat/
 !claude/skills/hooks/
+!claude/skills/local-service/
 !claude/skills/memo/
 !claude/skills/move-project/
 !claude/skills/notion/
