@@ -296,3 +296,4 @@
 - [A form asks only what the source lacks](feedback_form_asks_only_what_source_lacks.md) — derive and hide inputs the source supplies; a closed set is a preselected drop-down, not a text box
 - [React to failure in a loop](feedback_react_to_failure_in_a_loop.md) — hold the handle and re-check the surroundings only after a call fails, not on every pass
 - [Press the dialog yourself](feedback_press_the_dialog_yourself.md) — a button exposed to UI Automation is pressed with InvokePattern, no pointer; don't ask the user to click
+- [Batch replies when work runs in parallel](feedback_batch_replies_when_parallel.md) {always} — with several requests in flight, finish or block all of them, then answer in one reply
