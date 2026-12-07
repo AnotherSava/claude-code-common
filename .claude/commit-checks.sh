@@ -236,8 +236,8 @@ claude_md_size() {
 run "CLAUDE.md size" claude_md_size
 
 # A saved `model` or `modelSettings` key changes the default on both machines once this file syncs; the
-# model is pinned by ANTHROPIC_MODEL and the effort default is the top-level effortLevel. The
-# PostModelSwitch hook claude/hooks/model-default-guard.py removes them after a switch, but a write it
+# model is pinned by ANTHROPIC_MODEL, and a saved modelSettings entry would override each model's effort
+# default. The PostModelSwitch hook claude/hooks/model-default-guard.py removes them after a switch, but a write it
 # never saw went out in a commit on 2026-11-29, so the gate checks the file itself. The key list is the
 # hook's GUARDED, loaded from it, so the two cannot drift.
 settings_saved_defaults() {
