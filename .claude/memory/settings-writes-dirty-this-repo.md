@@ -11,6 +11,8 @@ Observed cases, each of which swapped `timeout` and `async` in the `workflow-rea
 
 **The effort default is committed: top-level `"effortLevel": "high"`, set 2026-11-25 at the user's request** ("let's make high as default"), reversing the 2026-10-09 removal of all effort keys. The user still lowers the level per session from the usage budget left, so that is done with `s` in the `/effort` slider, which writes nothing. `modelSettings` and `ultracode` stay out: `modelSettings` is what Enter in the slider writes, and within one file its per-model value would override `effortLevel`; `ultracode: true` made every session start at xhigh with standing multi-agent workflow orchestration. Do not re-add either.
 
+**On current models that key does nothing, and the user accepts each model's own default.** Claude Code 2.1.333 applies a user-level `effortLevel` only to older models, so Opus 5.5 runs at its default `medium`. On 2026-12-06 the user saw the fix (a managed-settings `effortLevel`) and chose to leave models at their defaults. Do not re-propose pinning `high`.
+
 **The view default is committed too: `"viewMode": "focus"`, set 2026-12-06 at the user's request** ("make this a default mode", after asking how to hide edit diffs). Sessions start in focus view; `/focus` toggles it per session.
 
 **Press `s` rather than Enter in the `/effort` slider.** That applies the level to the session and writes nothing, which is what keeps `modelSettings` out of the tree. It needs Claude Code 2.1.257 or later.

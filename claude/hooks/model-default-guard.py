@@ -5,8 +5,8 @@ Enter in the `/model` picker saves the pick as the default for new sessions, whe
 this session only, and the two keys sit next to each other. A misclick on Enter writes `model`, and with
 it `modelSettings`, into `~/.claude/settings.json`, which is a symlink into the dotfiles repo, so the
 default changes on both machines once the file is committed or synced. The model is pinned by
-`ANTHROPIC_MODEL` in the same file's `env` block, which wins over `model` at launch. The standing effort
-default is the committed top-level `effortLevel`, and a saved `modelSettings` entry would override it for
+`ANTHROPIC_MODEL` in the same file's `env` block, which wins over `model` at launch. Newer models run at
+their own default effort, and older ones at the committed top-level `effortLevel`; a saved `modelSettings` entry would override it for
 its model, since within one file the per-model value wins. This hook removes `model` and `modelSettings`
 whenever either appears after a switch, and leaves `effortLevel` alone.
 

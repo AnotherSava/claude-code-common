@@ -35,13 +35,15 @@ value for that key, so a config that looks like it pins the top level does not. 
    and so writes `modelSettings` into user settings — which is a tracked file wherever `~/.claude` is
    a symlinked checkout. `s` needs 2.1.257 or later, past the 2.1.251 this file was read from.
 4. **`"ultracode": true`** in settings — forces `xhigh` outright.
-5. **`"effortLevel"`** in settings — the standing default.
+5. **`"effortLevel"`** in settings — the standing default, except that in user settings it reaches only
+   older models (see "A user-level `effortLevel` skips newer models").
 6. **`"modelSettings": { "<canonical-model-name>": { "effortLevel": ... } }`** — per-model, same
    4-value enum. Note `ultracode: true` returns `{default, byModel: {}}`, so it **discards** every
    per-model override rather than layering over them.
 
 The effort resolver reads the *merged* settings across all sources (user → project → local → flag →
-policy), so the key works in `~/.claude/settings.json` like any other.
+policy). A per-model `modelSettings` entry works from `~/.claude/settings.json` like from any other
+source; a top-level `effortLevel` there does not, since user settings hold it back from newer models.
 
 **The standing default and the per-model override are not simply ranked.** Within one settings file the
 per-model entry wins over that file's own `effortLevel`; the precedence list's order holds across files,
@@ -64,10 +66,20 @@ running at and nothing about where that came from; the variable that sets a leve
 `CLAUDE_CODE_EFFORT_LEVEL`. Third-party pages describe it as read-only, and a machine where it was set
 nowhere (shell profiles, Windows user and machine variables) still showed it inside a session.
 
-Observed 2026-11-29 on 2.1.322 and not explained: a session ran at `medium` while user settings held
-`"effortLevel": "high"`, with no `CLAUDE_CODE_EFFORT_LEVEL`, no `--effort` flag, no `modelSettings`, and
-no project or managed settings. The model had been switched during the session and the session resumed
-with `--continue`; whether either resets the level was not established.
+## A user-level `effortLevel` skips newer models
+
+In 2.1.333 the resolver reads a top-level `effortLevel` from user settings as a `legacyUserEffort`, and
+applies it only to models on a hardcoded list (`claude-opus-4-0` through `claude-opus-5`, the Sonnets,
+`claude-fable-5`, `claude-fable-5-1`, `claude-mythos-5`, `claude-mythos-5-1`) or to a model the CLI does
+not recognise. Any newer model, `claude-opus-5-5` among them, ignores it and runs at its own default,
+which for Opus 5.5 is `medium`. That is why sessions here ran at `medium` with `"effortLevel": "high"`
+committed in user settings.
+
+The same key set in project, local, `--settings` or managed settings becomes the table's `default`,
+which every model without a per-model entry uses. From user settings, the only way to reach a newer model
+is a `modelSettings` entry for it, which `model-default-guard.py` strips on the next model switch. Read out
+of the 2.1.333 binary (the `POn` and `vUt` functions); the choice to keep each model's own default was
+made on 2026-12-06.
 
 ## `ultracode` is a settings key, despite what its description says
 
@@ -126,6 +138,12 @@ path — use `command which` / `command -v -p` and `readlink -f` the result. And
 may be one of several similar arrays; confirm which key uses it by finding that key's own schema entry
 rather than assuming the widest match applies. That is exactly how the `max` asymmetry of "The two value sets are not the same" hides: the
 five-value array is present in the binary, just not on `effortLevel`.
+
+On the Windows machine neither half of that holds. Git Bash ships no `strings`, and Claude Code is an npm
+install whose binary is `node_modules/@anthropic-ai/claude-code/bin/claude.exe` under the npm global
+prefix (`npm root -g`), which no `which claude` resolves to. Read it with a Python heredoc instead:
+`open(path, "rb").read()`, then `re.finditer` over the bytes and print a window decoded as `latin1`
+around each match. Searching for `function <name>\(` then follows a minified call to its definition.
 
 The same schema is also printed in full by the `update-config` skill, which is the cheaper first stop
 when the key is a documented one.
