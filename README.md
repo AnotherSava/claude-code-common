@@ -787,7 +787,7 @@ Collects what a skill actually printed across every project's sessions since a g
 **Command:** `/skill-outputs`
 
 **Features:**
-- Lists one tab per run, labelled with its project and local time, and renders the selected run's markdown beside it; a summary shown as a page, which never reaches chat as text, is rebuilt by replaying the Write and Edit calls to its `wrap-up-summary.json`, as it stood at the last picker run that accepted it, and rendered back into the same markdown, its recommended choices in bold and each row's folded detail after its table
+- Lists one tab per run, labelled with its project and local time, and renders the selected run's markdown beside it; a summary shown as a page, which never reaches chat as text, is rebuilt by replaying the Write and Edit calls to its `wrap-up-summary.json`, as it stood at the last picker run that accepted it, and rendered back into the same markdown, its recommended choices in bold and each row's folded detail after its table; when a shell command touched the spec, the replayed version is shown even if the picker refused it, with a note that it may differ from the page the user answered
 - Builds a toggle for each section from the headings the runs actually use, so hiding one section hides it in every run, and summaries written before and after a format change both split correctly
 - Takes the moment from the skill's own history when the user names a change rather than a time
 - Recognises `/wrap-up`'s summary only; the script is generalised against the next skill when one is asked for, not ahead of it
