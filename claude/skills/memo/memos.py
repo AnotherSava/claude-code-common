@@ -568,8 +568,8 @@ def cmd_page(args: list[str]) -> None:
     """Show the open backlog as a page, or with `--answer` act on an answer copied from one.
 
     The page script decides where the page goes and reports it in its exit status, so nothing here asks whether
-    this is agterm: 0 is an answer, 2 a page shown and closed, 4 a page published with its URL printed, and 3 or
-    1 a page that could not be shown, with the reason on stderr.
+    this is agterm: 0 is an answer, 2 a page shown and closed, 4 a page published with its URL printed, 3 or 1 a
+    page that could not be shown, and 5 a spec the page script refused; 3, 1 and 5 carry the reason on stderr.
     """
     if "--answer" in args:
         at = args.index("--answer") + 1
