@@ -17,6 +17,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 from datetime import datetime
 
@@ -26,7 +27,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "shared"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "scripts"))
 
 from live_time import local_stamp  # noqa: E402 — needs the sys.path inserts
-from review_picker import rows_table, triage_rows  # noqa: E402 — needs the sys.path inserts
+from review_picker import rows_table, triage_rows, validate  # noqa: E402 — needs the sys.path inserts
 from transcripts import PROJECTS, content_blocks, invokes_skill, parse_iso, project_dir_name, records, text_of, timestamp  # noqa: E402 — needs the sys.path inserts
 
 # How the closing prompt of /wrap-up's step 7 opens, in every wording it has had: `go` from commit 063e8e2 on,
@@ -38,8 +39,12 @@ WRAP_UP_PROMPTS = ("Reply `go`", "Reply `recommended`")
 # no WRAP_UP_PROMPTS marker; it is kept as the record of the run, and the line is matched by its opening alone.
 WRAP_UP_EMPTY_OPENING = "Nothing to commit."
 # Where step 7 writes a summary shown as a page, through review_picker.py; that summary never reaches chat as text, so
-# it is found by the Write call that created the file, and its JSON is turned back into markdown for the collected page.
+# it is rebuilt from the Write and Edit calls to the file, and its JSON is turned back into markdown for the collected page.
 WRAP_UP_SPEC_FILE = "wrap-up-summary.json"
+# The picker run on the spec file, as step 7 writes it; the spec as it stood at the last such run is the page the user answered.
+PICKER_RUN = re.compile(r"review_picker\.py\s+\S*" + re.escape(WRAP_UP_SPEC_FILE))
+# Put above a page whose spec a shell command touched after its last Write or Edit, which this script cannot replay.
+TOUCHED_NOTE = "*A shell command touched the spec after this version was written, so the page shown may differ from it.*"
 DEFAULT_OUT = os.path.join(HERE, "..", "..", "..", "..", "tmp", "skill-outputs-wrap-up.html")
 
 
@@ -96,16 +101,53 @@ def _spec_markdown(spec: dict) -> str:
     return "\n\n".join(parts + ([flags] if flags else []))
 
 
-def _page_summary(record: dict) -> str | None:
-    """The markdown of a page summary this record wrote, or None when it wrote none."""
+def _track_spec(record: dict, spec: dict) -> None:
+    """Update `spec` with this record's tool calls on the spec file: its replayed `content`, whether a shell command
+    has `touched` it since, and the `shown` page and its `shown_touched` at the last picker run.
+
+    The picker refuses a spec it cannot render (review_picker.py exit 5) and the caller fixes it and runs the picker
+    again, so the page the user answered is the spec as it stood at the last picker run that `validate` accepts. Write
+    and Edit calls are replayed; a fix made by a shell command cannot be, so a spec touched by one counts as shown,
+    marked with TOUCHED_NOTE. An Edit before any Write in the run is not applied, since the earlier content is not in
+    this run.
+    """
     for block in content_blocks(record):
         payload = block.get("input") or {}
-        if block.get("type") == "tool_use" and block.get("name") == "Write" and str(payload.get("file_path", "")).endswith(WRAP_UP_SPEC_FILE):
-            try:
-                return _spec_markdown(json.loads(payload.get("content", "")))
-            except (ValueError, TypeError, KeyError, AttributeError):
-                return None
-    return None
+        if block.get("type") != "tool_use":
+            continue
+        name = block.get("name")
+        if name in ("Write", "Edit") and str(payload.get("file_path", "")).endswith(WRAP_UP_SPEC_FILE):
+            content = spec.get("content")
+            if name == "Write":
+                spec.update(content=str(payload.get("content", "")), touched=False)
+            elif content is not None and payload.get("old_string") and payload["old_string"] in content:
+                count = -1 if payload.get("replace_all") else 1
+                spec["content"] = content.replace(payload["old_string"], str(payload.get("new_string", "")), count)
+        elif name == "Bash":
+            command = str(payload.get("command", ""))
+            if WRAP_UP_SPEC_FILE in PICKER_RUN.sub("", command):
+                spec["touched"] = True
+            content = spec.get("content")
+            if PICKER_RUN.search(command) and content is not None and (spec.get("touched") or _accepted(content)):
+                spec.update(shown=content, shown_touched=spec.get("touched", False))
+
+
+def _accepted(spec: str) -> bool:
+    """Whether the picker would show this spec: review_picker.py refuses it with exit 5 when `validate` raises."""
+    try:
+        validate(json.loads(spec))
+        return True
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
+def _shown_markdown(content: str, touched: bool) -> str:
+    """A shown page as markdown; a touched spec that no longer parses is shown as its raw text."""
+    try:
+        md = _spec_markdown(json.loads(content))
+    except (ValueError, TypeError, KeyError, AttributeError):
+        md = "\n".join(["```json", content, "```"])
+    return "\n\n".join([TOUCHED_NOTE, md]) if touched else md
 
 
 def _project_name(transcript: str) -> str:
@@ -137,16 +179,31 @@ def _collect(since: datetime) -> list[dict[str, str]]:
         for i, (row, row_stamp) in enumerate(rows):
             if not invokes_skill(row, "wrap-up") or row_stamp < since:
                 continue
+            # The whole run is read, up to the next /wrap-up, since a refused spec is fixed after its first Write.
+            # A shown page is the run's summary; without one, the chat summary the picker's failure sent the run to.
+            spec: dict = {}
+            page_stamp = chat = None
             for later, later_stamp in rows[i + 1:]:
                 if invokes_skill(later, "wrap-up"):
                     break
                 if later["type"] != "assistant":
                     continue
-                md = _page_summary(later) or (text_of(later) if _is_wrap_up_summary(text_of(later)) else None)
-                if md:
-                    stamp = later_stamp.astimezone()
-                    entries.append({"project": _project_name(transcript), "when": _when(stamp), "sort": stamp.isoformat(), "session": os.path.basename(transcript)[:8], "md": md})
-                    break
+                previous = spec.get("shown")
+                _track_spec(later, spec)
+                if spec.get("shown") is not previous:
+                    page_stamp = later_stamp
+                if chat is None and _is_wrap_up_summary(text_of(later)):
+                    chat = (text_of(later), later_stamp)
+                    if "content" not in spec:
+                        break
+            if "shown" in spec:
+                md, when = _shown_markdown(spec["shown"], spec["shown_touched"]), page_stamp
+            elif chat is not None:
+                md, when = chat
+            else:
+                continue
+            stamp = when.astimezone()
+            entries.append({"project": _project_name(transcript), "when": _when(stamp), "sort": stamp.isoformat(), "session": os.path.basename(transcript)[:8], "md": md})
     return sorted(entries, key=lambda e: e["sort"], reverse=True)
 
 
