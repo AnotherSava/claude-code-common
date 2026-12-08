@@ -14,6 +14,17 @@ This is about a menu that opens over its item. Controls that sit inside a row an
 thing: the same day the user reported such controls staying up after a click and had that fixed, with the hover
 reveal left as it was.
 
+A compact selector inside a row is that second kind, and it may open on hover. On 2026-12-08 the user asked for a
+field's placement control in a travel planner to show only the current choice's icon, in the row's left gutter, and
+to open the other choices and a delete on hover. Three corrections followed, each a rule for such a selector:
+
+- **Open where it covers nothing being read.** A horizontal strip covered the field's name; the user asked for it
+  vertical, down the gutter.
+- **Keep the options in their fixed order.** Moving the current choice to the top was refused ("do not change the
+  order of items in the selector"). The column is shifted instead, so the current choice stays under the pointer.
+- **Ask beside the control that armed the question.** Delete/Cancel at the far end of the row was "too far away";
+  it went right beside the ✕, with the selector held open until it is answered.
+
 **Why:** the user chose this on 2026-11-14 for the scheduler's calendar blocks. They had asked for a hover menu with
 a status submenu, saw a first draft whose submenu opened to the left, and wrote: "i'm not sure about submenu items
 showing up on the left - can you research on the best practices regarging this whole hover over menu item on web
