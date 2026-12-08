@@ -314,17 +314,16 @@ wording to `WRAP_UP_PROMPTS` in `claude/skills/skill-outputs/scripts/collect.py`
 
 Every summary with a prompt goes out as the page first. Before writing it, Read `~/.claude/scripts/review_picker.py`
 through the end of its module docstring: the docstring is the format, and the list below says only which blocks this
-page uses. Then write it with the Write tool to `tmp/wrap-up-summary.json`
-under **Repo root**, in the format the docstring of `review_picker.py` defines; the skill-outputs skill rebuilds a page
-summary from the Write and Edit calls to that file, so renaming the file means changing `WRAP_UP_SPEC_FILE` in its
-`collect.py`. One block per
-step 7 summary heading, in the same order and left out on the same terms:
+page uses. Then write it with the Write tool to `tmp/wrap-up-summary.json` under **Repo root**; the skill-outputs
+skill rebuilds a page summary from the Write and Edit calls to that file, so renaming the file means changing
+`WRAP_UP_SPEC_FILE` in its `collect.py`. One block per step 7 summary heading, in the same order and left out on the
+same terms. Every `{"kind": "choices"}` block below takes its `columns` as `{"key", "label"}` objects, never plain
+strings:
 
 - **Review** — a `{"kind": "triage"}` block with no heading, the page title standing in for it, whose `rows` are the workflow's
   `triage` list, passed as it came. The page numbers the
   rows from 1, as the chat form does, so a reply naming Review row 3 means the third triage object, whatever its id.
-- **Q**, **C**, **M**, **P** — a `{"kind": "choices"}` block each, headed by the category's name, its `columns`
-  `{"key", "label"}` objects. Column keys `title`, `quote` (the
+- **Q**, **C**, **M**, **P** — a `{"kind": "choices"}` block each, headed by the category's name. Column keys `title`, `quote` (the
   quoted words with their `[N] HH:MM` reference), `open` (why it is still open) and `view` (the reason for the
   recommendation, one line); `choices` `["answer", "memo", "ping", "drop"]`, `choice` the recommendation.
 - **S** — a `{"kind": "choices"}` block, column keys `title` and `destination`, `choices` `["save", "skip"]`.
