@@ -45,6 +45,16 @@ Clean up the spawned instance when done (it's a dedicated temp-profile process, 
 Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*<profile-dir>*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 ```
 
+## Checking hover-revealed controls headless
+
+`hover` on a uid gives the element a real `:hover`, so CSS-only reveals (Tailwind `group-hover:flex`) open in a
+`--headless=new` instance, and a screenshot taken next shows them; no window is needed. Elements under
+`display: none` are absent from the a11y tree, so their uids exist only in a snapshot taken after the reveal: pass
+`includeSnapshot: true` to `hover` and click from that. Measured 2026-12-08 on a hover-opened placement menu.
+
+Relaunching Chrome on the same port between checks renumbers the MCP's pages; its next call says so, and old page ids
+stop working.
+
 ## Driving interactive sites (headed)
 
 For real-world sites (quote tools, forms, anything that may bot-gate), launch **headed**, not headless — the visible window lets the user step in, and some sites behave differently headless:
