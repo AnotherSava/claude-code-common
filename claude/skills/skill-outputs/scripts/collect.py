@@ -108,8 +108,10 @@ def _track_spec(record: dict, spec: dict) -> None:
     The picker refuses a spec it cannot render (review_picker.py exit 5) and the caller fixes it and runs the picker
     again, so the page the user answered is the spec as it stood at the last picker run that `validate` accepts. Write
     and Edit calls are replayed; a fix made by a shell command cannot be, so a spec touched by one counts as shown,
-    marked with TOUCHED_NOTE. An Edit before any Write in the run is not applied, since the earlier content is not in
-    this run.
+    marked with TOUCHED_NOTE. That holds even when `_accepted` refuses the replayed content: the shell command then
+    fixed a refused draft, so the entry shows that draft, which differs from the page answered, with any block of an
+    unknown kind printed as raw JSON. An Edit before any Write in the run is not applied, since the earlier content is
+    not in this run.
     """
     for block in content_blocks(record):
         payload = block.get("input") or {}
