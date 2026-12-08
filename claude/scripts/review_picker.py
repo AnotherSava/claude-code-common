@@ -58,6 +58,8 @@ Prints one JSON line and exits:
     2  {"outcome": "dismissed"}                         (closed without Apply: nothing was decided)
     3  not inside agterm and the page could not be published; the reason is on stderr
     4  {"outcome": "published", "url": "https://..."}   (not inside agterm: hand over the URL, the answer is pasted)
+    5  the spec could not be read or was refused; stderr names the block or row at fault. The caller wrote it
+       wrongly, so the fix is the spec, not a fallback
     1  anything else; the reason is on stderr
 """
 from __future__ import annotations
@@ -83,7 +85,7 @@ def _e(value: object) -> str:
     return html.escape(str(value), quote=True)
 
 
-def _validate(spec: dict) -> None:
+def validate(spec: dict) -> None:
     """Refuse a spec the page would render wrongly, naming the block or row at fault."""
     blocks = spec.get("blocks")
     if not isinstance(blocks, list) or not blocks:
@@ -410,10 +412,10 @@ def main() -> int:
             spec = json.load(handle)
         if not isinstance(spec, dict):
             raise ValueError("the spec must be an object")
-        _validate(spec)
+        validate(spec)
     except (OSError, ValueError) as error:
         print(f"review_picker: cannot read {options.spec}: {error}", file=sys.stderr)
-        return 1
+        return 5
 
     session = os.environ.get("AGTERM_SESSION_ID")
     in_agterm = bool(session and shutil.which("agtermctl"))

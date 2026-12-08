@@ -26,8 +26,9 @@ workflow's own triage is only the preset recommendation.
 2. **Run** `Workflow({name: "review-auto", args})` and wait for its completion notification.
 3. **Present the triage** as the workflow's returned `note` says.
 4. **Write the picker's rows** to `tmp/review-findings.json` when **Scratch file ignored** is `IGNORED`; otherwise
-   tell the user the file would be committable and ask where it should go. The file holds one `choices` block, in the
-   format the docstring of `~/.claude/scripts/review_picker.py` defines, with `note_choice` `fix` and the column keys
+   tell the user the file would be committable and ask where it should go. Read `~/.claude/scripts/review_picker.py`
+   through the end of its module docstring first: the docstring is the format. The file holds one
+   `{"kind": "choices"}` block, its `columns` `{"key", "label"}` objects, with `note_choice` `fix` and the column keys
    `finding`, `rating` and `view`, one row per triage row, ranked by your concern. Each row carries `choices`
    `["fix", "leave"]` and these fields: `id` is the triage id, `rating` its frequency and cost, `view` your
    recommendation and its reason in one line, `choice` `fix` where you recommend acting on it, and `dim` true where
@@ -39,6 +40,8 @@ workflow's own triage is only the preset recommendation.
    - Exit 4: hand over the printed URL as a link and ask the user to choose, press **Copy answer**, and paste the
      result here. The pasted answer is the user's exactly as exit 0's would be.
    - Exit 2 or 3: show the same rows as a table in chat and ask which to fix and how.
+   - Exit 5: the picker refused the spec, and its stderr names the block or row at fault. Fix the file against the
+     docstring and run the picker again; a refused spec is never a reason for the chat table.
    - Exit 1: report its stderr and fall back to the chat table.
 6. **Fix exactly the rows set to `fix`**, following each one's note where it has some. Add or update tests wherever
    behaviour changed, then run the gate from step 1 and judge it by its exit status.

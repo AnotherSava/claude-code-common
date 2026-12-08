@@ -139,11 +139,12 @@ def main() -> int:
         broken = os.path.join(scratch, "broken.json")
         with open(broken, "w", encoding="utf-8") as handle:
             json.dump({"blocks": [{"kind": "choices", "rows": [{"finding": "no id", "choices": ["fix"], "choice": "fix"}]}]}, handle)
-        check("a row without an id is refused", run(broken, "--render-only", env=base).returncode, 1)
+        check("a row without an id is refused", run(broken, "--render-only", env=base).returncode, 5)
         for label, block in (("a recommendation outside the row's choices", {"kind": "choices", "rows": [{"id": "a", "choices": ["fix"], "choice": "drop"}]}),
                              ("an id used twice", {"kind": "choices", "rows": [{"id": "a", "choices": ["x"], "choice": "x"}, {"id": "a", "choices": ["x"], "choice": "x"}]}),
                              ("a note_choice some row lacks", {"kind": "choices", "note_choice": "fix", "rows": [{"id": "a", "choices": ["save", "skip"], "choice": "save"}]}),
                              ("an unknown block kind", {"kind": "chart"}),
+                             ("a block naming its kind under type", {"type": "triage", "rows": []}),
                              ("a choices block with string columns", {"kind": "choices", "columns": ["finding"], "rows": [{"id": "a", "choices": ["x"], "choice": "x"}]}),
                              ("a single that is a row's recommendation", {"kind": "choices", "single": "start", "rows": [{"id": "a", "choices": ["start", "leave"], "choice": "start"}]}),
                              ("a single some row lacks", {"kind": "choices", "single": "start", "rows": [{"id": "a", "choices": ["leave"], "choice": "leave"}]}),
@@ -154,9 +155,7 @@ def main() -> int:
                              ("a table with object rows", {"kind": "table", "rows": [{"id": "r1-1", "finding": "x"}]})):
             with open(broken, "w", encoding="utf-8") as handle:
                 json.dump({"blocks": [block]}, handle)
-            # A crash also exits 1, so a refusal is told apart by the absence of a traceback.
-            done = run(broken, "--render-only", env=base)
-            check(f"{label} is refused", (done.returncode, "Traceback" in done.stderr), (1, False))
+            check(f"{label} is refused", run(broken, "--render-only", env=base).returncode, 5)
 
     print(f"review picker tests: {f'{len(failures)} failure(s)' if failures else 'all cases behave'}")
     for line in failures:

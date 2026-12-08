@@ -312,23 +312,27 @@ wording to `WRAP_UP_PROMPTS` in `claude/skills/skill-outputs/scripts/collect.py`
 
 #### The page
 
-Every summary with a prompt goes out as the page first. Write it with the Write tool to `tmp/wrap-up-summary.json`
-under **Repo root**, in the format the docstring of `review_picker.py` defines; the skill-outputs skill finds a page
-summary by that Write, so renaming the file means changing `WRAP_UP_SPEC_FILE` in its `collect.py`. One block per
+Every summary with a prompt goes out as the page first. Before writing it, Read `~/.claude/scripts/review_picker.py`
+through the end of its module docstring: the docstring is the format, and the list below says only which blocks this
+page uses. Then write it with the Write tool to `tmp/wrap-up-summary.json`
+under **Repo root**, in the format the docstring of `review_picker.py` defines; the skill-outputs skill rebuilds a page
+summary from the Write and Edit calls to that file, so renaming the file means changing `WRAP_UP_SPEC_FILE` in its
+`collect.py`. One block per
 step 7 summary heading, in the same order and left out on the same terms:
 
-- **Review** — a `triage` block with no heading, the page title standing in for it, whose `rows` are the workflow's
+- **Review** — a `{"kind": "triage"}` block with no heading, the page title standing in for it, whose `rows` are the workflow's
   `triage` list, passed as it came. The page numbers the
   rows from 1, as the chat form does, so a reply naming Review row 3 means the third triage object, whatever its id.
-- **Q**, **C**, **M**, **P** — a `choices` block each, headed by the category's name. Column keys `title`, `quote` (the
+- **Q**, **C**, **M**, **P** — a `{"kind": "choices"}` block each, headed by the category's name, its `columns`
+  `{"key", "label"}` objects. Column keys `title`, `quote` (the
   quoted words with their `[N] HH:MM` reference), `open` (why it is still open) and `view` (the reason for the
   recommendation, one line); `choices` `["answer", "memo", "ping", "drop"]`, `choice` the recommendation.
-- **S** — a `choices` block, column keys `title` and `destination`, `choices` `["save", "skip"]`.
-- **R** — a `choices` block, column keys `title` and `view`, each row's `choices` its own pair (`keep`/`local`,
+- **S** — a `{"kind": "choices"}` block, column keys `title` and `destination`, `choices` `["save", "skip"]`.
+- **R** — a `{"kind": "choices"}` block, column keys `title` and `view`, each row's `choices` its own pair (`keep`/`local`,
   `address`/`leave`, `archive`/`leave`, `apply`/`skip`).
-- **Commits** — a `list` block, one item per commit: `text` its subject, `note` the note it has where it has one,
+- **Commits** — a `{"kind": "list"}` block, one item per commit: `text` its subject, `note` the note it has where it has one,
   and a `{"rule": "review bookmark"}` item right after the commit the bookmark will sit on.
-  Then a `prose` block, with no heading, holding the push line where there is one. The bookmark line goes in the
+  Then a `{"kind": "prose"}` block, with no heading, holding the push line where there is one. The bookmark line goes in the
   spec's `status` instead, shown at the right of the title row: `label` "Review bookmark:", `text` the yes-or-no
   part ("moves past everything reviewed", or "stays at <commit>"), `ok` true only when it moves past everything
   reviewed, `detail` the rest.
@@ -345,6 +349,9 @@ act on them as follows:
   `flags.push` false is `hold`. That answer is the gate's answer.
 - **Exit 4**: hand over the printed URL as a link, saying the user can press **Copy answer** and paste the result,
   and print the closing prompt under it for a reply typed in chat instead; either is the gate's answer.
+- **Exit 5**: the picker refused the spec, and its stderr names the block or row at fault. Fix the spec against the
+  docstring with Edit or Write, since skill-outputs replays those and cannot replay a shell command, and run the picker
+  again; a refused spec never sends the summary to chat.
 - **Exit 2**, **3** or **1** (its stderr reported): print the summary in its chat form, closing prompt included.
 
 Then stop and wait. This is the skill's only gate: nothing is applied, saved, committed or pushed before the answer.
