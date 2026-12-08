@@ -234,7 +234,7 @@
 - [Check the record before building an observer](feedback_record_before_observer.md) — a definition phrased "after X happens" is an event the system already receives; find where it arrives before designing a poll
 - [Reserve space for async content](feedback_reserve_space_for_async_content.md) — nothing moves when a fetch fills, a mode switches or a status shows; hold the slot, anchor toggles
 - [Minimal UI chrome](feedback_minimal_ui_chrome.md) — no duplicate state signals, no field help text, no card blurbs; icon over text button; state in a badge, never a placeholder
-- [Item menus open on click, no submenus](feedback_click_menus_no_submenus.md) — no hover menus; a few states go inline as a vertical toggle group; delete apart at the foot
+- [Item menus open on click, no submenus](feedback_click_menus_no_submenus.md) — no hover menus; states inline as a vertical toggle group; delete at the foot; an in-row selector may hover, fixed order
 - [Inline edit reads as the value](feedback_inline_edit_reads_as_value.md) — one-line field on a read page: aligned, border on hover/focus, saves on blur, Esc reverts, green flash
 - [Prompt messages list the items](feedback_prompt_messages_list_items.md) — at a terminal prompt: one sentence per line, items listed not counted, no script prefix
 - [Help text keeps its height](feedback_help_text_keeps_its_height.md) — a toggle's help text is the same in both states; a resizing dialog keeps its top-left fixed
@@ -297,3 +297,6 @@
 - [React to failure in a loop](feedback_react_to_failure_in_a_loop.md) — hold the handle and re-check the surroundings only after a call fails, not on every pass
 - [Press the dialog yourself](feedback_press_the_dialog_yourself.md) — a button exposed to UI Automation is pressed with InvokePattern, no pointer; don't ask the user to click
 - [Batch replies when work runs in parallel](feedback_batch_replies_when_parallel.md) {always} — with several requests in flight, finish or block all of them, then answer in one reply
+- [User decisions live in config](feedback_user_decisions_in_config.md) — a value the user chose (time, priority, target level) goes in the committed editable config, not a code constant
+- [Drain a worker before restarting it](feedback_drain_before_restart.md) — pause so the running job requeues at a step boundary, then restart; never kill mid-job
+- [Settings pages save in one go](feedback_settings_page_save.md) — stage clicks on the page, show saved vs pending, send all on Save; no request per click
