@@ -7,7 +7,7 @@ metadata:
 
 When the user names a value for a feature they will want to tune, such as a schedule, a priority or a level to aim for, store it in the project's committed config file the user can edit, not as a constant in the code. Tests check that the file loads and covers what it must, not which values it holds, since a test pinning a value breaks on every legitimate edit.
 
-On 2026-12-07 a bot project kept each task's priority as a code constant, plus a separate file of overrides from its settings page. The user asked "why do you hardcode priorities?", then had every task's priority, repeat rule and a target level (100) moved into one committed `config/tasks.json` that the settings page writes. Another time a run computes, such as a one-off's next due time, stays in ignored runtime state, since it changes on every run.
+On 2026-12-07 a bot project kept each task's priority as a code constant, plus a separate file of overrides from its settings page. The user asked "why do you hardcode priorities?", then had every task's priority, repeat rule and a target level (100) moved into one committed `config/tasks.json` that the settings page writes. A time a run computes, such as a one-off's next due time, stays in ignored runtime state, since it changes on every run.
 
 **Why:** a value the user decided is theirs to change, and keeping it in code makes every change a code edit, and splits one decision between a default and an override that can disagree.
 

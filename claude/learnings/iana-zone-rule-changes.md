@@ -38,7 +38,10 @@ for Calgary and Winnipeg.
 - **winget can lag nodejs.org.** On 2026-12-08 `OpenJS.NodeJS.24` offered 24.22.3 as its newest, while 24.23.0
   was on nodejs.org. The official MSI installs over the winget-installed copy, with one UAC prompt, after checking
   it against the release's `SHASUMS256.txt`:
-  `Start-Process msiexec.exe -Verb RunAs -Wait -ArgumentList '/i','<msi>','/qn','/norestart','INSTALLDIR=<existing dir>\'`
+  `Start-Process msiexec.exe -Verb RunAs -Wait -ArgumentList '/i','"<msi>"','/qn','/norestart','INSTALLDIR="<existing dir>"'`.
+  The inner double quotes matter: `Start-Process` joins the elements with spaces and quotes none of them, so the
+  default `C:\Program Files\nodejs` otherwise reaches msiexec as two arguments. Leave the trailing backslash off the
+  directory, where `\"` would read as an escaped quote.
 
 ## Reading which release answered
 
