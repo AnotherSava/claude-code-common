@@ -52,8 +52,9 @@ building the `-v` spec. Docker Desktop shares `D:` and
 `C:\Users\…\AppData\Local\Temp` (i.e. `os.tmpdir()`) by default, so staging temp
 dirs there mounts without extra config.
 
-The WSL engine rejects a drive-letter spec ("invalid volume specification", exit
-125); it needs the `/mnt/<drive>/…` form, which reaches both `D:` and the Temp dir:
+The WSL engine rejects a drive-letter spec with exit 125 (`invalid mode: /out`, or
+"invalid volume specification" when a `:ro` suffix follows); it needs the
+`/mnt/<drive>/…` form, which reaches both `D:` and the Temp dir:
 
 ```js
 const slash = (p) => path.resolve(p).replace(/\\/g, "/");

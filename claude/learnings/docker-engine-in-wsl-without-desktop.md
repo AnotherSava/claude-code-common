@@ -57,7 +57,10 @@ On Windows:
 - **Git Bash rewrites `/mnt/...` arguments** to `wsl.exe` into `C:/Program Files/Git/mnt/...`; prefix
   `MSYS_NO_PATHCONV=1` (`docker-windows-git-bash.md`).
 - **Bind-mount sources resolve inside the distro.** The daemon is Linux in Ubuntu, so a host path must be its
-  `/mnt/<drive>/…` form. A drive-letter spec (`-v D:/x:/out`) fails with "invalid volume specification" and exit 125.
+  `/mnt/<drive>/…` form. A drive-letter spec fails with exit 125: `-v D:/x:/out` reports `invalid mode: /out`, from
+  Git Bash with or without `MSYS_NO_PATHCONV=1` and from Node's `spawn` alike, and one with a mode suffix
+  (`-v D:/x:/out:ro`) reports "invalid volume specification" (measured 2026-12-09). A single script needs no mount
+  at all: `docker run --rm -i img node - < script.js`.
   Git Bash's `$PWD` (`/d/x`) is worse: the daemon creates an empty `/d/x` and the container sees nothing. A Compose
   relative bind source expands on the client to a Windows path, which the daemon cannot resolve either; named
   volumes are unaffected. Measured 2026-12-01: with `MSYS_NO_PATHCONV=1`, a `/mnt/d/…` mount and a
