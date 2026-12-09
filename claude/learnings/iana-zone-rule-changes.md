@@ -19,6 +19,27 @@ change is in tzdb **2026b** and covers `America/Vancouver` and `Canada/Pacific`.
 A copy older than 2026b still falls back on 2026-11-01. `America/Los_Angeles` keeps its daylight-saving changes,
 so it no longer agrees with Vancouver in winter.
 
+## Alberta and Manitoba, after 2026b
+
+Alberta (`America/Edmonton`) and Manitoba (`America/Winnipeg`) also stopped falling back on 2026-11-01, but 2026b
+does not carry either change: it gives Edmonton −07:00 and Winnipeg −06:00 in December, where 2026e gives −06:00
+and −05:00. Which release between the two first carried them was not measured. Node 24.19.0 bundles 2026b and
+24.23.0 bundles 2026e (measured 2026-12-08), so a runtime that is right about Vancouver can still be an hour out
+for Calgary and Winnipeg.
+
+## Copies that do not update themselves
+
+- **A floating image tag on a build box.** `FROM node:24-alpine` resolves to whatever that box has cached, and
+  `docker compose build` without `--pull` never fetches a newer one. A box that cached the tag before a tzdb
+  release keeps building on the old copy. Pin the patch, and bump it to pick up new rules.
+- **Instants already stored.** A UTC value computed from a wall time and a zone, then saved, keeps the offset the
+  runtime had at the time. Updating the runtime fixes new conversions only; find the stored rows in the changed
+  zone dated after the change and recompute them from their stored wall time.
+- **winget can lag nodejs.org.** On 2026-12-08 `OpenJS.NodeJS.24` offered 24.22.3 as its newest, while 24.23.0
+  was on nodejs.org. The official MSI installs over the winget-installed copy, with one UAC prompt, after checking
+  it against the release's `SHASUMS256.txt`:
+  `Start-Process msiexec.exe -Verb RunAs -Wait -ArgumentList '/i','<msi>','/qn','/norestart','INSTALLDIR=<existing dir>\'`
+
 ## Reading which release answered
 
 - **Node:** `process.versions.tz` prints the release bundled with its ICU (for example `2026b`). Luxon and `Intl`

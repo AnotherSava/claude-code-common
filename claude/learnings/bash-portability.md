@@ -839,6 +839,21 @@ Same shape for any scratch path a script writes to rather than reads: a coverage
 dump, a captured diff. The directory is part of the dependency, and only a tracked file in it — or a
 `mkdir -p` — makes it exist for anyone else.
 
+## `/dev/stderr` is missing once stderr is a process substitution (Git Bash)
+
+In Git Bash (bash 5.2, MSYS), after `exec > >(tee "$LOG") 2>&1` a later `… | tee /dev/stderr` fails with
+`tee: /dev/stderr: No such file or directory`, exits 1, and the copy meant for the screen never appears; the
+other half of `tee` still reaches the pipe. Reproduced 2026-12-08:
+
+```bash
+bash -c 'exec > >(cat) 2>&1; echo hi | tee /dev/stderr >/dev/null; echo status=$?'
+# tee: /dev/stderr: No such file or directory
+# status=1
+```
+
+To show a line and also test it, capture it first (`out=$(cmd); echo "$out"; grep -q … <<<"$out"`) rather than
+teeing to `/dev/stderr`.
+
 ## `ps -e` cancels `-p` and prints every process
 
 Select one process with `ps -o pid,ppid,command -p "$PID"`, never `ps -eo …`. On macOS `-e` is

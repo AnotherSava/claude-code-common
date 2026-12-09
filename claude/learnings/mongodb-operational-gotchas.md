@@ -187,3 +187,11 @@ Two ways out, and the first is cheaper to read:
 
 The same trap reaches `$lookup` pipelines and any `$match` on a field below an optional sub-document, so it is
 worth a sanity count — the total number of rows the `$unwind` produced — beside any figure taken from one.
+
+## mongosh fails a method call through `?.`
+
+In mongosh 2.14.3, `d?.toISOString()` on a `Date` throws `TypeError: Method Date.prototype.toISOString called on
+incompatible receiver undefined`, under `--eval` and in a script piped on stdin alike, while `d.toISOString()`
+works (reproduced 2026-12-08; the cause was not investigated). Guard with a ternary instead:
+`d ? d.toISOString() : null`. In a script that writes and then prints what it wrote, the error comes from the
+print, after the writes went through, so it does not mean the write failed.
