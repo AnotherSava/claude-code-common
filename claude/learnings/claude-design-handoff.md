@@ -1,8 +1,10 @@
 # Claude Design handoff bundles → Claude Code implementation
 
-Claude Design (claude.ai/design, an Anthropic Labs product, launched 2026-04-17, powered by Opus 4.7) is a collaborative visual-design tool: a user mocks up a site/app in HTML/CSS/JS, then exports a **handoff bundle** for a coding agent to implement for real. This is the workflow for consuming one.
+Claude Design (an Anthropic Labs product, launched 2026-04-17, powered by Opus 4.7; an artifact template inside Claude, with its standalone site at claude.ai/design closing on 2026-12-14) is a collaborative visual-design tool: a user mocks up a site/app in HTML/CSS/JS, then exports a **handoff bundle** for a coding agent to implement for real. This is the workflow for consuming one.
 
 ## Fetching the bundle
+
+Claude Design's **Export** menu still lists **Handoff to Claude Code**, with "Send to local coding agent" and "Send to Claude Code Web" (Help Center, "Get started with Claude Design", read 2026-12-13). The URL shape and tarball below were measured on the standalone site; whether a handoff from a design artifact still delivers them is unmeasured.
 
 The design export URL (e.g. `https://api.anthropic.com/v1/design/h/<id>?open_file=<file>`) returns a **gzip tarball**, not a web page. `WebFetch` can't parse it — it reports the content as binary — but it **saves the raw bytes to a `.bin` file** and prints the path. Extract:
 
@@ -61,39 +63,26 @@ When a user comes back with "this differs from the design," the **handoff bundle
 - **Your own "I changed X" code comments are the other fingerprint.** A note like `/* darkened from the design's medium blue to the accent token for WCAG AA */` records exactly where the port diverged from the prototype — when the user later wants prototype parity, those comments point straight at what to revert (and why it was changed, so you can restore fidelity *and* keep AA, e.g. a paler-but-still-≥4.5:1 token rather than reusing the primary accent).
 - **Distinguish "displays differently" from "behaves differently."** A divergence can be visual (a missing badge), behavioural (explicit apply-to-all vs silent per-field inheritance), or both — name which, and confirm the direction with the user before rewriting interaction, since the original divergence may have been a documented deliberate adaptation.
 
-## MCP-based import (newer path, alongside the tarball bundle)
+## Working with Claude Design from Claude Code (from 2026-12-14)
 
-Besides the gzip-tarball handoff in "Fetching the bundle", Claude Design now exposes an **MCP server** (`https://api.anthropic.com/v1/design/mcp`) for reading/writing a design project directly. When a user pastes a `claude.ai/design/p/<uuid>?file=<Name>.dc.html` link, `<uuid>` is the `project_id` and `<Name>.dc.html` is the file to implement.
+The standalone site closes on 2026-12-14 and Claude Design moves into Claude: every new design, design system or slide deck is created as an artifact (Help Center, "Move from standalone Claude Design to Claude", read 2026-12-13). The routes a coding session has:
 
-- **Setup:** `claude mcp add --transport http claude_design https://api.anthropic.com/v1/design/mcp`. It authenticates off the existing claude.ai session (no separate login needed). **After `claude mcp add` mid-session the tools are health-checked "Connected" but NOT registered into the running session — Claude Code must be restarted before the `mcp__claude_design__*` tools load.** Then a **consent** grant is required (via `/design` or a per-call prompt) before the first `get_project`/`read_file`.
-- **Read tools:** `list_projects` / `get_project` (verify the id), `list_files`, `read_file` (256 KiB cap; body is HTML-entity-escaped; pass `if_match` etags on later writes), `get_claude_design_prompt` (loads the design-system context — call before any `write_files`).
-- **Rendering to *see* the design:** `render_preview(project_id, path)` returns a short-lived `serve_url` (`*.claudeusercontent.com`, project-scoped token, ~1 h TTL) — a standalone render with no editor chrome. Open it in **your own browser tooling** (chrome-devtools MCP / claude-in-chrome) to screenshot each view; the `.dc.html` is a templated `x-dc` component app, so drive its client-side routing (`document.querySelector('.wn-nav')…click()` or the framework's nav handlers) to reach each screen, then full-page screenshot. **Never put `serve_url` in user-facing text** (it carries a token); give the user only the durable `open_url` (`claude.ai/design/...`).
-- The reference `.dc.html` uses **fake data** (picsum images, seeded gradients, hardcoded arrays). Treat it as the *visual* target only — wire the real app's data into that design; don't copy the mock data.
-- **The `.dc.html` is a LIVING doc — re-read it on every design request, don't trust a cached copy.** The user keeps editing the mock in Claude Design between your requests, so a `read_file` from an earlier turn goes stale silently. When they re-issue an implement request or say "check the design", re-`read_file` and pass `if_none_match` = the etag from your last full read: an unchanged file returns a tiny `{unchanged:true, etag}` (cheap), a changed one returns the new body + a new etag. Real case: one file changed **3× across a single session** — framed hero → poster-hover actions → Video/Audio/Subtitles spec rows → frameless (no card) — and each time, building from the previously-read copy would have shipped the wrong version. A user asking to "remove the frame (check design)" often means *they already changed the design*; confirm by re-reading before implementing.
+- **Draw a design with `/design <brief>`** (Claude Code 2.1.265+). It draws artboards on one canvas and publishes the canvas as a Claude Design artifact, which the user opens in a desktop browser to edit; each artboard exports as PNG or PDF. Other templates (Docs, Sheets and the rest) have no command: ask for them by name. Source: the Claude Code artifacts docs, "Draft a design canvas" and "Start an artifact from a template", read 2026-12-13.
+- **Import a design into the codebase with `/design`.** The Help Center says that from Claude Code, `/design` can "create, edit, and sync designs" and "import a design into your codebase" ("Get started with Claude Design", read 2026-12-13). Unmeasured: no session here has run the import, and the Claude Code artifacts docs describe `/design` only as drawing a canvas.
+- **Read a design the user shares** by giving its artifact link to the Artifact tool, which can save the page's full source to a local file (the same docs, "Read an artifact shared with you"). Unmeasured on a Design canvas.
+- **Sync a React component library with `/design-sync`**, which publishes it to Claude as a Design System artifact. It needs Claude Code 2.1.329+ on your own computer; the docs' troubleshooting table asks for 2.1.334, or 2.1.329 with feature-flag fetching on. A `DesignSync` tool appeared beside the Artifact tool in a 2.1.296 session, for syncing a component library into a design-system project only, never for making a design; unmeasured on later versions.
 
-## The MCP route stopped working; the Design Artifact type replaced it (measured 2026-11-03, Claude Code 2.1.296)
+**Re-read a design before every implement request.** The user keeps editing it between requests, so a copy read earlier goes stale with nothing reporting it. One standalone file changed three times in a single session (framed hero, then poster-hover actions, then Video/Audio/Subtitles spec rows, then frameless), and each build from the earlier copy would have shipped the wrong version. A request like "remove the frame (check design)" usually means the user has already changed it.
 
-**A user-added `claude_design` MCP server 403s even after a successful `/design-login`.** The login stores a
-separate `designOauth` entry (scopes `user:design:read user:design:write`) in the macOS keychain item
-`Claude Code-credentials`, next to `claudeAiOauth`, whose scopes carry no `user:design:*`. The CLI's own design tool
-(`X-Anthropic-Client: claude-cli-design-tool`) reads `designOauth`; the generic MCP transport for a server you add
-yourself sends the claude.ai login instead, so the server answers `FIRST_PARTY_AUTH_REJECTED` (HTTP 403) every time.
-The error text tells you to run `/design-login`, which does not help. Tracked upstream as anthropics/claude-code#92215,
-with the dead `claude mcp login` OAuth flow in #77620. Remove the server (`claude mcp remove claude_design -s user`)
-rather than leaving a failure at every startup.
-
-**`/design-login`, `/design` and the design tools are gated off by `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`.**
-In the 2.1.296 binary the command is `{name:"design-login", isEnabled:()=>FF()}`, and `FF()` returns false when the
-traffic mode is `essential-traffic`, so the command reads as unknown. `DO_NOT_TRACK` and `DISABLE_TELEMETRY` do the
-same. A single session started with the flag cleared reaches them:
+**Artifacts are off when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set**, and also under `-p`, in the Agent SDK and in MCP-server contexts. They need a claude.ai login on a Pro, Max, Ultra, Team or Enterprise plan, and Claude Code 2.1.281+ for a remote-control session (the docs' "Availability" table). On a machine that keeps the flag set, one session started with it cleared reaches them; measured on 2.1.296 for `/design-login` and `/design`, whose `isEnabled` check returned false in `essential-traffic` mode:
 
 ```bash
 claude --settings '{"env":{"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":""}}'
 ```
 
-**In such a session, designs are made with the Artifact tool, not the MCP.** `Artifact` with `action: "quickstart"`,
-`intent: "design"` names the Design type; publishing with its `type_url` creates a canvas, and the canvas is filled
-with `project/canvas.json` plus one `project/<name>.dc.html` per artboard, published with `root` set to the folder
-holding `project/`. The `DesignSync` tool that also appears is for syncing a local component library into a
-design-system project only, never for making a design. The tool description says standalone claude.ai/design closes
-on 2026-12-14, Claude Design now living inside Claude.
+## What stops working at the close
+
+These belong to the standalone site. Each is still worth recognising, because a user or an old config may still hold one:
+
+- **A `claude.ai/design/p/<uuid>` link** to a project moved to Claude "usually opens the artifact in Claude instead" (Help Center, "Move from standalone Claude Design to Claude", read 2026-12-13); what such a link does after the close is unmeasured. Try the link first, and ask the user for the artifact link only if it fails. Chats, comments and public links to standalone projects stay on the old site and are deleted some time after it closes, which leaves a handoff bundle exported before the close as the only copy of a design's chat transcripts.
+- **A user-added design MCP server** (`https://api.anthropic.com/v1/design/mcp`) can no longer read or change standalone projects, and neither can a `/design-login` sign-in or `/design-sync` (Help Center article). It did not work before the close either: it answered `FIRST_PARTY_AUTH_REJECTED` (HTTP 403) on every call, still on Claude Code 2.1.341 on 2026-12-13. The `/design-login` command stores a separate `designOauth` grant (scopes `user:design:read user:design:write`) that only the CLI's own design tool reads, while the generic MCP transport sends the claude.ai login, whose scopes carry no `user:design:*`. The error text says to run `/design-login`, which does not help. Upstream issue anthropics/claude-code#92215 was closed as not planned on 2026-12-05. Remove any such entry, which otherwise fails at every startup: `claude mcp remove {{server-name}} -s user`.
