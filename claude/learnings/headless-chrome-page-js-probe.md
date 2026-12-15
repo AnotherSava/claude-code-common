@@ -68,3 +68,24 @@ directory of its own, on a page served from loopback with focus emulation switch
   call takes an object id from the CDP session it is sent on: an id taken from the page's element handle was
   refused by a session made with `createCDPSession()`, and resolving the node with `Runtime.evaluate` on that
   session worked.
+
+## CDP with no package at all
+
+Where no `puppeteer-core` is installed either, Node's own `WebSocket` (global from Node 22) and `fetch` are enough to
+drive a live dev server's page. Measured 2026-12-14 on Windows with Node 24, against a Next.js dev page:
+
+1. Launch Chrome with `--headless=new --remote-debugging-port=0 --user-data-dir=<a fresh dir under the repo's tmp/>`.
+   Port 0 lets Chrome pick a free port, so none is taken from the ports registry; Chrome writes the port it chose as
+   the first line of `DevToolsActivePort` inside that profile directory, which the script polls for.
+2. `fetch('http://127.0.0.1:<port>/json')` lists the targets; open a `WebSocket` on the `page` target's
+   `webSocketDebuggerUrl` and send `{id, method, params}` messages, matching each reply by `id`.
+3. `Page.navigate`, wait for hydration (a fixed few seconds was enough), then `Runtime.evaluate` with
+   `returnByValue: true` reads or drives the page, and `Page.captureScreenshot` returns base64 PNG.
+
+React's value tracker makes a controlled input ignore `el.value = x` followed by an `input` event (documented React
+behaviour; the plain assignment was not tried here). Set it through the prototype's setter instead, then dispatch:
+`Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, x)` and
+`el.dispatchEvent(new Event('input', { bubbles: true }))`. That ran the component's `onChange` on a `type="date"`
+input and re-rendered the label that depended on it.
+
+Kill the spawned Chrome and delete the profile directory in a `finally`, so a failed probe leaves neither behind.
