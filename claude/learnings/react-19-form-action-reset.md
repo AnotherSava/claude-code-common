@@ -28,7 +28,30 @@ Key the select on the stored value, so a changed value remounts it and the mount
 A controlled select (`value` plus state) also works, but it turns a server-rendered form into a client
 component for no other reason.
 
-## Not established
+## A controlled checkbox snaps back too, and keying on the value does not help
 
-Whether `<input type="checkbox" defaultChecked>` has the same problem was not measured. React does write
-`defaultChecked` through on update for inputs, so it is probably fine, but check before relying on it.
+Measured 2026-12-14 on React 19.2.8 in headless Chromium: a grid of checkboxes rendered with `checked` from
+`useState`, inside a `<form action={…}>` that auto-submits on each toggle. After the action finished, the box
+just ticked showed unticked again within 200 ms while React's state, and the saved row, still held it as ticked.
+The native `form.reset()` restores each input's `defaultChecked`, which React wrote at mount, and React does not
+re-assert `checked` afterwards because its own state never changed. The next click then looks like it did
+nothing, which users describe as "it registers several clicks".
+
+Keying the input on its own value does not help here: the value did not change, so nothing remounts. Remount on
+the reset itself instead:
+
+```tsx
+const [resets, setResets] = useState(0);
+const table = useRef<HTMLTableElement>(null);
+useEffect(() => {
+  const form = table.current?.closest('form');
+  if (!form) return;
+  const redraw = () => setResets((count) => count + 1);
+  form.addEventListener('reset', redraw);
+  return () => form.removeEventListener('reset', redraw);
+}, []);
+// <input key={resets} type="checkbox" checked={checked.has(key)} … />
+```
+
+Text inputs in the same form were not affected in that page, since their values were uncontrolled and
+re-rendered with the saved value.
