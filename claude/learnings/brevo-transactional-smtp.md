@@ -26,6 +26,13 @@ manage your SMTP keys" and "Create and manage your API keys" help articles, read
 sign-in service whose users mostly come in by passkey can go that long without mailing a code, and would find its
 key off the next time it needs one.
 
+An app that only mails now and then can keep its key alive itself with one read-only call a day, for example
+`GET https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1` with the `api-key` header. Whether a
+read call resets the 90-day clock is Brevo's stated rule ("without a successful call or send"), not measured.
+
+A restricted API key that only sends needs **Transactional email: All** on the key form: that row offers None or
+All, with no read/write step in between, and every other row can stay on None (form seen 2026-12-14).
+
 ## The relay
 
 - The host is `smtp-relay.brevo.com`. Ports 587 and 2525 take STARTTLS and port 465 takes implicit TLS. The key
