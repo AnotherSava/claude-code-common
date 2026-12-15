@@ -35,6 +35,8 @@ Strip UI chrome that repeats or explains what the interface already shows. Corre
 
 - **A terminal status line leaves out the universal key hint** (2026-12-02). The remote tab's reconnect countdown read `attempt 9 in 21s · Ctrl-C to stop`; when Enter-to-retry was added, the owner had the Ctrl-C hint cut as obvious, leaving `· Enter to retry now`. A key hint earns its place only when the key does something specific to this screen that nobody would guess.
 
+- **An edit field opens on the current value, and a pick-or-type value is one field** (2026-12-14). A per-convention Name field showed the convention's name as a placeholder with a hint line ("Leave it empty for the convention's own…") under it; the owner had it prefilled with the current name, the hint removed, and the caret placed at the end rather than the start. The same dialog's sign-up name was a select with an "Other…" option that revealed a text box; it became one text field with its own ▾ list of the person's names. A native `datalist` was not enough: with an empty list it rendered as a bare text box.
+
 **Why:** the owner is the only user and already knows what the app does. Prose and duplicated indicators cost scanning effort without adding information, and they pad every control with vertical space.
 
 **How to apply:** ship the label and the control; add explanation only if asked. Never encode *state* in placeholder text — grey bullets in a token field read as an example value, not as "a secret is stored" (use a badge for state, and keep placeholders for examples/instructions). When a hint feels necessary, that is usually a sign the label is wrong. Related: [[feedback_sentence_case_ui]], [[feedback_no_underline_links]], [[feedback_about_what_not_how]].
