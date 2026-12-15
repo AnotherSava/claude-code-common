@@ -101,7 +101,7 @@
 - [A mirror carries the exceptions](feedback_mirror_carries_the_exceptions.md) — a rule's short form carries its carve-outs or it reads as absolute
 - [Rehearsals must not mimic the real signal](feedback_rehearsal_must_not_mimic.md) — a test must be unmistakable in the part read first (subject line), and must not consume the real alert's rate limit
 - [Name with a metaphor in a shared namespace](feedback_name_with_metaphor.md) — a vivid name is safer than a category word; nobody accidentally picks a metaphor, and `ingress` is already Docker Swarm's
-- [Local deploys come with a URL](feedback_local_deploy_give_url.md) — reporting a site runs locally without its address isn't a report; give scheme+host+port+path, link the page that matters, and say whether it's still up
+- [Local deploys come with a URL](feedback_local_deploy_give_url.md) — reporting a site runs locally without its address isn't a report; give scheme+host+port+path as a markdown link, never a bare URL, link the page that matters, and say whether it's still up
 - [Contribution ≠ mitigation](feedback_contribution_vs_mitigation.md) — label an upstream bug report/PR comment as helping the project; never list it under "what to do" about the user's own problem
 - [Guard input must survive the event](guard_input_must_survive_the_event.md) — a teardown guard can't key on a live-process signal; test an `unknown → permit` fallback against a *known* owner
 - [Sync watermark matches append order](sync_watermark_matches_append_order.md) — gate replication on an append `seq`, not event time, unless one sequential writer guarantees monotonic timestamps
