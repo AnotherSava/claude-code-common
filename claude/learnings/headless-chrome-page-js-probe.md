@@ -82,10 +82,12 @@ drive a live dev server's page. Measured 2026-12-14 on Windows with Node 24, aga
 3. `Page.navigate`, wait for hydration (a fixed few seconds was enough), then `Runtime.evaluate` with
    `returnByValue: true` reads or drives the page, and `Page.captureScreenshot` returns base64 PNG.
 
-React's value tracker makes a controlled input ignore `el.value = x` followed by an `input` event (documented React
-behaviour; the plain assignment was not tried here). Set it through the prototype's setter instead, then dispatch:
+React's value tracker makes a controlled input ignore `el.value = x` followed by an `input` event (React behaviour
+known from its source and GitHub issues, not its docs; the plain assignment was not tried here). Set it through
+the prototype's setter instead, then dispatch:
 `Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, x)` and
 `el.dispatchEvent(new Event('input', { bubbles: true }))`. That ran the component's `onChange` on a `type="date"`
-input and re-rendered the label that depended on it.
+input and re-rendered the label that depended on it. The same setter recipe, its `<textarea>` variant and the
+optional `change` dispatch are in `playwright-mui-react.md`.
 
 Kill the spawned Chrome and delete the profile directory in a `finally`, so a failed probe leaves neither behind.
