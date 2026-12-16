@@ -2,6 +2,22 @@
 
 Driving UptimeRobot (v2 API) to watch a set of hostnames for the right content, not only for a 200.
 
+## When a healthchecks.io heartbeat fits instead
+
+Choose the monitor by which side can reach the other:
+
+- **An UptimeRobot keyword monitor** fits anything with a public URL. It fetches the URL from outside and reports
+  a host that is up and serving nothing, such as a proxy that failed to start after a reboot. Every job on that
+  host keeps running through such an outage, so a heartbeat stays green.
+- **A healthchecks.io check** (the `heartbeat` skill) fits anything with no public URL, and any question of
+  whether something ran: a scheduled job, or a bot or daemon on a workstation. The process pings while it is
+  alive and the check alerts when the pings stop. healthchecks.io's docs say it only listens for pings, so it
+  reports nothing about whether a site answers.
+
+A host that serves sites and runs scheduled jobs takes both. A process on a workstation takes the heartbeat
+alone. UptimeRobot sells heartbeat monitors too; a third-party comparison read on 2026-12-10 says they are
+paid-only, which UptimeRobot's own pages did not confirm.
+
 ## Key and plan
 
 - Monitors can only be created with the **Main API key** (Integrations & API → API). Read-only and
