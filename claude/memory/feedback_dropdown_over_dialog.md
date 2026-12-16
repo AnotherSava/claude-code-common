@@ -23,5 +23,8 @@ Render the list outside the dialog's box when the dialog or any ancestor has a `
 for fixed descendants, so the list is positioned and clipped against the dialog again (a dialog centred
 with `translate(-50%, -50%)` is the common case). Portal it to `document.body`, except inside a native
 `<dialog>` opened with `showModal()`, where content outside the dialog sits under the top layer and is
-inert; give the list the `popover` attribute there, which puts it in the top layer above the dialog.
+inert; there, give the list the `popover` attribute and open it with `showPopover()`, which moves it to
+the top layer above the dialog (the attribute alone only hides it). The popover's default style centres it
+with `inset: 0` and `margin: auto`, so set `inset: auto` and `margin: 0` before placing it from the field's
+rectangle.
 This is the CSS specification's behaviour, not measured in the case above.
