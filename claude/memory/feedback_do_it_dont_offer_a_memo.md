@@ -23,6 +23,13 @@ whether it can be done today. The 2026-10-08 case was a repo with no CI at all, 
 memo on exactly that reasoning while the adoption was one workflow file and a container rehearsal.
 Having answered "yes, reachable", that is the answer.
 
+**Reachable now includes reachable through the owning repo's live session.** A stale file in
+another repo whose session is live gets a message to that session (the `peer` skill), then a read
+of its diff against the evidence once it reports. On 2026-12-13 a reply about a learnings file
+that research had just shown out of date closed with "Updating it belongs to the dotfiles repo's
+session. Memo it?", and the answer was "reach out to it and make sure proper updates as performed".
+See [[peer_messaging]].
+
 **A step that forbids the fix defers it; it does not turn it into a report.** The since-removed `/commit` could change no
 files outside its own sub-skills, so a sibling defect its `/docs-relevance` run found — the same race
 in `cleanup-tauri.sh` that the change set had just fixed elsewhere — was carried as "still open"
