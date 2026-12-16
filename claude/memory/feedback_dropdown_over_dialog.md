@@ -17,3 +17,11 @@ for the list, and the user called it poor.
 **How to apply:** for any list whose length depends on data, place it with fixed positioning from the
 field's bounding rectangle, keep it in place while the dialog scrolls or the window resizes, and give
 it one scroll area. Related: [[feedback_help_text_keeps_its_height]].
+
+Render the list outside the dialog's box when the dialog or any ancestor has a `transform`, `filter`,
+`perspective`, `contain: paint` or `will-change: transform`: each of those becomes the containing block
+for fixed descendants, so the list is positioned and clipped against the dialog again (a dialog centred
+with `translate(-50%, -50%)` is the common case). Portal it to `document.body`, except inside a native
+`<dialog>` opened with `showModal()`, where content outside the dialog sits under the top layer and is
+inert; give the list the `popover` attribute there, which puts it in the top layer above the dialog.
+This is the CSS specification's behaviour, not measured in the case above.
