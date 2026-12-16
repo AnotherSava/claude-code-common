@@ -27,4 +27,4 @@ inert; there, give the list the `popover` attribute and open it with `showPopove
 the top layer above the dialog (the attribute alone only hides it). The popover's default style centres it
 with `inset: 0` and `margin: auto`, so set `inset: auto` and `margin: 0` before placing it from the field's
 rectangle.
-This is the CSS specification's behaviour, not measured in the case above.
+This is the behaviour the HTML and CSS specifications define, not measured in the case above.
