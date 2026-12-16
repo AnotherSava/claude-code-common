@@ -11,8 +11,10 @@ Choose the monitor by which side can reach the other:
   host keeps running through such an outage, so a heartbeat stays green.
 - **A healthchecks.io check** (the `heartbeat` skill) fits anything with no public URL, and any question of
   whether something ran: a scheduled job, or a bot or daemon on a workstation. The process pings while it is
-  alive and the check alerts when the pings stop. healthchecks.io's docs say it only listens for pings, so it
-  reports nothing about whether a site answers.
+  alive and the check alerts when the pings stop. On a machine that is not always on, a plain timeout alarms
+  every time the machine is switched off; the `heartbeat` skill's grace derivation gives the predicate to use
+  there (hours up since the last success). healthchecks.io's docs say it only listens for pings, so it reports
+  nothing about whether a site answers.
 
 A host that serves sites and runs scheduled jobs takes both. A process on a workstation takes the heartbeat
 alone. UptimeRobot sells heartbeat monitors too; a third-party comparison read on 2026-12-10 says they are

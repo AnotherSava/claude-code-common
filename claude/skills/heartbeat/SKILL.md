@@ -324,3 +324,5 @@ Where the project has a private inventory of what is monitored, update it there,
 - Do NOT reuse one check for two jobs or two machines, or one project's alert channel for another's
 - Do NOT make the heartbeat able to fail the job it watches
 - Do NOT provision the backup itself — that is `backup`
+- Do NOT use a heartbeat to tell whether a public site answers — that is an UptimeRobot keyword monitor
+  (`~/.claude/learnings/uptimerobot-api.md`)
