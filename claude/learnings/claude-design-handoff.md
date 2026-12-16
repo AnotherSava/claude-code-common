@@ -1,6 +1,6 @@
 # Claude Design handoff bundles → Claude Code implementation
 
-Claude Design (an Anthropic Labs product, launched 2026-04-17, powered by Opus 4.7; an artifact template inside Claude, with its standalone site at claude.ai/design closing on 2026-12-14) is a collaborative visual-design tool: a user mocks up a site/app in HTML/CSS/JS, then exports a **handoff bundle** for a coding agent to implement for real. This is the workflow for consuming one.
+Claude Design (an Anthropic Labs product, launched 2026-04-17, powered by Opus 4.7; an artifact template inside Claude since its standalone site at claude.ai/design closed on 2026-12-14) is a collaborative visual-design tool: a user mocks up a site/app in HTML/CSS/JS, then exports a **handoff bundle** for a coding agent to implement for real. This is the workflow for consuming one.
 
 ## Fetching the bundle
 
@@ -63,9 +63,9 @@ When a user comes back with "this differs from the design," the **handoff bundle
 - **Your own "I changed X" code comments are the other fingerprint.** A note like `/* darkened from the design's medium blue to the accent token for WCAG AA */` records exactly where the port diverged from the prototype — when the user later wants prototype parity, those comments point straight at what to revert (and why it was changed, so you can restore fidelity *and* keep AA, e.g. a paler-but-still-≥4.5:1 token rather than reusing the primary accent).
 - **Distinguish "displays differently" from "behaves differently."** A divergence can be visual (a missing badge), behavioural (explicit apply-to-all vs silent per-field inheritance), or both — name which, and confirm the direction with the user before rewriting interaction, since the original divergence may have been a documented deliberate adaptation.
 
-## Working with Claude Design from Claude Code (from 2026-12-14)
+## Working with Claude Design from Claude Code
 
-The standalone site closes on 2026-12-14 and Claude Design moves into Claude: every new design, design system or slide deck is created as an artifact (Help Center, "Move from standalone Claude Design to Claude", read 2026-12-13). The routes a coding session has:
+Claude Design lives inside Claude: every new design, design system or slide deck is an artifact, and claude.ai/design now opens Claude (Help Center, "Move from standalone Claude Design to Claude", read 2026-12-16). The routes a coding session has:
 
 - **Draw a design with `/design <brief>`** (Claude Code 2.1.265+). It draws artboards on one canvas and publishes the canvas as a Claude Design artifact, which the user opens in a desktop browser to edit; each artboard exports as PNG or PDF. Other templates (Docs, Sheets and the rest) have no command: ask for them by name. Source: the Claude Code artifacts docs, "Draft a design canvas" and "Start an artifact from a template", read 2026-12-13.
 - **Import a design into the codebase with `/design`.** The Help Center says that from Claude Code, `/design` can "create, edit, and sync designs" and "import a design into your codebase" ("Get started with Claude Design", read 2026-12-13). Unmeasured: no session here has run the import, and the Claude Code artifacts docs describe `/design` only as drawing a canvas.
@@ -80,9 +80,10 @@ The standalone site closes on 2026-12-14 and Claude Design moves into Claude: ev
 claude --settings '{"env":{"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC":""}}'
 ```
 
-## What stops working at the close
+## Leftovers from the standalone site
 
-These belong to the standalone site. Each is still worth recognising, because a user or an old config may still hold one:
+The standalone site closed on 2026-12-14, and its projects can no longer be opened there, nor their files fixed or their chats and comments read (Help Center, "Move from standalone Claude Design to Claude", read 2026-12-16). A user or an old config may still hold one of these:
 
-- **A `claude.ai/design/p/<uuid>` link** to a project moved to Claude "usually opens the artifact in Claude instead" (Help Center, "Move from standalone Claude Design to Claude", read 2026-12-13); what such a link does after the close is unmeasured. Try the link first, and ask the user for the artifact link only if it fails. Chats and comments stay on the old site and are deleted some time after it closes, which leaves a handoff bundle exported before the close as the only copy of a design's chat transcripts. Pages published with "Publish as artifact" are already artifacts, and their links keep working.
+- **A project that was never moved** is moved or downloaded from the **Artifacts** page in Claude ("Your library" on Free, Pro, Max and Ultra plans): the "…" menu on the project's row offers "Move to Claude" and "Download project". The article says moving and downloading "won't be available forever", with no date. A moved project's `CLAUDE.md` comes along, but Claude does not follow it unless told to read it.
+- **A `claude.ai/design/p/<uuid>` link.** The article no longer says what such a link opens, and no session here has tried one since the close. Ask the user for the artifact link instead. Chats and comments did not move and are deleted some time after the close, so a handoff bundle exported before it is the only copy of a design's chat transcripts. Pages published with "Publish as artifact" are artifacts, and their links still work.
 - **A user-added design MCP server** (`https://api.anthropic.com/v1/design/mcp`) can no longer read or change standalone projects, and neither can a `/design-login` sign-in or `/design-sync` (Help Center article). It did not work before the close either: it answered `FIRST_PARTY_AUTH_REJECTED` (HTTP 403) on every call, still on Claude Code 2.1.341 on 2026-12-13. The `/design-login` command stores a separate `designOauth` grant (scopes `user:design:read user:design:write`) that only the CLI's own design tool reads, while the generic MCP transport sends the claude.ai login, whose scopes carry no `user:design:*`. The error text says to run `/design-login`, which does not help. Upstream issue anthropics/claude-code#92215 was closed as not planned on 2026-12-05. Remove any such entry, which otherwise fails at every startup: `claude mcp remove {{server-name}} -s user`.
