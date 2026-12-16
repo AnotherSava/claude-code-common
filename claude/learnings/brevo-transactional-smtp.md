@@ -26,9 +26,12 @@ manage your SMTP keys" and "Create and manage your API keys" help articles, read
 sign-in service whose users mostly come in by passkey can go that long without mailing a code, and would find its
 key off the next time it needs one.
 
-An app that only mails now and then can keep its key alive itself with one read-only call a day, for example
-`GET https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1` with the `api-key` header. Whether a
-read call resets the 90-day clock is Brevo's stated rule ("without a successful call or send"), not measured.
+An app that sends through the REST API with an API key and only mails now and then can keep that key alive itself
+with one read-only call a day, for example `GET https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1`
+with the `api-key` header. Whether a read call resets the 90-day clock is Brevo's stated rule ("without a
+successful call or send"), not measured. This does nothing for an SMTP key: the REST API refuses one with `401`,
+and a call made with a separate API key keeps only that API key alive. An app sending through the relay keeps its
+SMTP key alive by sending; whether a relay login with no send counts is not documented on the pages read.
 
 A restricted API key that only sends needs **Transactional email: All** on the key form: that row offers None or
 All, with no read/write step in between, and every other row can stay on None (form seen 2026-12-14).
