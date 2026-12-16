@@ -238,6 +238,7 @@
 - [Inline edit reads as the value](feedback_inline_edit_reads_as_value.md) — one-line field on a read page: aligned, border on hover/focus, saves on blur, Esc reverts, green flash
 - [Prompt messages list the items](feedback_prompt_messages_list_items.md) — at a terminal prompt: one sentence per line, items listed not counted, no script prefix
 - [Help text keeps its height](feedback_help_text_keeps_its_height.md) — a toggle's help text is the same in both states; a resizing dialog keeps its top-left fixed
+- [Long dropdowns open over a dialog](feedback_dropdown_over_dialog.md) — fixed to the window and capped to it, so the dialog never grows a second scroll bar
 - [Redrawn icons keep the original's identity](feedback_redrawn_icons_keep_identity.md) — keep the frame/facets that identify a host's component; drop only what smudges at icon size, and go bigger before going plainer
 - [Empty state names the filter](feedback_empty_state_names_the_filter.md) — say what the filter hid, never that nothing happened; "show everything" is one click away and disproves it
 - [A transient control is sticky for its mount](feedback_transient_control_sticky_for_mount.md) — hide a count-driven nav entry on arrival, never mid-interaction; render-phase state, not an effect
