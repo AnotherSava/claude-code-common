@@ -376,7 +376,7 @@ async function fixModeRecording() {
 
 const polishCalls = (calls, step) => calls.filter(c => c.label === `polish:${step}`)
 const markPrompt = calls => bookmarkCalls(calls)[0]?.prompt || ''
-const CHANGED = { 'clean-code': { changes: [{ file: 'src/app.ts', change: 'removed a dead helper' }], notes: '' }, 'docs-relevance': { changes: [{ file: 'README.md', change: 'renamed the flag' }], notes: 'a page per command would help' } }
+const CHANGED = { 'clean-code': { changes: [{ files: ['src/app.ts'], change: 'removed a dead helper' }], notes: '' }, 'docs-relevance': { changes: [{ files: ['README.md'], change: 'renamed the flag' }], notes: 'a page per command would help' } }
 
 async function polishKept() {
   const { result, calls } = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {}, { polish: { after: AFTER, passes: CHANGED } })

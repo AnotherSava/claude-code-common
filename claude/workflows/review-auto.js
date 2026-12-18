@@ -103,7 +103,9 @@ const COMMAND_REPORT = {
 const POLISH_REPORT = {
   type: 'object',
   properties: {
-    changes: { type: 'array', items: { type: 'object', properties: { file: { type: 'string' }, change: { type: 'string' } }, required: ['file', 'change'] } },
+    // `files` is a list so an edit spanning several files names each one: a comma-joined `file` string once reached the
+    // revert as one path that matched nothing, and left those files polished after the rest were taken back.
+    changes: { type: 'array', items: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, minItems: 1, description: 'each file this change edited, one repo-relative path per entry' }, change: { type: 'string' } }, required: ['files', 'change'] } },
     notes: { type: 'string', description: 'what the skill would have asked the user or suggested without doing, or empty' },
   },
   required: ['changes', 'notes'],
@@ -483,7 +485,7 @@ async function polish() {
   const reports = []
   for (const [skill, steps, lens] of passes) reports.push([skill, lens, await call(polishPrompt(skill, steps), { label: `polish:${skill}`, phase: 'Polish', schema: POLISH_REPORT })])
   for (const [skill, lens, report] of reports) {
-    for (const c of report?.changes || []) result.rows.push({ id: `polish-edit-${result.rows.length + 1}`, round: 'polish', lens, file: c.file, summary: c.change, disposition: 'polish', outcome: 'applied', why: null })
+    for (const c of report?.changes || []) result.rows.push({ id: `polish-edit-${result.rows.length + 1}`, round: 'polish', lens, file: c.files.join(', '), files: c.files, summary: c.change, disposition: 'polish', outcome: 'applied', why: null })
     if (report?.notes) result.notes.push({ skill, notes: report.notes })
   }
   const dead = reports.filter(([, , report]) => !report).map(([skill]) => skill)
@@ -501,7 +503,7 @@ async function polish() {
   async function takeBack(reason) {
     // Only the passes' own edits: a polish review finding names a file it read, which the polish may never have touched.
     const edits = result.rows.filter(r => r.disposition === 'polish')
-    const files = [...new Set(edits.map(r => r.file))]
+    const files = [...new Set(edits.flatMap(r => r.files))]
     const done = await runCommand(`${SCOPE_SCRIPT} revert --repo "${BOOKMARK.repo}" --tree ${before} ${files.map(f => JSON.stringify(f)).join(' ')}`, 'polish:revert', 'Polish')
     const now = await snapshot('polish:reverted')
     edits.forEach(r => { r.outcome = `reverted: ${reason}` })
