@@ -1,6 +1,6 @@
 ---
 name: feedback_check_the_limit_is_real
-description: An accurate report of a limitation is not the end of the work — check whether the system already holds the evidence you said it lacked, whether the general rule you are applying even has its premise here, and whether a later step already owns the work you are offering to do
+description: An accurate report of a limitation is not the end of the work — check whether the system already holds the evidence you said it lacked, whether the general rule you are applying even has its premise here, whether a later step already owns the work you are offering to do, whether another of the user's projects already built it, whether the component performing the action already knows the fact, and, before designing a way to obtain data, whether the app already stores it or a plan in `docs/plans/` already decided it
 metadata:
   type: feedback
 ---
@@ -118,3 +118,17 @@ So locate the action before describing the limit — and when a source says "not
 "currently", carry that scope into the claim rather than rounding it up. See [[feedback_no_guessed_facts]]
 for the general form of widening a supplied fact, and [[feedback_state_the_enforcement_reach]] for the
 mirror case of concluding more broadly than the check you cite.
+
+## A sixth shape: designing a way to obtain data the app already stores
+
+Seen 2026-12-17. Asked to design how other members could enter their own source logins on a setup page, I
+drafted an encrypted per-user credentials table, a token cache keyed by user, and the failure routing it needed.
+Its only use was reading each member's tickets. Oleg asked: *"don't we have a list of all the participants of all
+the events anyways?"* We did. The sync already stored every game's player names without any login. A plan in the
+same repo's `docs/plans/` had already designed matching members against those names, six weeks earlier.
+
+The tell is a design whose purpose is to **obtain** a fact: a new credential, a new API call, a new table. Before
+drafting it, check two places. First, what the app already stores that answers the question (the database, the
+last sync's output). Second, what the repo's own plans already decided about it. Grepping `docs/plans/` for the
+feature's nouns takes seconds, and it would have turned the design question into "finish what the plan
+started".

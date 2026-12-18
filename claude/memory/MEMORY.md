@@ -222,7 +222,7 @@
 - [Windows should never flash](feedback_no_flashing_windows.md) — no console window on the user's desktop, ever; `pythonw` + `CREATE_NO_WINDOW`, and beware the `cmd.exe` fix that undoes it
 - [Docs belong in git, data in the backup](feedback_docs_belong_in_git.md) — a file "protected by nothing" is usually mis-tiered; move it, don't widen the backup to reach it
 - [No invented rationale](feedback_no_invented_rationale.md) {always} — asked to add a rule, record the rule and its replacement; don't supply a "why" you guessed
-- [Check the limit is real](feedback_check_the_limit_is_real.md) {always} — check it isn't already handled: evidence the system holds, a general rule whose premise fails here, work a later step owns, or a sibling project already built
+- [Check the limit is real](feedback_check_the_limit_is_real.md) {always} — check it isn't already handled: what the system or the acting component holds, a premise that fails here, a later step, a sibling project, a plan in docs/plans/
 - [Verify a limitation is reachable](feedback_verify_limitation_reachable.md) {always} — before reporting a gap/caveat, confirm its triggering state can occur in the flow it describes; one for an unreachable state misleads
 - [A denial is not an absence](feedback_denial_is_not_absence.md) — an auth refusal for a guessed identity can't say the host is closed; read the coordinates file's own command before reporting unreachable
 - [Live values = read the system](feedback_live_values_source_of_truth.md) {always} — rates/prices/config/deployed-state change without a commit; read the live source (DB/live page/doppler), never cite a doc snapshot as current
