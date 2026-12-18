@@ -420,6 +420,10 @@ async function polishTakenBack() {
   }
   const silent = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {}, { polish: { after: AFTER, passes: CHANGED }, reviewer: (lens, round) => round === 'polish' ? null : undefined })
   check('a lens silent over the polish reverts it too', silent.result.polish.detail, 'reverted: the bugs lens returned nothing over the polish')
+  const wide = { 'clean-code': { changes: [{ files: ['src/a.ts', 'src/b.ts'], change: 'renamed a helper' }], notes: '' }, 'docs-relevance': { changes: [], notes: '' } }
+  const spread = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {}, { polish: { after: AFTER, passes: wide, gate: { exit_status: 1, output: 'FAILED' } } })
+  check('one polish edit spanning two files reverts each of them by its own path', (polishCalls(spread.calls, 'revert')[0]?.prompt || '').endsWith(`--tree ${BEFORE} "src/a.ts" "src/b.ts"`), true)
+  check('and its row names both', spread.result.triage.find(r => r.disposition === 'polish')?.file, 'src/a.ts, src/b.ts')
   const confirmed = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [], polish: [finding('behaviour', { frequency: 'common' })] }, { 'defect behaviour': verdict(true, true, 'common', 'recoverable') }, { polish: { after: AFTER, passes: CHANGED } })
   check('the confirmed defect is in the table beside the polish it took back', confirmed.result.triage.find(r => r.finding === 'defect behaviour')?.round, 'polish')
   check('the polish edits and the polish review findings carry distinct ids', new Set(confirmed.result.triage.map(r => r.id)).size, confirmed.result.triage.length)
