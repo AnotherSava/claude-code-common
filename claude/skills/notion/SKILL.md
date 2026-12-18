@@ -71,8 +71,9 @@ Use a subshell so the `cd` does not follow you back and misdirect later file wri
 never `python -c`. `PYTHONIOENCODING=utf-8` is not optional on Windows — Notion values carry `→`, the
 reminder marker `‣` and non-ASCII titles, and the default console codec crashes the script.
 
-If the token is missing, `create_client()` exits with instructions; the fix is `doppler login && doppler
-setup` in the toolbox repo, not a config file. There is deliberately no on-disk fallback.
+If the token is missing, `create_client()` exits with instructions; the fix is `doppler login --scope
+"<toolbox repo folder>"` (the doppler skill's scope rule) and `doppler setup` in the toolbox repo, not a
+config file. There is deliberately no on-disk fallback.
 
 ## Anatomy of a v3 call
 

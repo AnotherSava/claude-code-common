@@ -58,9 +58,14 @@ coordinate is a project *and* a config, and under the shard rule the config carr
   creating the branch config. Do not run `doppler projects create`; the cap is reached.
 
 When **Existing projects** reads `UNAVAILABLE`, run `doppler projects` directly. An auth error there
-means the user must run `doppler login` themselves in a real terminal — it is interactive, needs a
-TTY, and fails under Claude Code's `!` prefix with "Incorrect function". If **Doppler CLI** is
-`MISSING`, see `references/project-setup.md` for the per-OS install.
+means the user must log in themselves in a real terminal — it is interactive, needs a TTY, and fails
+under Claude Code's `!` prefix with "Incorrect function". If **Doppler CLI** is `MISSING`, see
+`references/project-setup.md` for the per-OS install.
+
+Every login Claude hands over is for the one folder that needs Doppler, `doppler login --scope
+"<folder>"`, never a bare `doppler login` and never a drive root or `/`: the user chose the narrow
+scope on 2026-12-17. How login scopes resolve, and the symptom of a folder outside every scope, are in
+the `you must provide a token` row of `references/troubleshooting.md`.
 
 ## 2. Always emit the command, never just describe it
 

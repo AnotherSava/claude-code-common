@@ -92,8 +92,9 @@ tool raw then fails fast with the var undefined instead of silently reading a st
 Three steps, and the middle one is the user's:
 
 1. Install the CLI (*Install the CLI*).
-2. **The user runs `doppler login`** in a real terminal. It is interactive, needs a TTY, and fails
-   under Claude Code's `!` prefix with "Incorrect function". Do not try to drive it.
+2. **The user runs `doppler login --scope "<repo folder>"`** in a real terminal, scoped to the repo
+   as `SKILL.md` section 1 requires. It is interactive, needs a TTY, and fails under Claude Code's `!`
+   prefix with "Incorrect function". Do not try to drive it.
 3. Claude runs `doppler setup --no-interactive` in the repo.
 
 ## Migrate a secret that already sits on disk
