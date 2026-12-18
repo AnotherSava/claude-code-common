@@ -54,6 +54,16 @@ So a personal script left on the default *Testing* status stops working a week a
 `invalid_grant` that looks like a broken tool rather than an expired grant. Click **Publish app** to
 move it to **In production**.
 
+**When "Publish app" is greyed out** with "To publish your app, you must complete your configuration
+on the Branding page", while the required Branding fields are all filled, the reported fix (developer
+forum threads, late 2026, none answered by Google) is to fill the fields the form marks optional: an
+**Application home page**, an **Application privacy policy link** and at least one **Authorized
+domain**. A public GitHub page works for both links, with `github.com` as the authorized domain; no
+owned domain or Search Console verification is needed, since that applies only to apps submitted for
+verification. Remove any empty domain row, or Save fails with "Invalid domain: must not be empty".
+As of 2026-12-17 this was relayed to a user setting up gmailctl, and their sign-in then worked, but
+whether the app actually reached In production was not confirmed.
+
 **Verification is a separate thing and is not required.** For sensitive scopes the Console shows "Your
 app requires verification… submit your app for review" — that's a prompt, not a gate. An unverified
 production app works; it shows a "Google hasn't verified this app" interstitial on first consent

@@ -49,6 +49,23 @@ Two ways out:
   — Chrome refuses every download from `mail.google.com`, and auto mode refuses to bridge a private attachment
   through a third-party origin, so the sink has to be one you serve yourself.
 
+## Quota, and reading label state without fetching messages
+
+Read from Google's quota page on 2026-12-17 (`developers.google.com/workspace/gmail/api/guides/quotas`):
+each user gets **6,000 quota units per minute per project**. `messages.get` costs **20** units with
+`format=minimal` or `metadata` and 60 with `full` or `raw`; `messages.list` costs 5 per page of up to
+500 ids; `messages.batchModify` costs 50 and takes up to 1,000 ids. Older material quoting 250 units per
+second and 5 units per `messages.get` is out of date. Standard Tier projects are never billed; the
+Scaled Tier's per-request charges start 2027-04-01 and apply only to projects enrolled in it.
+
+So reading each message's labels one by one runs at about 300 messages a minute. Use `messages.list`
+with both `q` and `labelIds` instead: it returns the messages that match the query *and* carry every
+listed label ID. One list per label gives, for a whole search result, which messages already have that
+label, and the set difference gives which lack it, at 5 units per 500 messages. The gmailctl fork's
+backfill plans exact per-message label changes this way. That `q` and `labelIds` combine as an AND is
+what the API reference says; as of 2026-12-17 the fork had exercised it only against a fake server, not
+live Gmail.
+
 ## Design implication
 
 - Resolve names→ids **where the label list already lives** (e.g. the background service worker / cache layer that already fetched `labels.list`), not in every UI consumer. Benefits:

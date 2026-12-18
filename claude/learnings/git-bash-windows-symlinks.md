@@ -166,3 +166,13 @@ of the silent copies "`ln -s` silently copies" describes. This is the check wort
 dotfiles repo on the other machine" step: the pull updates the repo file, and a
 copy masquerading as a link never moves, so the repo reads current while the
 thing that is actually consulted is stale.
+
+## A cloned repo's symlinks arrive as plain text files
+
+Git for Windows clones with `core.symlinks=false` by default, so a symlink committed in the repo (mode
+`120000` in `git ls-files -s`) is checked out as an ordinary file whose content is the link target's
+path. Anything reading it gets that one line instead of the target's content. Seen 2026-12-17 in a
+gmailctl clone: `testdata/valid/01-nodiff.jsonnet` links to `00-simple.jsonnet`, and the jsonnet parser
+failed on the text `00-simple.jsonnet`, so two upstream integration tests fail on Windows only. That is
+an artifact of the checkout, not a defect in the change under test. Enabling `core.symlinks` needs
+symlink-creation rights (Developer Mode or an elevated prompt) and a fresh checkout of the affected files.
