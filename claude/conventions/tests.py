@@ -1018,6 +1018,30 @@ def fork_cases(gate: Gate, base: str, versions: list[engine.Version]) -> None:
     taken = {name for _, name in check.rules_taken_on(check.rule_versions(), record)}
     gate.ok(set(optional.rules) <= taken, f"and the checker then runs v{optional.number}'s rules")
 
+    # A version adopted while the file it governs was absent can be declined once upstream brings
+    # that file in: the same judgement as a decline at the walk, recorded late.
+    standing = engine.read_record(fork).number
+    gate.ok(not refuses(fork, optional.number, "tracks upstream's toolchain"),
+            f"a fork declines the already-adopted v{optional.number}", record_line(fork))
+    record = engine.read_record(fork)
+    gate.ok(record.number == standing and record.declined == {optional.number: "tracks upstream's toolchain"}
+            and not record.error, "the late decline adds its line and leaves the number where it was", repr(record))
+    taken = {name for _, name in check.rules_taken_on(check.rule_versions(), record)}
+    gate.ok(not set(optional.rules) & taken, f"and the checker stops running v{optional.number}'s rules",
+            f"it runs {sorted(set(optional.rules) & taken)}")
+    gate.ok(bool(refuses(fork, optional.number, "again")), "a late decline of a declined version is refused")
+    late_required = next((v for v in versions if not v.fork_optional and v.number <= standing), None)
+    if late_required is not None:
+        gate.ok(bool(refuses(fork, late_required.number, "upstream's own")),
+                f"a fork may not late-decline v{late_required.number}, which is not optional")
+    else:
+        gate.not_covered("a fork may not late-decline a required version",
+                         f"no required version stands at or below v{standing}")
+    gate.ok(bool(refuses(fork, 0, "nothing")), "a late decline of v0, which no checkout holds, is refused")
+    refused = refuses(plain, optional.number)
+    gate.ok(not refused and bool(refuses(plain, optional.number, "upstream's own")),
+            f"a repo that is not a fork may not late-decline v{optional.number}", refused)
+
     # A rule two versions name keeps running when the earlier one is declined, labelled by the later.
     named = {"shared-rule": [2, 5]}
     gate.ok(check.rules_taken_on(named, engine.Record(5, True, "", "", {2: "x"})) == [(5, "shared-rule")],

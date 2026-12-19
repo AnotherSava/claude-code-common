@@ -172,6 +172,13 @@ each introduces.
   walk never re-offers it. If the user asks to take one on now, read its README as §2 does, perform the
   migration, and run `engine.py adopt "<repo root>" <N>` with that number: the engine accepts a declined
   version below the record, drops its decline line, and leaves the number where it is.
+- **A fork whose checker fails a rule of an adopted `optional: forks` version** can decline that version
+  late. This happens when the fork adopted it while the file it governs was absent, so the rules passed
+  with nothing to check, and then upstream brought the file in. Offer the choice as sub-step 2 of §2
+  does: fix the file here, or decline the version and leave upstream's file as it is. A decline takes the
+  user's reason in their words and runs `engine.py decline "<repo root>" <N> <reason>`. The engine
+  accepts it below the record, under the same fork and `optional: forks` checks, adds the decline line,
+  and leaves the number where it is. It undoes nothing the migration changed.
 - **Status saying this record declines versions but no `upstream` remote is configured** means a clone of a
   fork that never had the remote added — git does not commit remotes. The declines still hold. Before
   walking, tell the user, and ask for the upstream URL to add with `git remote add upstream <url>`, or a
@@ -189,8 +196,8 @@ each introduces.
 
 One version per pass, in number order. Never batch them, never reorder them, and never start the next
 before the current one's number is recorded — a later migration may depend on what an earlier one wrote.
-The engine enforces the order anyway: `adopt` and `decline` take only the current number plus one, the one
-exception being a declined version taken on later, which §1 describes.
+The engine enforces the order anyway: `adopt` and `decline` take only the current number plus one, the two
+exceptions being a declined version taken on later and an adopted one declined later, which §1 describes.
 
 1. **Read the version's README in full first** — `~/.claude/conventions/versions/<NNN-slug>/README.md`,
    every heading, before touching anything. Its four sections are what the rest of this pass runs on:

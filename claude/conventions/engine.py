@@ -439,9 +439,13 @@ def write_record(root: str, number: int, decline: str | None = None) -> list[str
     strength of nothing.
 
     With `decline`, the same step records the version as declined for that reason instead of
-    performed, which only a fork may do and only for a version marked `optional: forks`. A version
-    already declined is the one number allowed at or below the record: adopting it then says its
-    migration has now been performed, so its decline line goes and the number stays where it is.
+    performed, which only a fork may do and only for a version marked `optional: forks`. Two moves
+    leave the number where it is and touch only a decline line. Adopting a version already declined
+    says its migration has now been performed, so its decline line goes. Declining a version already
+    adopted adds one, under the same checks as a decline at the walk: a fork can adopt a version while
+    the file it governs is absent, so its rules pass with nothing to check, and then take that file in
+    from upstream. Whatever the migration changed stays in the tree; the decline only stops the
+    checker holding the fork to that version's rules, and nothing is claimed undone.
     """
     versions = load_versions()
     if not is_repo(root):
@@ -468,24 +472,36 @@ def write_record(root: str, number: int, decline: str | None = None) -> list[str
         del declined[number]
         return [os.path.relpath(_write_number(path, record.number, declined), root).replace(os.sep, "/")]
     if number <= record.number:
-        raise RecordError(f"this repo is already at v{record.number}: the record moves forward only, and a lower "
-                          f"number would claim migrations were undone that were not")
+        if decline is None:
+            raise RecordError(f"this repo is already at v{record.number}: the record moves forward only, and a "
+                              f"lower number would claim migrations were undone that were not")
+        declined[number] = _decline_reason(root, versions, number, decline)
+        return [os.path.relpath(_write_number(path, record.number, declined), root).replace(os.sep, "/")]
     if number != record.number + 1:
         raise RecordError(f"refusing to skip from v{record.number} to v{number}: a walk advances one version at a "
                           f"time, so every number in between is one somebody read")
     if decline is not None:
-        reason = " ".join(decline.split())
-        version = next(v for v in versions if v.number == number)
-        if fork_of(root) is None:
-            raise RecordError(f"only a fork may decline a version — a repo whose `upstream` remote belongs to "
-                              f"someone other than {OWNER} — so v{number} is adopted here or the walk stops")
-        if not version.fork_optional:
-            raise RecordError(f"v{number} ({version.title}) is required in a fork too: its README does not say "
-                              f"`optional: forks`")
-        if not reason:
-            raise RecordError("a decline names its reason, so the fork's judgement is readable in the record")
-        declined[number] = reason
+        declined[number] = _decline_reason(root, versions, number, decline)
     return [os.path.relpath(_write_number(path, number, declined), root).replace(os.sep, "/")]
+
+
+def _decline_reason(root: str, versions: list[Version], number: int, decline: str) -> str:
+    """The reason a decline of `number` records, whitespace normalised, or a RecordError saying why
+    this repo may not decline it. One check for a decline at the walk and a late one, since both
+    record the same judgement."""
+    version = next((v for v in versions if v.number == number), None)
+    if version is None:
+        raise RecordError(f"there is no v{number} in this dotfiles checkout to decline")
+    if fork_of(root) is None:
+        raise RecordError(f"only a fork may decline a version — a repo whose `upstream` remote belongs to "
+                          f"someone other than {OWNER} — so v{number} is adopted here or the walk stops")
+    if not version.fork_optional:
+        raise RecordError(f"v{number} ({version.title}) is required in a fork too: its README does not say "
+                          f"`optional: forks`")
+    reason = " ".join(decline.split())
+    if not reason:
+        raise RecordError("a decline names its reason, so the fork's judgement is readable in the record")
+    return reason
 
 
 # ---------------------------------------------------------------- whose repo this is

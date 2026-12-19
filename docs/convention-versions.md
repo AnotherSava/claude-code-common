@@ -73,7 +73,7 @@ Both conditions are checked when the line is written, and not again. A decline t
 
 **A repo with no file at all is at 0 and has never been asked**, which is a different fact from being at 0, and the notice words the two differently.
 
-`/adopt` is the only thing that writes the record. It refuses to lower the number, to exceed the newest version in this checkout, or to skip — the new number must be the current one plus one, so the record can never claim a migration nobody read. A decline advances the number the same way. Taking on a declined version later is the one write below the number: the migration is performed, its decline line goes, and the number stays.
+`/adopt` is the only thing that writes the record. It refuses to lower the number, to exceed the newest version in this checkout, or to skip — the new number must be the current one plus one, so the record can never claim a migration nobody read. A decline advances the number the same way. Two writes reach below the number, and neither moves it. Taking on a declined version later performs the migration and drops its decline line. Declining an adopted version later adds one, under the same two conditions, for a fork that adopted a version while the file it governs was absent and then took that file in from upstream; whatever the migration changed stays in the tree.
 
 ## The checker
 
