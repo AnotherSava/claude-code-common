@@ -3,7 +3,8 @@ name: upstream-sync
 description: >-
   Catch a fork up with the third-party project it tracks and triage what upstream shipped.
   TRIGGER when: pulling, merging or rebasing upstream changes into a fork with analysis; which upstream
-  changes touch the fork's patches; or which new upstream features are useful.
+  changes touch the fork's patches; which new upstream features are useful; or an upstream feature is wanted
+  in the fork, which takes this whole triage, never a bare sync.
   DO NOT TRIGGER when: the branch only lags its own remote (`/pull`), the repo is not a fork, or filing
   an issue or PR upstream.
 ---
