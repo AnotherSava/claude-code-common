@@ -10,7 +10,12 @@ marker inside a file, so listing the backlog never parses a status:
 
 Each file is a frontmatter block, an `# H1` title, and an optional body. The
 frontmatter carries `created:`, and optionally a `platform:` binding the memo to
-the box that can act on it — absent means either machine, which almost all are:
+the box that can act on it — absent means either machine, which almost all are.
+Two more optional keys record how far a memo has been worked out. `detail: ready`
+says an interview (the /refine skill) has written down enough for a session to
+implement it without asking; absent, the memo is an idea, which is how every
+memo is captured. `needs: user` on a ready memo says carrying it out needs the
+user present — a screenshot, a credential, a window that must open:
 
     ---
     created: 2026-09-12 05:17:22
@@ -42,11 +47,16 @@ in the name, rather than also in a field that could disagree with it.
   memos.py done <n|slug> [<n|slug>…]  move them into done/, resolved before any move
   memos.py reopen <n|slug> […]        move them back out of done/ (n indexes done/)
   memos.py drop <n|slug> […]          delete open memos outright
-  memos.py count                      "<open> open · <done> done", plus how many of the
-                                      open ones this machine's platform cannot act on
+  memos.py ready [--needs user] <n|slug>
+                                      mark a memo ready, refused unless its body has a
+                                      Verification section and no Open questions one
+  memos.py unready <n|slug>           take the ready mark off, back to an idea
+  memos.py count                      "<open> open · <done> done", plus how many open ones
+                                      are ready and how many this machine cannot act on
   memos.py page [--pick] [--width N]  the open backlog as a page: an overlay inside agterm,
                                       else the listing and a tailnet link; --pick adds a
-                                      start and a done choice to each row and acts on them
+                                      start, a refine and a done choice to each row and
+                                      acts on them
   memos.py page --answer <file|->     act on an answer copied from a published page
   memos.py page-or-add [--width N] [<text>…]
                                       what the `memo` shell command runs: `page` with no text,
@@ -90,7 +100,15 @@ STAMP_LEN = len("2026-09-12 21:51")
 # make a directory listing read in order, and several memos closed in one `done 2 4` share a day
 # anyway — the within-day order is what `_slug`'s `-2` suffix settles, not something to encode.
 DONE_DATE_FMT = "%Y-%m-%d"
-CREATED_RE = re.compile(r"^created:[ \t]*(.+?)[ \t]*$", re.M)
+
+
+def _key_re(key: str) -> re.Pattern:
+    """The pattern for one frontmatter line, `key: value`. `_parse` reads a key through it and
+    `_set_fields` rewrites the lines it matches, so the two agree on which line holds the key."""
+    return re.compile(rf"^{key}:[ \t]*(.+?)[ \t]*$", re.M)
+
+
+CREATED_RE = _key_re("created")
 # A memo may name the platform that can act on it, for the minority whose work simply cannot be
 # done from the other box. Absence means either machine, so an unbound backlog — which is most of
 # it — writes and renders byte-identical to before. `os_label()` in the github-status skill maps
@@ -103,7 +121,19 @@ CREATED_RE = re.compile(r"^created:[ \t]*(.+?)[ \t]*$", re.M)
 # named for what it holds.
 PLATFORMS = ("macos", "windows")
 THIS_PLATFORM = {"darwin": "macos", "win32": "windows"}.get(sys.platform, sys.platform)
-PLATFORM_RE = re.compile(r"^platform:[ \t]*(.+?)[ \t]*$", re.M)
+PLATFORM_RE = _key_re("platform")
+# How far a memo has been worked out. Only `ready` and `user` are written, by `cmd_ready`, which is
+# the one writer: /refine runs it at the end of an interview, after a cold read found nothing left
+# to ask. A value that reached a file by hand renders verbatim, as an unknown platform does. The
+# shepherd's herd brief reads both keys by these names, to run ready memos first and skip the ones
+# that need the user, so a rename here is a rename there.
+DETAIL_RE = _key_re("detail")
+NEEDS_RE = _key_re("needs")
+READY = "ready"
+NEEDS = ("user",)
+# The body sections a ready memo must and must not hold, as `## ` headings. /refine writes them;
+# `cmd_ready` is what refuses a memo whose interview has not finished.
+VERIFICATION, OPEN_QUESTIONS = "verification", "open questions"
 TITLE_MAX = 90
 # A title ends at the first spaced en/em dash, or where a sentence closes and a new one opens.
 # The lookbehind requires a word character before the period so `hosts/<host>/.env — X` and
@@ -114,7 +144,7 @@ RESERVED = {"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(1, 10)} | {f
 # The page of rows that `page` shows the backlog on, and what a row of it can be set to. The first is every row's
 # preset, so an untouched page changes nothing.
 PICKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts", "review_picker.py")
-PICKS = ("leave", "start", "done")
+PICKS = ("leave", "start", "refine", "done")
 
 
 class Memo(NamedTuple):
@@ -125,6 +155,8 @@ class Memo(NamedTuple):
     body: str
     done: bool
     platform: str
+    detail: str = ""
+    needs: str = ""
 
     @property
     def stamp(self) -> str:
@@ -133,8 +165,9 @@ class Memo(NamedTuple):
 
     @property
     def tag(self) -> str:
-        """The marker a listing puts in front of the title, empty for an unbound memo."""
-        return f"[{self.platform}] " if self.platform else ""
+        """The markers a listing puts in front of the title, empty for an unbound idea."""
+        marks = [self.platform, self.detail, f"needs {self.needs}" if self.needs else ""]
+        return "".join(f"[{mark}] " for mark in marks if mark)
 
     @property
     def elsewhere(self) -> bool:
@@ -166,25 +199,32 @@ def _field(block: str, pattern: re.Pattern) -> str:
     return match.group(1) if match else ""
 
 
+def _frontmatter(raw: str) -> tuple[str, str] | None:
+    """A memo file split into its frontmatter block and the text after it, or None when it has none."""
+    end = raw.find("\n---\n", 3) if raw.startswith("---\n") else -1
+    return (raw[4:end], raw[end + 5:]) if end != -1 else None
+
+
 def _parse(path: str, done: bool) -> Memo:
     with open(path, encoding="utf-8") as fh:
         raw = fh.read()
-    created, platform, rest = "", "", raw
-    if raw.startswith("---\n"):
-        end = raw.find("\n---\n", 3)
-        if end != -1:
-            block, rest = raw[4:end], raw[end + 5:]
-            created = _field(block, CREATED_RE)
-            # Folded on the way in, so a hand-edited `platform: Windows` reads as the same binding
-            # `add` would have written. An unknown value is kept verbatim rather than dropped: it
-            # renders in every listing, which is how a typo gets noticed instead of silently
-            # meaning "either machine".
-            platform = _field(block, PLATFORM_RE).casefold()
+    created, platform, detail, needs, rest = "", "", "", "", raw
+    split = _frontmatter(raw)
+    if split:
+        block, rest = split
+        created = _field(block, CREATED_RE)
+        # Folded on the way in, so a hand-edited `platform: Windows` reads as the same binding
+        # `add` would have written. An unknown value is kept verbatim rather than dropped: it
+        # renders in every listing, which is how a typo gets noticed instead of silently
+        # meaning "either machine".
+        platform = _field(block, PLATFORM_RE).casefold()
+        detail = _field(block, DETAIL_RE).casefold()
+        needs = _field(block, NEEDS_RE).casefold()
     lines = rest.lstrip("\n").splitlines()
     head = lines[0] if lines else ""
     title = head[2:].strip() if head.startswith("# ") else head.strip()
     body = "\n".join(lines[1:]).strip("\n")
-    return Memo(path, os.path.splitext(os.path.basename(path))[0], created, title, body, done, platform)
+    return Memo(path, os.path.splitext(os.path.basename(path))[0], created, title, body, done, platform, detail, needs)
 
 
 def _load() -> list[Memo]:
@@ -495,6 +535,74 @@ def cmd_drop(args: list[str]) -> None:
     cmd_count([])
 
 
+def _set_fields(memo: Memo, fields: dict[str, str | None]) -> None:
+    """Rewrite named frontmatter keys of one memo in place: a value replaces or appends the line, None removes it.
+
+    Only the named lines change, so a key this module does not read survives, as it does in `_parse`.
+    """
+    with open(memo.path, encoding="utf-8") as fh:
+        raw = fh.read()
+    split = _frontmatter(raw)
+    if not split:
+        sys.exit(f"{os.path.basename(memo.path)} has no frontmatter block to mark")
+    block, rest = split
+    lines = block.split("\n")
+    for key, value in fields.items():
+        pattern = _key_re(key)
+        at = [i for i, line in enumerate(lines) if pattern.match(line)]
+        for i in reversed(at):
+            del lines[i]
+        if value is not None:
+            lines.insert(at[0] if at else len(lines), f"{key}: {value}")
+    with open(memo.path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("---\n" + "\n".join(lines) + "\n---\n" + rest)
+
+
+def _sections(body: str) -> dict[str, str]:
+    """The body's `## ` sections, keyed by folded heading, each holding the text under it."""
+    found: dict[str, list[str]] = {}
+    current: list[str] | None = None
+    fenced = False
+    for line in body.splitlines():
+        # A `## ` line inside a code fence is quoted text, not a heading: a memo quoting
+        # `## Open questions` in a snippet would otherwise be refused by `cmd_ready`.
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+        if line.startswith("## ") and not fenced:
+            current = found.setdefault(line[3:].strip().casefold(), [])
+        elif current is not None:
+            current.append(line)
+    return {heading: "\n".join(text).strip() for heading, text in found.items()}
+
+
+def cmd_ready(args: list[str]) -> None:
+    """Mark a memo ready, setting `needs:` to exactly what this call names.
+
+    The refusals are the interview's exit conditions held in code: a memo with no way to prove it
+    done, or with questions still written down as open, is an idea however much detail it holds.
+    """
+    flag = _take_flag(args, "--needs")
+    needs = flag.casefold() if flag is not None else None
+    if needs is not None and needs not in NEEDS:
+        sys.exit(f"unknown --needs {flag!r} — one of: {', '.join(NEEDS)}")
+    memo = _select(args)
+    sections = _sections(memo.body)
+    if not sections.get(VERIFICATION):
+        sys.exit(f"not marked ready: {memo.title!r} has no Verification section saying how it is proven done")
+    if OPEN_QUESTIONS in sections:
+        sys.exit(f"not marked ready: {memo.title!r} still has an Open questions section")
+    _set_fields(memo, {"detail": READY, "needs": needs})
+    print(f"ready: {memo.title}" + (f" (needs {needs})" if needs else ""))
+    cmd_count([])
+
+
+def cmd_unready(args: list[str]) -> None:
+    memo = _select(args)
+    _set_fields(memo, {"detail": None})
+    print(f"back to an idea: {memo.title}")
+    cmd_count([])
+
+
 def _epoch(created: str) -> float:
     """A stored `created:` stamp as epoch seconds, or 0 where it does not parse, which a page draws as no age."""
     for layout in (TS_FMT, TS_FMT[:-3]):
@@ -529,7 +637,8 @@ def _page_spec(memos: list[Memo], pick: bool, title: str) -> dict:
 
 
 def _apply_answer(answer: object) -> None:
-    """Carry out a page's answer: close each memo set to `done`, and print each one set to `start` in full.
+    """Carry out a page's answer: close each memo set to `done`, name each set to `refine`, and print the one set to
+    `start` in full.
 
     Every slug is matched exactly against the open backlog, and before anything moves. `_resolve` also accepts part
     of a slug, which suits a name typed by hand and is wrong here: an answer naming a memo that has since been closed
@@ -549,17 +658,23 @@ def _apply_answer(answer: object) -> None:
         sys.exit(f"nothing was changed, because these are no longer open: {', '.join(gone)}")
     done = [memo for memo in memos if choices.get(memo.slug) == "done"]
     start = [memo for memo in memos if choices.get(memo.slug) == "start"]
+    refine = [memo for memo in memos if choices.get(memo.slug) == "refine"]
+    def named(pick: str, memo: Memo) -> str:
+        return f"{pick}: {memo.tag}{memo.title}\nslug: {memo.slug}" + (f"\nnote: {notes[memo.slug]}" if notes.get(memo.slug) else "")
+
     _close(done)
     for memo in done:
         if notes.get(memo.slug):
             print(f"note on the closed {memo.title!r}: {notes[memo.slug]}")
+    # Before `start`, which begins a task: the interviews are done first, while the user is at the page.
+    for memo in refine:
+        print(named("refine", memo))
     for memo in start:
-        print(f"start: {memo.tag}{memo.title}\nslug: {memo.slug}" + (f"\nnote: {notes[memo.slug]}" if notes.get(memo.slug) else "")
-              + (f"\n\n{memo.body}\n" if memo.body else ""))
+        print(named("start", memo) + (f"\n\n{memo.body}\n" if memo.body else ""))
     for memo in memos:
-        if notes.get(memo.slug) and memo not in done and memo not in start:
+        if notes.get(memo.slug) and choices.get(memo.slug) not in ("done", "start", "refine"):
             print(f"note on {memo.title!r} ({memo.slug}), left open: {notes[memo.slug]}")
-    if not (done or start or notes):
+    if not (done or start or refine or notes):
         print("nothing picked")
     cmd_count([])
 
@@ -631,11 +746,14 @@ def cmd_page_or_add(args: list[str]) -> None:
 
 def cmd_count(args: list[str]) -> None:
     memos = _load()
-    # A subset of the open count, not a filter of it — nothing anywhere hides a memo bound
-    # elsewhere. It is said here because `count` is printed alone as the /memo skill's Context
-    # line and after every mutating command, where no listing is on screen to carry the tags.
+    # Subsets of the open count, not filters of it — nothing anywhere hides a memo bound
+    # elsewhere or one still an idea. They are said here because `count` is printed alone as
+    # the /memo skill's Context line and after every mutating command, where no listing is on
+    # screen to carry the tags.
     elsewhere = sum(1 for m in memos if not m.done and m.elsewhere)
-    note = f" ({elsewhere} not for {THIS_PLATFORM})" if elsewhere else ""
+    ready = sum(1 for m in memos if not m.done and m.detail == READY)
+    parts = [part for part in (f"{ready} ready" if ready else "", f"{elsewhere} not for {THIS_PLATFORM}" if elsewhere else "") if part]
+    note = f" ({', '.join(parts)})" if parts else ""
     print(f"{sum(1 for m in memos if not m.done)} open · {sum(1 for m in memos if m.done)} done{note}")
 
 
@@ -704,7 +822,8 @@ def _refuse_if_single_file_backlog() -> None:
 def main() -> None:
     cmd, *rest = (sys.argv[1:] or ["list"])
     handlers = {"add": cmd_add, "list": cmd_list, "show": cmd_show, "path": cmd_path, "page": cmd_page,
-                "page-or-add": cmd_page_or_add, "done": cmd_done, "reopen": cmd_reopen, "drop": cmd_drop, "count": cmd_count}
+                "page-or-add": cmd_page_or_add, "done": cmd_done, "reopen": cmd_reopen, "drop": cmd_drop, "ready": cmd_ready,
+                "unready": cmd_unready, "count": cmd_count}
     handler = handlers.get(cmd)
     if not handler:
         sys.exit(f"usage: memos.py {{{'|'.join(handlers)}}}")

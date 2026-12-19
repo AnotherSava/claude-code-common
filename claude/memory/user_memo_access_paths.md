@@ -1,17 +1,18 @@
 ---
 name: Memos are reached through the wrapper and the skill, never the CLI
-description: the memo backlog is used via the `memo` shell command and the /memo skill; memos.py is not typed by hand, so invest in those two surfaces
+description: the memo backlog is used via the `memo` shell command, the /memo skill and the /refine skill; memos.py is not typed by hand, so invest in those surfaces
 metadata:
   type: user
 ---
 
-The memo backlog has two surfaces in daily use, and the script under them has none. The `memo`
+The memo backlog has three surfaces in daily use, and the script under them has none. The `memo`
 shell command — a bash and a PowerShell function and a script on macOS, all documented in
 `learnings/shell-environment.md` — is the model-free path. Each hands its arguments to `memos.py
 page-or-add`, which files them as a memo or, given none, shows the backlog as a page over the session
 or, outside agterm, as the listing with a link to that page. Everything else (`done`, `reopen`,
 `show`, `path`, `drop`) arrives through the `/memo` skill, which is where the model does the
-typing. `memos.py` is not invoked by hand.
+typing; `ready` arrives through the `/refine` interview, and `unready` through `/memo` when
+implementing a ready memo reopens a decision. `memos.py` is not invoked by hand.
 
 So weigh work on the backlog accordingly. A defect in the wrapper is on the path used every day —
 which is what makes the silent comma and backtick corruption in the PowerShell half worth fixing

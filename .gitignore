@@ -50,6 +50,7 @@ claude/skills/github-status/config/
 claude/skills/publish-chrome-extension/config/
 !claude/skills/pull/
 !claude/skills/reflect/
+!claude/skills/refine/
 !claude/skills/release/
 !claude/skills/repo-status/
 !claude/skills/reset/

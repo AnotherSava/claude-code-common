@@ -23,10 +23,14 @@ directory entry disagree.
                    filters, so a number still indexes what a listing showed; an unbound memo must
                    write the bytes it wrote before the field existed; and a value that reached the
                    file by hand renders rather than being read as "either machine".
-  the page         `page` shows the backlog as rows a reader can set to start or done, and the answer
-                   can come back much later, pasted from a published page. So a row is keyed by slug,
-                   an answer is matched exactly and whole before anything moves, and a stale one
-                   moves nothing.
+  detail marks     `detail: ready` and `needs: user` are written only by `ready`, which refuses a
+                   memo with no Verification section or with Open questions still in it. Both
+                   render as tags, `unready` takes the first off and leaves the second, and a
+                   memo that carries neither writes the bytes it always did.
+  the page         `page` shows the backlog as rows a reader can set to start, refine or done, and
+                   the answer can come back much later, pasted from a published page. So a row is
+                   keyed by slug, an answer is matched exactly and whole before anything moves, and
+                   a stale one moves nothing.
   the shell entry  Every `memo` wrapper runs `page-or-add`, which shows the page when given no text
                    and files all of it otherwise, so a memo opening on `add` or `count` keeps the word.
 
@@ -375,6 +379,44 @@ def main() -> int:
         check("open_memos carries the binding through",
               [(m.platform, m.elsewhere) for m in b.open_memos()], [(HERE, False)])
 
+        # --- detail marks: written by `ready` alone, refused until the interview has finished -------------
+        b = Backlog(stack)
+        b.write("idea.md", "An idea", body="Just a thought.")
+        rc, out, err = b.run("ready", "1")
+        check("a memo with no Verification section is not marked ready",
+              (rc, "Verification" in err, "detail:" in b.body("idea.md")), (1, True, False))
+        b.write("half.md", "Half done", created="2026-09-02 10:00:00",
+                body="## Goal\n\nX.\n\n## Verification\n\nRun it.\n\n## Open questions\n\n- Which box?")
+        rc, out, err = b.run("ready", "half")
+        check("nor one still holding Open questions", (rc, "Open questions" in err), (1, True))
+        b.write("empty.md", "Empty check", created="2026-09-03 10:00:00", body="## Verification\n\n## Out of scope\n\nY.")
+        check("nor one whose Verification section is empty", b.run("ready", "empty")[0], 1)
+        b.write("quoted.md", "Quotes a heading", created="2026-09-04 10:00:00",
+                body="```markdown\n## Open questions\n```\n\n## Verification\n\nRun it.")
+        check("a heading quoted inside a code fence is not a section", b.run("ready", "quoted")[0], 0)
+
+        b = Backlog(stack)
+        b.write("spec.md", "Specced", platform=OTHER, body="Original text.\n\n## Verification\n\nRun the suite.")
+        rc, out, err = b.run("ready", "--needs", "user", "spec")
+        check("a finished memo is marked ready and needing the user", rc, 0)
+        check("both marks go in the frontmatter beside the others",
+              b.body("spec.md").startswith(f"---\ncreated: 2026-09-01 10:00:00\nplatform: {OTHER}\ndetail: ready\nneeds: user\n---\n"))
+        check("and the body is untouched", b.body("spec.md").endswith("Original text.\n\n## Verification\n\nRun the suite.\n"))
+        check("list tags it after the platform", f" — [{OTHER}] [ready] [needs user] Specced" in b.run("list")[1])
+        check("show tags it", f"[{OTHER}] [ready] [needs user] Specced" in b.run("show", "1")[1])
+        check("count says how many are ready", b.run("count")[1], f"1 open · 0 done (1 ready, 1 not for {HERE})")
+        row = memos._page_spec(b.open_memos(), True, "Memos")["blocks"][0]["rows"][0]
+        check("the page row carries the tags", row["memo"], f"[{OTHER}] [ready] [needs user] Specced")
+        b.run("ready", "spec")
+        check("marking ready again without --needs drops that mark", "needs:" not in b.body("spec.md"))
+        b.run("ready", "--needs", "user", "spec")
+        rc, out, err = b.run("unready", "spec")
+        check("unready takes the ready mark off and keeps the other",
+              (rc, "detail:" in b.body("spec.md"), "needs: user" in b.body("spec.md")), (0, False, True))
+        check("and the memo counts as an idea again", b.run("count")[1], f"1 open · 0 done (1 not for {HERE})")
+        rc, out, err = b.run("ready", "--needs", "someone", "spec")
+        check("an unknown --needs is refused", (rc, "unknown --needs" in err, "detail:" in b.body("spec.md")), (1, True, False))
+
         # --- a flag word inside a memo's own prose is not a flag ----------------------------------------
         b = Backlog(stack)
         b.run("add", "use", "--title", "to", "name", "a", "memo")
@@ -438,6 +480,7 @@ def main() -> int:
               [(row["id"], row["label"]) for row in block["rows"]], [("memo-4", "1"), ("memo-3", "2"), ("memo-2", "3"), ("memo-1", "4")])
         check("every row is preset to change nothing, and start is held by one row at a time",
               ({row["choice"] for row in block["rows"]}, block["single"]), ({"leave"}, "start"))
+        check("a row can be set to refine", block["rows"][0]["choices"], ["leave", "start", "refine", "done"])
         check("a memo's body is its row's detail, and its capture time the row's age",
               (block["rows"][0]["detail"], block["rows"][0]["captured"] > 0), ("PRECIOUS BODY", True))
         shown = memos._page_spec(b.open_memos(), False, "Memos")["blocks"][0]
@@ -449,6 +492,11 @@ def main() -> int:
         check("and prints the memo to start in full, under its note",
               "start: Memo 3\nslug: memo-3\nnote: first half only\n\nPRECIOUS BODY" in out)
         check("and leaves the rest open", b.titles(), ["Memo 3", "Memo 4"])
+
+        rc, out, err = b.answer({"choices": {"memo-4": "start", "memo-3": "refine"}, "notes": {"memo-3": "ask about scope"}})
+        check("a memo set to refine is named with its slug and note, before the one to start",
+              (rc, out.startswith("refine: Memo 3\nslug: memo-3\nnote: ask about scope\nstart: Memo 4")), (0, True))
+        check("and nothing set to refine or start moves", b.titles(), ["Memo 3", "Memo 4"])
 
         rc, out, err = b.answer({"choices": {"memo-4": "done", "memo-2": "done"}, "notes": {}})
         check("an answer naming a memo that is no longer open moves nothing",
