@@ -12,3 +12,5 @@ Before proposing that tauri-dashboard adopt an agterm capability, check whether 
 **How to apply:** check agwinterm's tree on its newest branch, by whole word, and the dashboard's agwinterm adapter, before writing the proposal. Name the gap in it, and route the matching form to agwinterm's session as a memo. Related: [[user_windows_agents_viewable_on_windows]].
 
 **Exception, chosen 2026-11-24:** agwinterm's session tint takes `#rrggbb` hex but not the five named colours agterm 0.41.0 added (teal, pink, brown, indigo, mint). Its named set stays at red, orange, yellow, green, blue, purple and gray, so don't route those five names to agwinterm as a parity gap.
+
+**Exception, chosen 2026-12-19:** the memos sidebar panel, built on agterm 0.48.0's `sidebar panel`, is adopted on macOS only. It is a convenience over `memos.py page`, which already works on both machines, and agwinterm has no sidebar panel. Don't route it to agwinterm as a parity gap.
