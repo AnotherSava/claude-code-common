@@ -573,6 +573,11 @@ headless agent a peer session was testing against. Only starting Claude Code wit
 `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1` in its environment turns this off; setting the variable from
 a shell command inside the session has no effect.
 
+Run a bounded job that would otherwise go to the background, such as a test gate, in the foreground with
+the 600000 ms timeout. A foreground call keeps the session busy, so the reap never reaches it. Measured
+2026-12-18: a project's 6-minute gate was killed twice in the background in one afternoon, then passed in
+the foreground at the same free memory, about 4 GB of 32 GB.
+
 ## MCP server conventions
 
 For projects that also register an MCP server:
