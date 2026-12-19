@@ -33,3 +33,8 @@ on a false premise.
   Here it overturned the entire framing.
 - Applies to a stale local checkout generally — before concluding a file is missing or a doc is
   wrong, confirm the checkout is current. Related: [[feedback_no_guessed_facts]].
+- The dotfiles repo is the standing case, since its skills reach this machine only when pulled:
+  before saying a skill, script or convention has no such concept, fetch it and read the file
+  again. On 2026-12-19 a search of the memo skill found no notion of a "refined" memo while the
+  `/refine` skill and its `detail: ready` field were already pushed from the other machine.
+  Related: [[feedback_uncommitted_is_not_delivered]].
