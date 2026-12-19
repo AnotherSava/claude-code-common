@@ -22,3 +22,4 @@
 - [review-auto keeps whole revert and default agents](review-auto-revert-and-agent-type.md) — per-file polish revert declined, slimmer agentType deferred, 2026-11-18; re-raise only with a new measurement
 - [Repo flags: the value decides](repo-flags-value-decides.md) — a `.claude/repo-flags` key decides by its value, never a default from repo properties; unset asks, or keeps an existing offer and records the answer after a decline (`RELEASES`)
 - [Model shown by terminal tint](model-shown-by-terminal-tint.md) — non-default model = dashboard tints the terminal row purple; a model status line was tried and dropped 2026-11-23, do not re-propose
+- [/memo has no model line](memo-skill-no-model-line.md) — removed `model: haiku` 2026-12-18 so the page hands /refine and start a full model; do not re-add it to cut capture cost
