@@ -1011,9 +1011,10 @@ def fork_cases(gate: Gate, base: str, versions: list[engine.Version]) -> None:
             "and status says the remote is missing rather than calling the record broken")
     run_git(fork, ["remote", "add", "upstream", "https://github.com/someone-else/thing.git"])
 
+    before = engine.read_record(fork).number
     gate.ok(not refuses(fork, optional.number), f"adopting the declined v{optional.number} afterwards is allowed")
     record = engine.read_record(fork)
-    gate.ok(optional.number not in record.declined and not record.error,
+    gate.ok(optional.number not in record.declined and record.number == before and not record.error,
             "and removes its decline line while the number stays", repr(record))
     taken = {name for _, name in check.rules_taken_on(check.rule_versions(), record)}
     gate.ok(set(optional.rules) <= taken, f"and the checker then runs v{optional.number}'s rules")

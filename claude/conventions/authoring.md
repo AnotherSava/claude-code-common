@@ -129,8 +129,9 @@ memory files and the record under `.claude/`, the commit gate that runs the chec
 the `.gitignore` rule that keeps them committable. A fork that declined the gate would never run a
 rule again, required ones included. `docs/convention-requirements.md` carries a column for the field, and the gate asserts the
 two agree. Adding the field to a shipped version passes the edit test above: a decline is offered
-only as a walk reaches the version, so every repo that already adopted it keeps it, and a repo that is
-not a fork never reads the field. Removing it does not pass: a decline is checked only when it is
+as a walk reaches the version, and later only to a fork that chooses one, so every repo that already
+adopted it keeps it unless its fork declines it on purpose, and a repo that is not a fork never reads
+the field. Removing it does not pass: a decline is checked only when it is
 written, so a fork that already declined the version keeps skipping it, now a required one, and
 nothing reports it. Make a version required again with a later version that tells forks to take it on.
 
@@ -230,7 +231,8 @@ that each rule holds on a conforming tree, fails on every violating tree its cas
 route to a finding, where a rule has more than one — and raises rather than passing
 when git cannot answer. It also builds a scratch fork and asserts that only a fork may decline, only
 a version marked `optional: forks`, that a declined version's rules stop running unless a later
-adopted version names them too, and that a fresh clone of the fork with no `upstream` keeps its
-declines. A rule this file builds no trees for prints as NOT COVERED, counted nowhere:
+adopted version names them too, that a fresh clone of the fork with no `upstream` keeps its
+declines, and that a declined version can be taken on later and an adopted one declined later, both
+with the number left where it is. A rule this file builds no trees for prints as NOT COVERED, counted nowhere:
 that is the gate asking for a case, not passing the rule. This repo's `.claude/commit-checks.sh`
 runs it, so a rule that would run in every other repo cannot be committed here untested.

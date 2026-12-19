@@ -338,7 +338,7 @@ def _read_one(path: str) -> Record:
             return broken(f"{rel} could not be parsed (line {line}): v{version} is declined twice.")
         if not 1 <= version <= adopted:
             return broken(f"{rel} could not be parsed (line {line}): v{version} is declined, but the record "
-                          f"stands at v{adopted} and a version is declined only when the walk reaches it.")
+                          f"stands at v{adopted} and a version is declined only once the record has reached it.")
         declined[version] = parts[2].strip()
     return Record(adopted, True, "", "", declined)
 
@@ -388,8 +388,9 @@ def behind(root: str, required: int) -> tuple[int, str] | None:
     thirty-three items sit in the old file, and `add` writes a memo into a directory beside it,
     producing the half-migrated state v1 then refuses to resolve on its own.
 
-    A fork that declined `required` gets the same answer as a repo below it: the format that
-    version defines was never adopted there.
+    A fork that declined `required` gets the same answer as a repo below it, a late decline
+    included: the fork no longer holds itself to that version's format, whatever its migration
+    left in the tree.
 
     None means "go ahead", and it is returned only for a repo this system does not govern — no
     `.git`, a third-party origin, an `exempt` line — because a tool must not refuse to work in a

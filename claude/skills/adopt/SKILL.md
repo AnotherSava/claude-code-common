@@ -322,8 +322,9 @@ Two things to say once the walk is over. If this repo's `.claude/commit-checks.s
 universal rules with them — say so rather than leaving "adopted" to read as "checked from here on". And
 if the record file conflicts on a later pull, both machines walked from the same base: keep the higher
 number, whose migrations are all present in the merged tree. Decline lines need one more look, since
-one machine may have declined a version the other performed: keep a decline only where the merged tree
-does not carry that version's migration, and ask the user where you cannot tell.
+one machine may have declined a version the other performed: keep a decline where the merged tree does
+not carry that version's migration, or where the checker would fail that version's rules without it,
+since a late decline (§1) is made on a migration that stays in the tree. Ask the user where you cannot tell.
 
 ## There is no audit step
 
