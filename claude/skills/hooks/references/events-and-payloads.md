@@ -9,6 +9,7 @@ than guessing what a payload contains or what order events fire in.
 | Event | Cadence | Can block? |
 |---|---|---|
 | `SessionStart`, `SessionEnd` | once per session | no |
+| `Interrupt` | once per interrupted turn (2.1.335+); not while exiting, not on Ctrl+Enter's queued send | no |
 | `UserPromptSubmit`, `Stop`, `StopFailure` | once per turn | `UserPromptSubmit`, and `Stop` (keeps the turn going, through `decision: "block"` or `hookSpecificOutput.additionalContext`) |
 | `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest`, `PermissionDenied` | per tool call | `PreToolUse` only |
 | `FileChanged`, `CwdChanged`, `WorktreeCreate`, `WorktreeRemove`, `Notification`, `ConfigChange`, `InstructionsLoaded`, `DirectoryAdded` | async, off the main loop | no |
@@ -156,8 +157,15 @@ what actually happens or what the user sees.
   `CLAUDE_PROJECT_DIR`.
 - On `SessionStart` the transcript file may not exist yet; treat `ENOENT` as benign.
 - `prompt` appears only on `UserPromptSubmit`; use it verbatim if persisting it.
-- `notification_type` appears only on `Notification`; `source` only on `SessionStart`; `reason`
-  only on `SessionEnd`.
+- `notification_type` appears only on `Notification`; `source` only on `SessionStart` and
+  `Interrupt`; `reason` only on `SessionEnd` and `Interrupt`.
+- `Interrupt` carries `source` (`user`/`session`/`system`) and `reason` (`stop`/`permission_denied`/`rewind`/`other`).
+  An interrupted turn fires no `Stop`.
+- A `SessionStart` with `source: resume` carries `context_tokens`, the context the resume re-sends.
+- `Stop` also carries `model`, `context_window.context_window_size` (2.1.345+), `background_tasks`
+  (each with a `type`; a Monitor is `monitor` from 2.1.329, `shell` before) and `session_crons`, the
+  session's pending `ScheduleWakeup`/`/loop`/`CronCreate` wakeups. Measured 2026-12-19 on 2.1.353 with a
+  headless `claude -p --settings '{"hooks":…}'` run whose hook dumped stdin to a file.
 - `Stop` carries `last_assistant_message`, the reply's final text, and `stop_hook_active`, set when
   a `Stop` hook already continued this turn; a hook that continues the turn checks it to avoid a
   loop.
@@ -173,7 +181,8 @@ controlling TTY, and stdout captured with ESC bytes stripped.
 
 ## What hooks cannot see
 
-There is no hook for a mid-turn user interrupt (ESC), for thinking, or for a terminal resize.
+There is no hook for thinking or for a terminal resize. An Esc-cancel has `Interrupt` (2.1.335+); before
+that it was visible only as a `[Request interrupted by user]` marker in the transcript.
 `Stop` fires *before* the final assistant text is flushed to the transcript — roughly a 350 ms
 race — so a hook that reads the transcript on `Stop` may miss the last message. A hook that needs
 only that message's text reads `last_assistant_message` from the payload instead; for anything else
