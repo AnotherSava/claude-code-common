@@ -42,7 +42,7 @@ Settled, so they are not re-decided each time: an unverified claim is a concern 
 
 Over the budget, in this order: cut a sentence arguing for a decision already made, cut a second example, cut the reasoning behind a fact the reader has no decision riding on. Never cut a defect, a limitation, or an unverified claim.
 
-An observation belonging to a different surface than the one being changed is never dropped. Run it through the admission test. If it changes what they do or believe, it is the closing concern. If it does not, it gets **one line offering to park it** — `Noticed elsewhere: <the thing>. Memo it?` — placed in the body, above the ask, and never written to a memo unasked.
+An observation belonging to a different surface than the one being changed is never dropped. Run it through the admission test. If it changes what they do or believe, it is the closing concern. If it does not, it gets **one line offering the fix**. With no other ask in the reply, that line is the closing ask: `Noticed elsewhere: <the thing>.` ends the reply's last paragraph and `Fix it?` sits alone on the final line. With one, a second question would leave a one-word answer settling only one of them, so the offer goes in the body above the ask as a statement, ``Noticed elsewhere: <the thing>. Reply `fix` to have me fix it.``, and a yes to the closing ask does not cover it. The fix counts as reachable when this session can make it now, or the owning repo's live session can. Only work that cannot happen now, such as another machine with no live session or a decision that is theirs to make, gets the memo offer in its place, `Memo it?` or ``Reply `memo` to park it.`` by the same rule, and a memo is never written unasked.
 
 ## Shape
 

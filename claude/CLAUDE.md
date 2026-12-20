@@ -210,7 +210,7 @@ Cross-project memories live in `~/.claude/memory/`, indexed once in `~/.claude/m
 - [No null-result lines](~/.claude/memory/feedback_no_null_result_lines.md) — leave a step out of a report when it had nothing to do; "nothing to watch" lines are noise
 - [Fix the class, not the instance](~/.claude/memory/feedback_fix_the_class_not_the_instance.md) — a defect in one member of an already-enumerated set is a defect in the set; find the list and check all of it
 - [A gap in a gate is a fix, not a memo](~/.claude/memory/feedback_gap_in_a_gate_is_a_fix.md) — a blind spot in a check the project already runs gets that check extended; parking it re-files the same class every review
-- [Do it, don't offer a memo](~/.claude/memory/feedback_do_it_dont_offer_a_memo.md) — a concrete item settleable now gets done and reported; memos are for dropped ideas and work that cannot happen now
+- [Do it, don't offer a memo](~/.claude/memory/feedback_do_it_dont_offer_a_memo.md) — a concrete item settleable now is done and reported on the surface being changed, offered as a fix on another; memos are for what cannot happen now
 - [Don't re-ask what you measured](~/.claude/memory/feedback_dont_reask_what_you_measured.md) — ask only about the undecided remainder, never from scratch
 - [Batch replies when work runs in parallel](~/.claude/memory/feedback_batch_replies_when_parallel.md) — with several requests in flight, finish or block all of them, then answer in one reply
 <!-- END generated -->

@@ -191,7 +191,8 @@ phrase ban went to CLAUDE.md's **Overused Phrases** instead, per the usual split
   enumeration, or a skill's mandated format. This is the half of the complaint the four candidate designs all
   missed and three of them admitted missing: every one relocated the action without shortening anything. The
   user was asked which complaint was operative and chose both.
-- **Off-surface observations get one line, not a paragraph** -- `Noticed elsewhere: X. Memo it?`
+- **Off-surface observations get one line, not a paragraph** -- `Noticed elsewhere: X. Memo it?` (the question and
+  its place were rewritten by the seventh pass, 2026-12-19)
 - Explicit resolutions the old file left implicit: a live plan tool does not absorb an action the user must
   take; `AskUserQuestion` replaces the block rather than duplicating it; a skill's mandated output format
   replaces both parts.
@@ -463,3 +464,44 @@ evidence is the one measured denial and clearance above, a single case whose cau
 
 - A `y` that the classifier does not accept costs a denied push and a second round trip; asking for `push` costs
   nothing. Keep the verb until the memo's test says otherwise.
+
+---
+
+## 2026-12-19 — Seventh pass: the off-surface line offers the fix
+
+**Source:** two `Noticed elsewhere: … Memo it?` lines in one session of a game-bot repo on 2026-12-19, a shop read
+saved under a junk folder name and a visit that left the game mid-screen, both answered "fix". The memory
+`feedback_do_it_dont_offer_a_memo` already held four earlier answers of the same kind (2026-09-26 twice, 2026-10-08,
+2026-10-09) and one routed through a live session (2026-12-13). The change was approved at that session's `/wrap-up`.
+
+**Mechanism:** the output style's Length section, the sentence the second pass added. The memory had the rule
+already, but it is one of many `{always}` lines, and the style file is the text the model reads when it writes the
+line. The style prescribed the memo offer, so the memory alone could not override it.
+
+**Adopted:** the off-surface line offers the fix, asking `Fix it?` in place of `Memo it?`, whenever this session or
+the owning repo's live session can make it now. `Memo it?` is kept for work that cannot happen now, and a memo is
+still never written unasked. With no other ask in the reply the line is the closing ask, with `Fix it?` alone on the
+final line; beside one it becomes a
+statement in the body (``Reply `fix` to have me fix it.``), which a yes to the closing ask does not cover. That
+resolves the memo of 2026-09-23 on the park-it line and the closing ask: twice that day a `y` answered the closing
+`Push?` and the parked item had to be raised again.
+
+**Rewritten:** the second pass's `Noticed elsewhere: X. Memo it?`. The admission test in front of the line is unchanged; its
+question, its position and the condition for `Memo it?` changed. The memory's rule now splits the
+same way: done and reported on the surface being changed, offered as a fix on another.
+
+**Rejected:** doing the off-surface fix without asking, which the memory's earlier "do it and report" wording allowed.
+CLAUDE.md's surface rule sends anything wider than the code being edited to "an offer, a memo, or its own commit",
+and the evidence is answers to an offer, so the offer stays.
+
+**What would re-open it:** `Fix it?` answered "no" or "memo it" on items that were reachable, which would mean the
+default overshoots; or a run of "just do it" answers, which would argue for doing the fix and reporting it.
+
+**Tested:** not tested with the A/B harness. The evidence is seven recorded answers to the old line, all asking for
+the fix, and the second pass records that a blind sheet costs the reader the reading this style exists to save.
+Outcome pending: judged by living with it.
+
+**Do not re-litigate:**
+
+- An off-surface observation the session can fix is offered as a fix, not parked. The memo is for what cannot
+  happen now.
