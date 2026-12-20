@@ -5,6 +5,10 @@ The page is a convenience over `memos.py page`, which works on both machines; ag
 
   memos_panel.py toggle     on the session the cmd+shift+m custom command in ~/.config/agterm/keymap.conf fired in:
                             close the memos page over its right pane, or split it where needed and open the page there
+  memos_panel.py backlog D  print, as JSON, the view of the backlog of the repo holding directory D
+
+A remote-session tab's project lives on the other machine, so for one the toggle asks that machine for the view
+through `backlog`, run by remote-session/wsl/cc-session.sh's `memos` word, and renders it here.
 
 The command reads AGT_SESSION_ID, AGT_WINDOW_ID and AGT_SOCKET, which agterm exports to a custom command. The page
 lists the backlog of the session's git root as it stood when the page opened, and toggling it twice reads it again.
@@ -36,6 +40,13 @@ memos = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(memos)
 sys.path.insert(0, os.path.join(os.path.dirname(_here), "shared"))
 from agterm_ctl import agtermctl_argv  # noqa: E402 — needs the sys.path line above
+from remote_tab import remote_project  # noqa: E402 — needs the sys.path line above
+
+FAR_SESSION = os.path.join(os.path.dirname(os.path.dirname(_here)), "remote-session", "mac", "far-session.sh")
+# The status glyphs of an agent at its prompt, which a remote tab's title carries after its badge. The same set
+# remote-session/wsl/cc-session.sh's `paste` word accepts, for the same reason: typing into a working agent or one
+# waiting on a question is refused, and so is a title with no glyph, which is what a tab whose connection is down shows.
+PROMPT_GLYPHS = ["⚫", "🟢", "⚪", "🔴", "⏳"]
 
 
 class AgtermError(Exception):
@@ -61,9 +72,34 @@ def _sessions(window: str) -> dict[str, dict]:
     return {s["id"]: s for ws in tree.get("workspaces", []) for s in ws.get("sessions", [])}
 
 
+def _parent(session: dict, sessions: dict[str, dict]) -> dict:
+    return sessions.get(session.get("parent") or "") or {}
+
+
 def _directory(session: dict, sessions: dict[str, dict]) -> str:
     """The session's directory, or its parent's for a companion that reports none, such as a page companion."""
-    return session.get("cwd") or (sessions.get(session.get("parent") or "") or {}).get("cwd") or ""
+    return session.get("cwd") or _parent(session, sessions).get("cwd") or ""
+
+
+def _far_project(session: dict, sessions: dict[str, dict]) -> str | None:
+    """The far project of a remote tab, or of the remote tab a companion sits under."""
+    return remote_project(session.get("foreground")) or remote_project(_parent(session, sessions).get("foreground"))
+
+
+def _far_backlog(project: str) -> dict:
+    """The view of `project`'s backlog on the other machine, or the one line saying why it could not be read."""
+    title = f"Memos · {project}"
+    try:
+        proc = subprocess.run([FAR_SESSION, project, "memos"], capture_output=True, text=True, encoding="utf-8",
+                              timeout=30)
+    except subprocess.TimeoutExpired:
+        return {"title": title, "message": "The other machine did not answer within 30 seconds."}
+    if proc.returncode == 0:
+        return json.loads(proc.stdout)
+    why = (proc.stderr or proc.stdout).strip() or f"exit {proc.returncode}"
+    if "usage: cc-session.sh" in why:
+        why = "The other machine's checkout of this repo has no `memos` word yet: pull it there."
+    return {"title": title, "message": f"Could not read the backlog from the other machine.\n{why}"}
 
 
 def _action(memo: memos.Memo) -> dict[str, str]:
@@ -157,13 +193,20 @@ async function session() {{
 }}
 
 const runsClaude = (s) => (s.foreground || []).some((arg) => arg.split('/').pop() === 'claude');
+// A remote tab's foreground is attach.sh on this Mac, so whether Claude Code is at its prompt over there is read from
+// the status glyph the far session forwards into the tab's title, after the badge.
+const farAtPrompt = (s) => data.promptGlyphs.includes(((s.title || '').split(' ')[1]) || '');
 
-// Typing goes only into a left pane whose foreground is Claude Code: anywhere else the text would run as a command.
+// Typing goes only into a left pane whose foreground is Claude Code at a prompt that takes it: anywhere else the text
+// would run as a command, or answer a question.
 async function type(text) {{
   const s = await session();
-  if (!runsClaude(s)) {{
+  const why = data.remote
+    ? (farAtPrompt(s) ? '' : 'the session on the other machine is not at its prompt')
+    : (runsClaude(s) ? '' : `${{s.name}} is not running Claude Code`);
+  if (why) {{
     await agterm.request('session.hud.open', {{target: s.id, args: {{
-      message: `Nothing was typed: ${{s.name}} is not running Claude Code.`, hideAfter: 5, pane: 'left'}}}});
+      message: `Nothing was typed: ${{why}}.`, hideAfter: 5, pane: 'left'}}}});
     return;
   }}
   await agterm.request('session.type', {{target: s.id, args: {{text, pane: 'left'}}}});
@@ -207,8 +250,8 @@ for (const row of data.rows || []) {{
 """
 
 
-def _render(directory: str, session: str) -> str:
-    view = {**_backlog(directory), "session": session}
+def _render(view: dict, session: str, remote: bool) -> str:
+    view = {**view, "session": session, "remote": remote, "promptGlyphs": PROMPT_GLYPHS}
     # `</` is escaped so a memo title holding `</script>` cannot end the data block early.
     data = json.dumps(view, ensure_ascii=False).replace("</", "<\\/")
     return PAGE.format(title=html.escape(view["title"]), data=data)
@@ -243,7 +286,9 @@ def _toggle() -> None:
             os.remove(marker)
         return
     page = os.path.join(STATE_DIR, f"{target}.html")
-    _write(page, _render(_directory(session, sessions), target))
+    far = _far_project(session, sessions)
+    view = _far_backlog(far) if far else _backlog(_directory(session, sessions))
+    _write(page, _render(view, target, bool(far)))
     if not session.get("hasSplit"):
         _agtermctl("session", "split", "on", "--axis", "vertical", "--target", target)
         _write(marker, "created\n")
@@ -273,8 +318,11 @@ def _report(error: BaseException) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "backlog":
+        print(json.dumps(_backlog(sys.argv[2]), ensure_ascii=False))
+        return
     if sys.argv[1:] != ["toggle"]:
-        sys.exit("usage: memos_panel.py toggle")
+        sys.exit("usage: memos_panel.py toggle | backlog <directory>")
     try:
         _toggle()
     except Exception as error:

@@ -100,6 +100,7 @@ command "Memos panel"  cmd+shift+m  /usr/bin/env python3 ~/.claude/skills/memo/m
 - **The rows** are the backlog of the session's git root when the page opened. Toggle twice to read it again.
 - **The icon** is Start (a play triangle) on a memo marked `[ready]` and Refine (a pencil) on any other, never both. It types the one-line start prompt or `/refine <slug>`, with Return, into the session's left pane, and only when its foreground is `claude`; otherwise a HUD says nothing was typed.
 - **Clicking a title** expands the memo's body under its row, and clicking it again folds it.
+- **In a remote-session tab** the rows are the backlog of the tab's project on the other machine, read over ssh when the page opens; a machine that cannot be reached, or a checkout there without the `memos` word, says so in the page. The icon types through the tab only while the status glyph the far session forwards into the tab's title says the agent is at its prompt.
 
 The page file and split record per session, and `panel.log`, where a failed run writes its traceback beside a HUD on the session, are in `~/.local/state/agterm/memo-panel/`. `claude/tests/memos-panel.py` pins it against a stand-in `agtermctl`.
 

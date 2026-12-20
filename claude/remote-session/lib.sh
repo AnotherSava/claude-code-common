@@ -282,3 +282,26 @@ remote_session_relative() {
         *) return 1 ;;
     esac
 }
+
+# Whether a project name survives the trip to the Windows machine. The name is data travelling
+# through the Windows sshd's cmd.exe, and no quoting makes data safe there: `a b` arrives as `a`,
+# silently, and the session opens on the wrong directory. Measured rather than assumed. So each Mac
+# caller that puts a name in a remote command refuses anything outside this set first.
+# skills/shared/remote_tab.py leans on the same restriction: it flattens a tab's argv to words, which
+# recovers the project only because a name cannot hold one. The Mac dashboard refuses the same set
+# (`attach_name_ok` in its sync.rs), so a change here changes that copy too.
+remote_session_name_survives() {  # <project>
+    case $1 in
+        *[!A-Za-z0-9._/-]*) return 1 ;;
+    esac
+}
+
+# Prints the remote command that runs wsl/cc-session.sh for <project> from the Mac; a caller appends
+# the mode and trailing word. The checkout is the same repo on both machines, so the far side runs
+# its own copy. Keeping the command to bare tokens is what makes it survive cmd.exe, the Windows
+# sshd's default shell. The `mac` is the origin: only a Mac caller runs this, so it is the one place
+# that knows the person is not at the Windows keyboard, and `claude` over there reads it back off
+# the client and attaches alongside rather than refusing.
+remote_session_far_command() {  # <project>
+    printf 'wsl -d %s -- %s/claude/remote-session/wsl/cc-session.sh %s mac' "$WSL_DISTRO" "$REPO_WSL_PATH" "$1"
+}

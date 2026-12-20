@@ -10,8 +10,13 @@
   the messages    No directory, no repo, a repo not on the memo layout, and an empty backlog each say so in the page.
   the action      A memo marked ready offers only Start, and any other only Refine.
   the data block  A title holding `</script>` cannot end the page's data early, and the page names its session.
+  a remote tab    One whose foreground is attach.sh, or a hand-run ssh to cc-session.sh, shows the backlog the other
+                  machine sends through remote-session/mac/far-session.sh, marked remote for the page's typing gate,
+                  and a failed or outdated far side says so in the page. `backlog` prints the view as JSON.
 
-The page's own script, which drives agterm.request, is not run here: that needs a browser and the page bridge.
+The page's own script, which drives agterm.request, is not run here: that needs a browser and the page bridge. The
+remote cases stand an `ssh` in for the far machine, so they need remote-session/config.secret.env unlocked; in a
+checkout where it is still ciphertext they print NOT COVERED.
 
 Usage:  python claude/tests/memos-panel.py
 Exit:   0 all cases behave, 1 at least one does not
@@ -29,6 +34,7 @@ import agterm_stub
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PANEL = os.path.join(REPO, "claude", "skills", "memo", "memos_panel.py")
+REMOTE_CONFIG = os.path.join(REPO, "claude", "remote-session", "config.secret.env")
 WINDOW, SESSION = "W1", "S1"
 
 FAILURES = []
@@ -56,6 +62,22 @@ class Agterm:
         os.chmod(stub, 0o755)
         self.state = os.path.join(self.home, ".local", "state", "agterm", "memo-panel")
         self.page_path = os.path.join(self.state, f"{SESSION}.html")
+
+    def far(self, stdout: str, status: int = 0, stderr: str = "") -> None:
+        """An ssh that answers every call as the other machine would, logging its remote command."""
+        path = os.path.join(self.bin, "ssh")
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(f"#!{sys.executable}\nimport sys\n"
+                     f"open({os.path.join(self.home, 'ssh.log')!r}, 'a').write(sys.argv[-1] + '\\n')\n"
+                     f"sys.stdout.write({stdout!r}); sys.stderr.write({stderr!r}); sys.exit({status})\n")
+        os.chmod(path, 0o755)
+
+    def far_commands(self) -> list[str]:
+        path = os.path.join(self.home, "ssh.log")
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as fh:
+            return fh.read().splitlines()
 
     def tree(self, sessions: list) -> None:
         with open(self.tree_file, "w", encoding="utf-8") as fh:
@@ -208,6 +230,60 @@ def main() -> int:
         a.tree([session(repo(stack, {"closing-tag": "Quote </script><b>x</b> safely"}), hasSplit=True, split=True)])
         a.run()
         check("a title holding </script> stays inside the data block", a.data()["rows"][0]["title"], "Quote </script><b>x</b> safely")
+
+        # --- the backlog word ---------------------------------------------------------------------------
+        proc = subprocess.run([sys.executable, PANEL, "backlog", root], capture_output=True, text=True, encoding="utf-8")
+        check("`backlog` prints the view of the directory's repo as JSON",
+              (proc.returncode, [r["slug"] for r in json.loads(proc.stdout).get("rows", [])]), (0, ["second", "first"]))
+
+        # --- a remote tab ------------------------------------------------------------------------------
+        with open(REMOTE_CONFIG, "rb") as fh:
+            locked = fh.read(10).startswith(b"U2FsdGVkX1")
+        if locked:
+            print("memos-panel tests: NOT COVERED: remote tabs, since remote-session/config.secret.env is ciphertext")
+        else:
+            far_view = {"title": "Memos · far · 1 open", "rows": [{"number": 1, "slug": "far-one", "title": "Far memo",
+                                                                    "action": "refine", "prompt": "/refine far-one\n"}]}
+            attach = ["/bin/sh", "/x/claude/remote-session/mac/attach.sh", "far", "/tmp/token"]
+            a = Agterm(stack)
+            a.far(json.dumps(far_view))
+            a.tree([session("/", foreground=attach, hasSplit=True, split=True)])
+            rc, calls, _ = a.run()
+            data = a.data()
+            check("a remote tab shows the backlog its project has on the other machine, marked remote",
+                  (rc, calls, data["title"], [r["slug"] for r in data["rows"]], data["remote"]),
+                  (0, [a.open_call()], "Memos · far · 1 open", ["far-one"], True))
+            far_commands = a.far_commands()
+            check("the other machine is asked for that project's `memos` word",
+                  len(far_commands) == 1 and far_commands[0].endswith("/cc-session.sh far mac resume memos"), True)
+
+            a = Agterm(stack)
+            a.far(json.dumps(far_view))
+            hand = ["ssh", "-t", "host", "wsl -d D -- /r/claude/remote-session/wsl/cc-session.sh far mac"]
+            a.tree([{"id": "P", "active": False, "cwd": "/", "foreground": hand},
+                    session(None, parent="P", hasSplit=True, split=True)])
+            a.run()
+            check("a companion under a hand-run ssh tab reads that tab's far project",
+                  (a.data()["remote"], len(a.far_commands())), (True, 1))
+
+            a = Agterm(stack)
+            a.far(json.dumps(far_view))
+            a.tree([session(root, hasSplit=True, split=True)])
+            a.run()
+            check("a local tab is not marked remote and asks the other machine nothing",
+                  (a.data()["remote"], a.far_commands()), (False, []))
+
+            for name, status, stderr, message in (
+                    ("an unreachable machine", 255, "ssh: connect to host x port 22: Operation timed out\n",
+                     "Could not read the backlog from the other machine.\nssh: connect to host x"),
+                    ("a far checkout without the `memos` word", 1,
+                     "usage: cc-session.sh <project> <origin> [<start|resume> [check|...]]\n",
+                     "Could not read the backlog from the other machine.\nThe other machine's checkout")):
+                a = Agterm(stack)
+                a.far("", status, stderr)
+                a.tree([session("/", foreground=attach, hasSplit=True, split=True)])
+                rc, _, _ = a.run()
+                check(f"{name} says so in the page", (rc, a.data().get("message", "").startswith(message)), (0, True))
 
         # --- failures --------------------------------------------------------------------------------
         a = Agterm(stack)

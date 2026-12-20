@@ -27,8 +27,9 @@
 # This no longer `exec`s into ssh, which has one consequence worth knowing before changing it back:
 # the tab's foreground process is now this shell for the tab's whole life, because agterm names a
 # pane by its process group leader and for a `--command` pane that resolves to this script, never to
-# its ssh child. Two readers act on that. pick-session.py matches this script's own argv, so a
-# reconnect gap cannot make the chord open a second tab onto a session that is already open. And the
+# its ssh child. Three readers act on that. skills/shared/remote_tab.py reads the project from this
+# script's own argv, for pick-session.py, so a reconnect gap cannot make the chord open a second tab
+# onto a session that is already open, and for the memos page (skills/memo/memos_panel.py). And the
 # Claude Code Dashboard's `terminals::agterm_facts::occupant` must read a shell running a script as
 # a program rather than as an idle prompt, or `person_verdict` refuses every observation these tabs
 # produce and cross-machine attention tracking stops.
@@ -53,21 +54,13 @@ if [ -z "$project" ]; then
     exit 2
 fi
 
-# The project name is data travelling through the Windows sshd's cmd.exe, and no quoting makes data
-# safe there: `a b` arrives as `a`, silently, and the session opens on the wrong directory. Measured
-# rather than assumed. So anything outside the set that survives is refused here, at the boundary,
-# rather than half-working further in. pick-session.py's tab match leans on the same restriction: it
-# flattens a tab's argv to words, which recovers the project only because a name cannot hold one.
-# The Mac dashboard refuses the same set before it runs this (`attach_name_ok` in its sync.rs), so
-# a change here changes that copy too.
-case $project in
-    *[!A-Za-z0-9._/-]*)
-        echo "attach: '$project' has a character that does not survive the Windows shell, so it" >&2
-        echo "attach: cannot be reached from here. Start it on that machine instead — 'claude' in" >&2
-        echo "attach: the folder, which passes nothing through that boundary." >&2
-        exit 1
-        ;;
-esac
+# Refused here, at the boundary, rather than half-working further in (lib.sh says why).
+if ! remote_session_name_survives "$project"; then
+    echo "attach: '$project' has a character that does not survive the Windows shell, so it" >&2
+    echo "attach: cannot be reached from here. Start it on that machine instead — 'claude' in" >&2
+    echo "attach: the folder, which passes nothing through that boundary." >&2
+    exit 1
+fi
 
 # How long an attempt must last to count as having held a real session. Above ConnectTimeout, and
 # far below the 75s a keepalive teardown adds to any attach that was actually up, so the two cannot
@@ -166,13 +159,7 @@ drop_typed_input() {
 # right for one a person is watching and wrong for every other ssh to this host.
 ssh_opts="-o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=10"
 
-# The checkout is the same repo on both machines, so the far side runs its own copy of this
-# script's sibling. Keeping the remote command to bare tokens is what makes it survive cmd.exe,
-# which is the Windows sshd's default shell.
-# The `mac` is the origin: this script only ever runs on the Mac, so it is the one place that
-# knows the person is not at the Windows keyboard. `claude` over there reads it back off the
-# client and attaches alongside rather than refusing.
-cc_session="wsl -d $WSL_DISTRO -- $REPO_WSL_PATH/claude/remote-session/wsl/cc-session.sh $project mac"
+cc_session=$(remote_session_far_command "$project")
 
 # Every agtermctl call aimed at this tab goes through here, so all of them reach the same instance.
 # agterm gives each pane its instance's socket in AGTERM_SOCKET, which agtermctl never reads: left

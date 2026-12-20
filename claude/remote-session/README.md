@@ -112,6 +112,11 @@ if a tab closes after a reboot instead, cmd+shift+r brings the conversation back
 while the holder is down stays a pick through its retries, so it creates the session once the
 holder is back.
 
+**cmd+shift+m** in a remote tab opens the memos page with the backlog of that project on the
+Windows machine, read through `mac/far-session.sh` and `wsl/cc-session.sh`'s `memos` word. Its
+Start and Refine icons type into the tab only while the far session's status in the tab title says
+the agent is at its prompt. The memo skill describes the page.
+
 **cmd+d** in a remote tab opens a split holding a shell on the Windows machine, in that project's
 directory under WSL, in place of a shell on the Mac. The shell is started by `wsl/cc-session.sh`,
 so a project whose directory is gone gets the same refusal as its session rather than a shell in
@@ -380,6 +385,8 @@ Every piece below exists because something simpler was measured not to work; the
   dashboard learns which holder session a running agent is in, so it can ask the Mac to open a tab
   on one a message reached; it parses those two lines. With a trailing `shell` it
   opens a login shell in the project's directory and touches no session, which is what cmd+d runs.
+  With a trailing `memos` it prints the project's open memos as JSON and touches no session either,
+  which is what the memos page in a remote tab reads through `mac/far-session.sh`.
   With a trailing `paste` it places the text on its stdin in the session's prompt as a bracketed
   paste, unsent, and only while the pane's title shows the agent idle, done, in error or waiting on
   background work (⏳); that is how a draft typed into a reconnecting Mac tab arrives, and any
@@ -411,6 +418,9 @@ Every piece below exists because something simpler was measured not to work; the
   Between two attempts the attach hands the tab to **`mac/reconnect-wait.py`**, which draws the
   countdown and the draft line under it, and **`mac/retry-now.sh`** is what cmd+r runs to end that
   wait early.
+- **`mac/far-session.sh`** runs one of `cc-session.sh`'s printing words for a project from a Mac
+  program that is not a tab, over an ssh with no terminal so the exit status survives, and passes
+  its output and status through. The memos page reads a remote tab's backlog through it.
 - **`lib.sh`** holds what more than one piece has to agree on: the config loader, the rule for naming
   a session, the keepalive session's name, the check for whether the holder is up, the read that
   turns a session's attached clients into the machines they are sitting at, the command a new
@@ -420,7 +430,10 @@ Every piece below exists because something simpler was measured not to work; the
   for an argument Claude Code rejects disappears in the same instant, taking the error with it. The
   next attach to that failed session, through `claude` in that directory or through `cc-session.sh`,
   runs the check that prints what the pane said and clears it, and starts a fresh session. The
-  creation also makes a clean exit leave a marker, so a reconnect does not undo it. Each is there
+  creation also makes a clean exit leave a marker, so a reconnect does not undo it. Two more serve
+  the Mac callers: the set of characters a project name may hold to survive the Windows sshd's
+  `cmd.exe`, which `mac/attach.sh` and `mac/far-session.sh` both check and the dashboard mirrors,
+  and the remote command line that runs `cc-session.sh` for a project from the Mac. Each is there
   because the alternative is two copies drifting — two scripts deriving a name from different inputs
   and disagreeing about it, or a rename that leaves three other places looking for a session nobody
   creates. The installer reads the keepalive name out of this file rather than repeating it, since

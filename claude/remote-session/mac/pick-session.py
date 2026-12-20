@@ -35,11 +35,13 @@ import sys
 import tempfile
 import urllib.error
 
-# peer_relay.dashboard_open is the one definition of how the local dashboard is reached, and agterm_ctl.agtermctl_argv
-# of how a keymap child addresses its own agterm instance; both live in skills/shared.
+# peer_relay.dashboard_open is the one definition of how the local dashboard is reached, agterm_ctl.agtermctl_argv of
+# how a keymap child addresses its own agterm instance, and remote_tab.remote_project of which project a tab is
+# attached to; all three live in skills/shared.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "skills", "shared"))
 from agterm_ctl import agtermctl_argv  # noqa: E402 — needs the sys.path line above
 from peer_relay import dashboard_open  # noqa: E402 — needs the sys.path line above
+from remote_tab import remote_project  # noqa: E402 — needs the sys.path line above
 
 WORKSPACE = "remote"
 SESSION_PREFIX = "cc-"
@@ -47,12 +49,6 @@ SUBTITLE_LIMIT = 70
 # Marks the row that opens the folder browser. Guarded against collision with a real directory
 # before it is trusted, since nothing stops someone naming one this.
 START_SENTINEL = "\u2026start-a-project"
-# What names the project inside a remote tab's foreground argv: the word after whichever of these
-# the argv carries. Two of them, because agterm names a pane by its process group leader and that
-# is attach.sh, which loops over ssh rather than exec'ing into it — while an ssh run by hand carries
-# the project inside the remote command instead, after cc-session.sh. The Claude Code Dashboard keeps
-# the same rule (ATTACH_MARKERS in its terminals/agterm_wire.rs), so the two change together.
-FOREGROUND_MARKERS = ("/attach.sh", "/cc-session.sh")
 # Where a pick leaves the one-shot file that attach.sh reads as "a person asked for this tab".
 START_TOKENS = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "claude-remote-session", "start-tokens")
 
@@ -233,11 +229,7 @@ def attached_tabs() -> "dict[str, tuple[str, str]]":
     the first picker drops those projects from its rows, and a project typed by name raises its tab
     rather than opening a client beside it.
 
-    A tab's foreground process is the attach.sh that runs it, whose own argv names the project; an
-    ssh run by hand carries it inside the remote command instead, a word after cc-session.sh. The
-    argv is flattened to words before the search so one rule covers both — in the first shape the
-    marker and the project are separate arguments, in the second two words of one. attach.sh refuses
-    a project name carrying a space, so flattening cannot split one in half.
+    A tab's project is read from its foreground argv by remote_tab.remote_project.
 
     Every open window is searched, because a bare `tree --json` answers for the frontmost one only:
     a tab in a background window would be missed and a second client opened beside it. Closed
@@ -259,10 +251,9 @@ def attached_tabs() -> "dict[str, tuple[str, str]]":
         tree = json.loads(result.stdout)["result"]["tree"]
         for workspace in tree.get("workspaces", []):
             for session in workspace.get("sessions", []):
-                words = " ".join(session.get("foreground") or []).split()
-                for index, word in enumerate(words):
-                    if word.endswith(FOREGROUND_MARKERS) and words[index + 1:index + 2]:
-                        tabs.setdefault(words[index + 1], (window["id"], session["id"]))
+                project = remote_project(session.get("foreground"))
+                if project:
+                    tabs.setdefault(project, (window["id"], session["id"]))
     return tabs
 
 

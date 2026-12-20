@@ -7,7 +7,7 @@
 # and the interactive desktop both work. Starting it from an ext4 directory instead gets the
 # cmd.exe "UNC paths are not supported" failure.
 #
-# Usage: cc-session.sh <project> <origin> [<start|resume> [check|detach|shell|restart|name|paste]]
+# Usage: cc-session.sh <project> <origin> [<start|resume> [check|detach|shell|restart|name|paste|memos]]
 #
 # <project> is a directory name under WSL_PROJECT_ROOT, or the project's Windows path (`D:\...`),
 # which must lie under it; the Claude Code Dashboard passes the path, being the one caller that knows
@@ -55,6 +55,11 @@
 # answering it, which is what keys typed into a dead tab did on 2026-10-03. A working agent (🔵) is
 # refused as well. Any refusal exits 8.
 #
+# A trailing `memos` prints the project's open memos as JSON, the view skills/memo/memos_panel.py
+# renders, and touches no session, so the holder need not be up and the third word changes nothing.
+# It is how the memos page beside a Mac tab shows the backlog of the project that tab is attached
+# to, which lives here and not on the Mac (mac/far-session.sh carries the call).
+#
 # A trailing `restart` fixes what a 6 or a 7 reported: a tmux server that no longer draws new panes
 # is stopped, the holder restarted to bring a fresh one up, and every session that was running
 # created again; a session that alone stopped drawing is created again by itself. It attaches
@@ -87,11 +92,11 @@ case $mode in
 esac
 check=${4:-}
 case $check in
-    ''|check|detach|shell|restart|name|paste) ;;
+    ''|check|detach|shell|restart|name|paste|memos) ;;
     *) mode= ;;
 esac
 if [ -z "$project" ] || [ -z "$origin" ] || [ -z "$mode" ]; then
-    echo "usage: cc-session.sh <project> <origin> [<start|resume> [check|detach|shell|restart|name|paste]]" >&2
+    echo "usage: cc-session.sh <project> <origin> [<start|resume> [check|detach|shell|restart|name|paste|memos]]" >&2
     exit 2
 fi
 
@@ -123,6 +128,9 @@ if [ "$check" = shell ]; then
     cd "$directory"
     exec "${SHELL:-/bin/sh}" -l
 fi
+if [ "$check" = memos ]; then
+    exec python3 "$here/../../skills/memo/memos_panel.py" backlog "$directory"
+fi
 
 # Derived through the shared helper so this agrees with start-here.sh, which names the session from
 # the directory it is standing in rather than from an argument. The `=` prefix makes tmux match the
@@ -138,7 +146,8 @@ fi
 # and waiting leave the agent at its prompt. 🔵 (working) is refused: a draft pasted mid-turn sits
 # in the prompt to be sent by whatever is typed next. ✋ (blocked), its 🐑 (another agent controls
 # the session) and a title with no glyph are refused too, so a glyph added there is refused here
-# until it is listed.
+# until it is listed. skills/memo/memos_panel.py's PROMPT_GLYPHS holds the same set for the memos
+# page, which types into the Mac tab without passing through here, so it changes with this list.
 if [ "$check" = paste ]; then
     if ! tmux has-session -t "$session" 2>/dev/null; then
         echo "the $project session is not running yet, so the draft was not placed" >&2
