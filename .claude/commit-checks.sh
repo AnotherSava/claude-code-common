@@ -59,6 +59,10 @@ run "Conventions — this repo" python3 claude/conventions/check.py .
 # disagree, which is the class neither bug announced.
 run "memos.py" python3 claude/tests/memos.py
 
+# The memos page opens and closes split panes in the user's sessions from a keymap command. That suite pins
+# that it closes only its own page, and puts back only a split it created or showed.
+run "memos_panel.py" python3 claude/tests/memos-panel.py
+
 # The install blocks in README.md against check-install.py's lists. Measured 2026-09-16: the
 # `~/.claude/conventions` link was in both blocks and in neither list, so it existed on neither
 # machine and the session-start check called the install clean on both — every documented

@@ -87,6 +87,22 @@ The `memos.py` helper owns the timestamp, the slug, the title derivation and the
 
 To revise one in place, get its path with `python ~/.claude/skills/memo/memos.py path <n|slug>` and edit that file. Keep the `# H1` as the first line after the frontmatter; everything below it is free markdown. Binding or unbinding a memo happens here too — `--platform` writes only at capture, so adding or removing the `platform:` line in the frontmatter is how an existing memo gains or loses its tag. The `detail:` and `needs:` lines are the exception: never write them by hand, since `memos.py ready` is what checks a memo has earned them.
 
+## The memos page beside a session (macOS, agterm)
+
+`memos_panel.py` beside `memos.py` shows a session's open memos as a page over its right split pane, full height, with one icon at the right of each memo's first line. It is macOS only by the user's choice: `memos.py page` covers both machines, and agwinterm has no HTML overlays. One line in agterm's own config wires it, and it lives on this machine rather than in this repo:
+
+```
+# ~/.config/agterm/keymap.conf
+command "Memos panel"  cmd+shift+m  /usr/bin/env python3 ~/.claude/skills/memo/memos_panel.py toggle
+```
+
+- **cmd+shift+m** closes the memos page over the session's right pane, or opens it there, splitting the session first or showing its hidden split. Closing the page puts the split back: one the toggle created is closed, one it showed is hidden, and one already showing stays.
+- **The rows** are the backlog of the session's git root when the page opened. Toggle twice to read it again.
+- **The icon** is Start (a play triangle) on a memo marked `[ready]` and Refine (a pencil) on any other, never both. It types the one-line start prompt or `/refine <slug>`, with Return, into the session's left pane, and only when its foreground is `claude`; otherwise a HUD says nothing was typed.
+- **Clicking a title** expands the memo's body under its row, and clicking it again folds it.
+
+The page file and split record per session, and `panel.log`, where a failed run writes its traceback beside a HUD on the session, are in `~/.local/state/agterm/memo-panel/`. `claude/tests/memos-panel.py` pins it against a stand-in `agtermctl`.
+
 ## Out of scope
 - Don't promote a memo to a GitHub issue unless asked — memos are deliberately lighter. (When one matures, offering to file it is fine.)
 - Don't reword or reprioritize existing memos unprompted.

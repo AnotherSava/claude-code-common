@@ -555,5 +555,28 @@ and a bare agtermctl call from there addresses the first instance with the secon
 Put `--socket` and `--target` after the full subcommand path. The options belong to the leaf subcommand,
 so `agtermctl session --target X split command …` fails with `Unknown option '--target'`. The repo's
 pane callers that do this are `agterm_tab` in `remote-session/mac/attach.sh` and the overlay calls in
-`scripts/review_picker.py`; the keymap-launched picker, `agtermctl()` in `remote-session/mac/pick-session.py`,
-passes `AGT_SOCKET`.
+`scripts/review_picker.py`. The keymap-launched callers, `agtermctl()` in `remote-session/mac/pick-session.py`
+and `skills/memo/memos_panel.py`, pass `AGT_SOCKET` through `agtermctl_argv` in `skills/shared/agterm_ctl.py`.
+
+## A page's `agterm.request` takes the socket's argument names, which are not the CLI's flags
+
+A `--js` page calls `agterm.request(cmd, {target, args})`, and `args` holds the field names of `ControlArgs` in the
+agterm repo's `agtermCore/Sources/agtermCore/ControlProtocol.swift`. That struct has no custom `CodingKeys`, so the
+JSON keys are its Swift property names, and several differ from the agtermctl flag that fills them:
+`--markdown FILE` is `markdownFile`, `--hide-after` is `hideAfter`, and an overlay's program is `command`. A
+companion page is its own command, `session.companion.page`, not `session.overlay.open` with a flag. To find the
+name for any flag, read the `makeRequest()` of the matching command under `agtermCore/Sources/agtermctlKit/`, which
+builds the `ControlArgs` from its options.
+
+What each place a page can sit gives, as of 0.48.0:
+
+- **Sidebar panel** (`sidebar panel open --html`): docked at the bottom of the window's sidebar at the sidebar's
+  width, capped at 40% of its height, and it never takes the keyboard. A command that names no session acts on the
+  window's selected session.
+- **Pane overlay** (`session overlay open --html FILE --js --chromeless --pane right --target S`): the full height
+  of one split pane, with the other pane left live. It errors `pane not visible` for a pane that is not rendered, so
+  a session with no split is split first (`session split on --axis vertical`); a non-split session accepts only
+  `--pane left`. The tree reports it in the session's `htmlOverlays`, with `pane` and `file`.
+- **Page companion** (`session.companion.page`): a new row under the session in the sidebar, which reads to a user
+  as "it creates new sessions". Measured 2026-12-19: asked to show a memo's text, the user wanted it expanded inside
+  the page they were already in.

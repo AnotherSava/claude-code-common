@@ -35,8 +35,10 @@ import sys
 import tempfile
 import urllib.error
 
-# peer_relay.dashboard_open is the one definition of how the local dashboard is reached; it lives in skills/shared.
+# peer_relay.dashboard_open is the one definition of how the local dashboard is reached, and agterm_ctl.agtermctl_argv
+# of how a keymap child addresses its own agterm instance; both live in skills/shared.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "skills", "shared"))
+from agterm_ctl import agtermctl_argv  # noqa: E402 — needs the sys.path line above
 from peer_relay import dashboard_open  # noqa: E402 — needs the sys.path line above
 
 WORKSPACE = "remote"
@@ -65,14 +67,8 @@ def fail(message: str) -> int:
     return 1
 
 
-# agtermctl reads no socket variable, so the socket is passed as --socket (learnings/agterm.md). The
-# picker runs as a keymap child, which agterm gives its own instance's socket as AGT_SOCKET; any
-# AGTERM_SOCKET it holds was inherited from wherever the app was launched, so it is never read here.
-# The option goes last because a nested subcommand only takes its options after its own name; agterm_tab
-# in attach.sh does the same.
 def agtermctl(*args: str, stdin: "str | None" = None) -> subprocess.CompletedProcess:
-    socket = os.environ.get("AGT_SOCKET")
-    return subprocess.run(["agtermctl", *args, *(["--socket", socket] if socket else [])], input=stdin, capture_output=True, text=True)
+    return subprocess.run(agtermctl_argv(*args), input=stdin, capture_output=True, text=True)
 
 
 # A folder is offered when it holds a `.claude` directory, which Claude Code creates the first time

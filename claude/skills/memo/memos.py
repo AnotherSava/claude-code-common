@@ -175,20 +175,24 @@ class Memo(NamedTuple):
         return bool(self.platform) and self.platform != THIS_PLATFORM
 
 
+def git_root(directory: str) -> str:
+    """The top of the git repository holding `directory`, or `""` when it is in none."""
+    try:
+        out = subprocess.run(["git", "-C", directory, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    except OSError:
+        return ""
+    return out.stdout.strip() if out.returncode == 0 else ""
+
+
 @functools.lru_cache(maxsize=1)
 def _root() -> str:
-    try:
-        out = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-        if out.returncode == 0 and out.stdout.strip():
-            return out.stdout.strip()
-    except OSError:
-        pass
-    return os.getcwd()
+    cwd = os.getcwd()
+    return git_root(cwd) or cwd
 
 
-def _dirs() -> tuple[str, str]:
-    """The open and done directories of this process's repo."""
-    base = os.path.join(_root(), ".claude", "memos")
+def dirs(root: str | None = None) -> tuple[str, str]:
+    """The open and done directories of `root`, by default this process's repo."""
+    base = os.path.join(root or _root(), ".claude", "memos")
     return base, os.path.join(base, "done")
 
 
@@ -227,9 +231,9 @@ def _parse(path: str, done: bool) -> Memo:
     return Memo(path, os.path.splitext(os.path.basename(path))[0], created, title, body, done, platform, detail, needs)
 
 
-def _load() -> list[Memo]:
+def _load(root: str | None = None) -> list[Memo]:
     memos = []
-    for directory, done in zip(_dirs(), (False, True)):
+    for directory, done in zip(dirs(root), (False, True)):
         try:
             names = os.listdir(directory)
         except OSError:
@@ -252,9 +256,10 @@ def _newest_first(memos: list[Memo]) -> list[Memo]:
     return sorted(sorted(memos, key=lambda m: m.slug), key=lambda m: m.created, reverse=True)
 
 
-def open_memos() -> list[Memo]:
-    """The open backlog, newest first — the numbering every caller shows the user."""
-    return _newest_first([m for m in _load() if not m.done])
+def open_memos(root: str | None = None) -> list[Memo]:
+    """The open backlog of `root`, by default this process's repo, newest first — the numbering every caller shows
+    the user."""
+    return _newest_first([m for m in _load(root) if not m.done])
 
 
 def _slug(title: str, taken: set[str], prefix: str = "") -> str:
@@ -309,7 +314,7 @@ def _split_title(text: str) -> tuple[str, str]:
 
 def _write_memo(slug: str, created: str, title: str, body: str, platform: str = "") -> str:
     """Write one memo file into the open backlog — a memo is only ever created open."""
-    memo_dir, _ = _dirs()
+    memo_dir, _ = dirs()
     os.makedirs(memo_dir, exist_ok=True)
     path = os.path.join(memo_dir, f"{slug}.md")
     # "x" rather than "w": every caller arrives with a slug that is supposed to be free, so
@@ -505,7 +510,7 @@ def cmd_path(args: list[str]) -> None:
 
 def _close(memos: list[Memo]) -> None:
     """Move memos into done/, printing each one's title and the command that brings it back."""
-    done_dir = _dirs()[1]
+    done_dir = dirs()[1]
     # One date for the whole batch, read once: `done 2 4` closes both memos in the same act, and
     # a per-memo read could straddle midnight and file them under two different days.
     prefix = f"{datetime.datetime.now().strftime(DONE_DATE_FMT)}-"
@@ -522,7 +527,7 @@ def cmd_done(args: list[str]) -> None:
 
 
 def cmd_reopen(args: list[str]) -> None:
-    open_dir = _dirs()[0]
+    open_dir = dirs()[0]
     for memo in _select_all(args, done=True):
         print(f"reopened: {memo.title}\nslug: {_move(memo, open_dir)}")
     cmd_count([])
@@ -603,7 +608,7 @@ def cmd_unready(args: list[str]) -> None:
     cmd_count([])
 
 
-def _epoch(created: str) -> float:
+def epoch(created: str) -> float:
     """A stored `created:` stamp as epoch seconds, or 0 where it does not parse, which a page draws as no age."""
     for layout in (TS_FMT, TS_FMT[:-3]):
         try:
@@ -622,7 +627,7 @@ def _page_spec(memos: list[Memo], pick: bool, title: str) -> dict:
     """
     rows = []
     for number, memo in enumerate(memos, 1):
-        row: dict = {"id": memo.slug, "label": str(number), "memo": f"{memo.tag}{memo.title}", "captured": _epoch(memo.created)}
+        row: dict = {"id": memo.slug, "label": str(number), "memo": f"{memo.tag}{memo.title}", "captured": epoch(memo.created)}
         if memo.body:
             row["detail"] = memo.body
         if pick:
@@ -757,7 +762,7 @@ def cmd_count(args: list[str]) -> None:
     print(f"{sum(1 for m in memos if not m.done)} open · {sum(1 for m in memos if m.done)} done{note}")
 
 
-def _refuse_if_format_unadopted() -> None:
+def refuse_if_format_unadopted(root: str | None = None) -> None:
     """Stop before touching a backlog whose format this repo has not adopted yet.
 
     This layout is defined by a convention in the dotfiles repo, and every command here reads it
@@ -785,13 +790,13 @@ def _refuse_if_format_unadopted() -> None:
     sys.path.insert(0, os.path.join(dotfiles, "conventions"))
     try:
         import engine
-        behind = engine.behind(_root(), REQUIRES_VERSION)
+        behind = engine.behind(root or _root(), REQUIRES_VERSION)
     except BaseException as exc:
         print(f"note: could not check whether this repo has adopted the memo format ({exc})", file=sys.stderr)
-        _refuse_if_single_file_backlog()
+        _refuse_if_single_file_backlog(root)
         return
     if behind is None:
-        _refuse_if_single_file_backlog()
+        _refuse_if_single_file_backlog(root)
         return
     adopted, title = behind
     sys.exit(f"This repo has not adopted the memo backlog format: it is at v{adopted}, and v{REQUIRES_VERSION} "
@@ -799,18 +804,18 @@ def _refuse_if_format_unadopted() -> None:
              f"Run /adopt first — writing a memo now would leave the backlog half migrated.")
 
 
-def _refuse_if_single_file_backlog() -> None:
+def _refuse_if_single_file_backlog(root: str | None = None) -> None:
     """Stop where the single-file backlog is still on disk, in a repo the version check waved through.
 
     `behind` answers "go ahead" for a repo the conventions do not govern — a clone of someone
     else's project above all — because no record can ever say what format it is in. Such a clone
     can still hold a `.claude/memos.md` written by hand, and this module reads only the directory
     layout, so `count` would answer `0 open` beside a file holding items. This is the artifact
-    check `_refuse_if_format_unadopted` declines to make, and it stays a second line rather than a
+    check `refuse_if_format_unadopted` declines to make, and it stays a second line rather than a
     replacement: in a governed repo the version decides, and the file turning up here as well means
     the split never reached it.
     """
-    legacy = os.path.join(_root(), ".claude", "memos.md")
+    legacy = os.path.join(root or _root(), ".claude", "memos.md")
     if os.path.isfile(legacy):
         sys.exit("This repo keeps its backlog in .claude/memos.md, the single-file format this tool does not "
                  "read, so any listing here would leave those items out.\n"
@@ -827,7 +832,7 @@ def main() -> None:
     handler = handlers.get(cmd)
     if not handler:
         sys.exit(f"usage: memos.py {{{'|'.join(handlers)}}}")
-    _refuse_if_format_unadopted()
+    refuse_if_format_unadopted()
     handler(rest)
 
 

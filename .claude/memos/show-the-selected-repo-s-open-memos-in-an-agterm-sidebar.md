@@ -15,3 +15,12 @@ Requested by the agterm session; decisions the user made 2026-12-19. Needs agter
 - Where it lives: with the memo skill (memos.py page rendering or a sibling script); agterm itself needs no change.
 
 macOS only by the user's choice: it is a convenience over `memos.py page`, which already works on both machines, and agwinterm has no sidebar panel. The exception is recorded in the agterm/agwinterm parity memory.
+
+## Redesign: over the session's right split pane (2026-12-19)
+
+The user wants the memos on the right at full height, where the sidebar panel sits bottom-left at sidebar width and agterm caps it at 40% of the sidebar. So the page is a pane overlay, `agtermctl session overlay open --html FILE --js --chromeless --pane right --target <session>`, and this replaces the sidebar panel decisions above:
+
+- Toggle (cmd+shift+m): on the session it fires in, close the memos page when `htmlOverlays` shows it over the right pane; otherwise split the session (vertical) where it has no split, show a hidden one, and open the page over the right pane.
+- Closing the page puts the split back: the toggle closes a split it created, hides again one it showed, and leaves one that was already showing. It records which in `~/.local/state/agterm/memo-panel/<session>.split`.
+- Scope is per session: the page lists that session's git root as it stood when the page opened. No `session.selected` or `status` hook and no `sidebar panel reload`; toggling twice reads the backlog again.
+- Each row has one icon at the right of its first line, acting on the page's own session, named explicitly: Start (play) on a ready memo and Refine (pencil) on any other, never both, typing into its left pane when that pane's foreground is claude. There is no Edit or View button, by the user's choice: clicking a memo's title expands its body inside its row, and clicking again folds it.
