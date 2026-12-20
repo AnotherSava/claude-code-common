@@ -13,4 +13,4 @@ Before proposing that tauri-dashboard adopt an agterm capability, check whether 
 
 **Exception, chosen 2026-11-24:** agwinterm's session tint takes `#rrggbb` hex but not the five named colours agterm 0.41.0 added (teal, pink, brown, indigo, mint). Its named set stays at red, orange, yellow, green, blue, purple and gray, so don't route those five names to agwinterm as a parity gap.
 
-**Exception, chosen 2026-12-19:** the memos sidebar panel, built on agterm 0.48.0's `sidebar panel`, is adopted on macOS only. It is a convenience over `memos.py page`, which already works on both machines, and agwinterm has no sidebar panel. Don't route it to agwinterm as a parity gap.
+**Exception, chosen 2026-12-19:** the memos page over an agterm session's right split pane (`memos_panel.py`, an HTML pane overlay) is adopted on macOS only. It is a convenience over `memos.py page`, which already works on both machines, and agwinterm has no HTML overlays. Don't route it to agwinterm as a parity gap.
