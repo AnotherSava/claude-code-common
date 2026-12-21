@@ -209,6 +209,14 @@ exceptions being a declined version taken on later and an adopted one declined l
    read the same (`~/.claude/memory/feedback_not_run_is_not_pass.md`). If none of its conditions holds,
    the migration applies here — continue. If one does, change nothing and go to sub-step 5.
 
+   **Search the files a commit would hold, untracked ones included.** Where a README's evidence
+   command is `git grep` or `git ls-files`, run it as `git grep --untracked` or
+   `git ls-files --cached --others --exclude-standard`. Both default to tracked files only, and a repo
+   adopted right after `/github-create` holds nothing tracked but its LICENSE, so a plain search there
+   reads as a no-op while the file it looks for sits untracked. Measured 2026-12-19 in such a repo:
+   `git grep -c 'Questie' -- docs/` printed nothing and exited 1, and the same search with
+   `--untracked` found 5 lines.
+
    **In a fork, ask about a version marked `[optional for forks]` before migrating it.** Status prints
    `a fork of <owner>'s project` when this repo is one, and tags each such version in the pending list.
    Only where the migration applies — a no-op needs no decision — ask the user whether this fork takes
