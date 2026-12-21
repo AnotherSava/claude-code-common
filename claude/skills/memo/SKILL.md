@@ -98,7 +98,7 @@ command "Memos panel"  cmd+shift+m  /usr/bin/env python3 ~/.claude/skills/memo/m
 
 - **cmd+shift+m** closes the memos page over the session's right pane, or opens it there, splitting the session first or showing its hidden split. Closing the page puts the split back: one the toggle created is closed, one it showed is hidden, and one already showing stays.
 - **The rows** are the backlog of the session's git root when the page opened. Toggle twice to read it again.
-- **The icon** is Start (a play triangle) on a memo marked `[ready]` and Refine (a pencil) on any other, never both. It types the one-line start prompt or `/refine <slug>`, with Return, into the session's left pane, and only when its foreground is `claude`; otherwise a HUD says nothing was typed.
+- **The icon** is Start (a play triangle) on a memo marked `[ready]` and Refine (a pencil) on any other, never both. It types the one-line start prompt or `/refine <slug>`, with Return, into the session's left pane, and only when its foreground is `claude`; the page then closes and puts the split back as the toggle does. Otherwise a HUD says nothing was typed and the page stays open.
 - **Clicking a title** expands the memo's body under its row, and clicking it again folds it.
 - **In a remote-session tab** the rows are the backlog of the tab's project on the other machine, read over ssh when the page opens; a machine that cannot be reached, or a checkout there without the `memos` word, says so in the page. The icon types through the tab only while the status glyph the far session forwards into the tab's title says the agent is at its prompt.
 

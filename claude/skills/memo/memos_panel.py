@@ -15,10 +15,11 @@ lists the backlog of the session's git root as it stood when the page opened, an
 Its rows are written into the page file here, one per session under STATE_DIR, so the page reads no files; its
 Refine or Start icon types into its own session through `agterm.request`, which is why it opens with `--js`.
 
-A split the toggle had to create or show is put back when the toggle closes the page: closed, or hidden again. That
-is recorded per session in STATE_DIR as `<session>.split`, holding `created` or `shown`, because by the time the
-page closes the tree no longer says whether the split was there before it. A page closed any other way leaves its
-record behind, so an open onto a split already showing deletes it.
+A split the toggle had to create or show is put back when the page closes, through the toggle or by itself after a
+Start or Refine click has typed its prompt: closed, or hidden again, as `_restore` decides for both. That is recorded
+per session in STATE_DIR as `<session>.split`, holding `created` or `shown`, because by the time the toggle closes
+the page the tree no longer says whether the split was there before it. A page closed any other way than the toggle
+leaves its record behind, so an open onto a split already showing deletes it.
 """
 from __future__ import annotations
 
@@ -207,9 +208,18 @@ async function type(text) {{
   if (why) {{
     await agterm.request('session.hud.open', {{target: s.id, args: {{
       message: `Nothing was typed: ${{why}}.`, hideAfter: 5, pane: 'left'}}}});
-    return;
+    return false;
   }}
   await agterm.request('session.type', {{target: s.id, args: {{text, pane: 'left'}}}});
+  return true;
+}}
+
+// Once its prompt is typed the page closes itself and puts the split back the way `_restore` named in
+// data.restoreSplit. Both requests go out in one tick, unawaited, since closing the overlay ends this page.
+function closePage() {{
+  agterm.request('session.overlay.close', {{target: data.session, args: {{pane: 'right'}}}});
+  if (data.restoreSplit === 'close') agterm.request('session.split.close', {{target: data.session}});
+  else if (data.restoreSplit === 'off') agterm.request('session.split', {{target: data.session, args: {{mode: 'off'}}}});
 }}
 
 const icons = {{
@@ -238,7 +248,7 @@ for (const row of data.rows || []) {{
   button.setAttribute('aria-label', label);
   button.onclick = async () => {{
     say('');
-    try {{ await type(row.prompt); }} catch (error) {{ say(`${{label}} failed: ${{error.message || error}}`, true); }}
+    try {{ if (await type(row.prompt)) closePage(); }} catch (error) {{ say(`${{label}} failed: ${{error.message || error}}`, true); }}
   }};
   const body = Object.assign(document.createElement('div'), {{className: 'body', hidden: true,
     textContent: row.body || 'This memo has no body beyond its title.'}});
@@ -250,8 +260,16 @@ for (const row of data.rows || []) {{
 """
 
 
-def _render(view: dict, session: str, remote: bool) -> str:
-    view = {**view, "session": session, "remote": remote, "promptGlyphs": PROMPT_GLYPHS}
+def _restore(made: str) -> str:
+    """The `session split` word that puts back a split the toggle `made` to open the page: `close` for one it
+    created, `off` for one it showed. The toggle's close branch runs it and the page's closePage() sends its request."""
+    return {"created": "close", "shown": "off"}[made]
+
+
+def _render(view: dict, session: str, remote: bool, made: str | None) -> str:
+    """`made` is what the toggle did to the split to open the page, `created`, `shown` or None for nothing."""
+    view = {**view, "session": session, "remote": remote, "promptGlyphs": PROMPT_GLYPHS,
+            "restoreSplit": _restore(made) if made else None}
     # `</` is escaped so a memo title holding `</script>` cannot end the data block early.
     data = json.dumps(view, ensure_ascii=False).replace("</", "<\\/")
     return PAGE.format(title=html.escape(view["title"]), data=data)
@@ -282,23 +300,26 @@ def _toggle() -> None:
         if os.path.exists(marker):
             with open(marker, encoding="utf-8") as fh:
                 made = fh.read().strip()
-            _agtermctl("session", "split", *(["close"] if made == "created" else ["off"]), "--target", target)
+            _agtermctl("session", "split", _restore(made), "--target", target)
             os.remove(marker)
         return
     page = os.path.join(STATE_DIR, f"{target}.html")
     far = _far_project(session, sessions)
     view = _far_backlog(far) if far else _backlog(_directory(session, sessions))
-    _write(page, _render(view, target, bool(far)))
+    made = None
     if not session.get("hasSplit"):
         _agtermctl("session", "split", "on", "--axis", "vertical", "--target", target)
-        _write(marker, "created\n")
+        made = "created"
     elif not session.get("split"):
         _agtermctl("session", "split", "on", "--target", target)
-        _write(marker, "shown\n")
+        made = "shown"
     elif os.path.exists(marker):
-        # Left by a page that closed some other way, through cmd+W or its pane closing: the split showing now is
-        # the user's, so the next toggle must not put it back.
+        # Left by a page that closed some other way, through cmd+W, its pane closing or a Start or Refine click:
+        # the split showing now is the user's, so the next toggle must not put it back.
         os.remove(marker)
+    if made:
+        _write(marker, f"{made}\n")
+    _write(page, _render(view, target, bool(far), made))
     _agtermctl("session", "overlay", "open", "--html", page, "--js", "--chromeless", "--pane", "right", "--target", target)
 
 
