@@ -564,7 +564,9 @@ A `--js` page calls `agterm.request(cmd, {target, args})`, and `args` holds the 
 agterm repo's `agtermCore/Sources/agtermCore/ControlProtocol.swift`. That struct has no custom `CodingKeys`, so the
 JSON keys are its Swift property names, and several differ from the agtermctl flag that fills them:
 `--markdown FILE` is `markdownFile`, `--hide-after` is `hideAfter`, and an overlay's program is `command`. A
-companion page is its own command, `session.companion.page`, not `session.overlay.open` with a flag. To find the
+companion page is its own command, `session.companion.page`, not `session.overlay.open` with a flag. The split
+subcommands split the same way: `session split close` is its own command, `session.split.close`, while
+`session split on|off` is `session.split` with the word in `mode`. To find the
 name for any flag, read the `makeRequest()` of the matching command under `agtermCore/Sources/agtermctlKit/`, which
 builds the `ControlArgs` from its options.
 
