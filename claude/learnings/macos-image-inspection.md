@@ -129,3 +129,24 @@ d = Path(p).read_bytes(); i = 8
 while i < len(d):
     ln = struct.unpack('>I', d[i:i+4])[0]; print(d[i+4:i+8].decode('latin1'), ln); i += 12 + ln
 ```
+
+## Reading a pixel colour out of a DocShot capture
+
+A DocShot capture of a window on a Display P3 screen is tagged Display P3, and its stored pixel
+values are P3, not sRGB. Comparing them straight against an sRGB colour an app was told to paint
+reads as a mismatch when the app painted it exactly. Measured 2026-11-26: a sidebar label tinted
+`#ff00ff` read back as (234, 51, 247), which is sRGB `#ff00ff` converted to Display P3.
+
+Check the tag with `sips -g profile <file>.png`, then convert the expected sRGB colour to P3 before
+comparing. Pure Python is enough, with no numpy: decode sRGB to linear, multiply by the sRGB→P3
+matrix (both use the D65 white point and the same transfer curve), and encode again.
+
+```python
+def dec(c): c /= 255; return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+def enc(v): v = max(0.0, min(1.0, v)); return round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+M = [[0.8225, 0.1774, 0.0000], [0.0332, 0.9669, 0.0000], [0.0171, 0.0724, 0.9108]]
+def srgb_to_p3(r, g, b):
+    lin = [dec(r), dec(g), dec(b)]
+    return tuple(enc(sum(M[i][j] * lin[j] for j in range(3))) for i in range(3))
+print(srgb_to_p3(255, 0, 255))  # (234, 51, 247)
+```
