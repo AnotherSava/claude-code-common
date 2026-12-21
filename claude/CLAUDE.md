@@ -213,6 +213,7 @@ Cross-project memories live in `~/.claude/memory/`, indexed once in `~/.claude/m
 - [Do it, don't offer a memo](~/.claude/memory/feedback_do_it_dont_offer_a_memo.md) — a concrete item settleable now is done and reported on the surface being changed, offered as a fix on another; memos are for what cannot happen now
 - [Don't re-ask what you measured](~/.claude/memory/feedback_dont_reask_what_you_measured.md) — ask only about the undecided remainder, never from scratch
 - [Batch replies when work runs in parallel](~/.claude/memory/feedback_batch_replies_when_parallel.md) — with several requests in flight, finish or block all of them, then answer in one reply
+- [One question at a time](~/.claude/memory/feedback_one_question_at_a_time.md) — settle one decision per reply; never bundle several questions into one message or prompt, bar one per blocked item in a parallel batch reply
 <!-- END generated -->
 
 ## Memos

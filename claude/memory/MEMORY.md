@@ -301,3 +301,4 @@
 - [User decisions live in config](feedback_user_decisions_in_config.md) — a value the user chose (time, priority, target level) goes in the committed editable config, not a code constant
 - [Drain a worker before restarting it](feedback_drain_before_restart.md) — pause so the running job requeues at a step boundary, then restart; never kill mid-job
 - [Settings pages save in one go](feedback_settings_page_save.md) — stage clicks on the page, show saved vs pending, send all on Save; no request per click
+- [One question at a time](feedback_one_question_at_a_time.md) {always} — settle one decision per reply; never bundle several questions into one message or prompt, bar one per blocked item in a parallel batch reply
