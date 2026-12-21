@@ -478,6 +478,10 @@ into a session's Claude Code composer and presses Enter only once the composer r
 - **`session type` takes `--` before the text**, as `context` and `info` do. An unknown `--target`
   answers `no such session: <id>` before anything is typed, which makes it a safe argv probe.
   Enter is the text `"\r"`, sent as its own call after the composer reads back the command.
+  A trailing newline in the text itself is not a substitute: agterm 0.48.0 presses that Return 10 ms after the text
+  (`KeystrokeSegments.submitGap`), and on 2026-12-20 a 250-character prompt typed that way into Claude Code stayed in
+  the composer unsubmitted. The composer-read-then-Return order
+  is `readBack()` in `skills/memo/memos_panel.py`.
 - **Typing `/exit` ends the agent and leaves the tab.** A session started as
   `zsh -ilc 'claude; exec zsh -i'` drops to the `exec`'d shell, and the `tree` node's `foreground`
   then reads `["-zsh", "-i"]` or similar. A session whose pane command is `claude` itself keeps
@@ -569,6 +573,14 @@ subcommands split the same way: `session split close` is its own command, `sessi
 `session split on|off` is `session.split` with the word in `mode`. To find the
 name for any flag, read the `makeRequest()` of the matching command under `agtermCore/Sources/agtermctlKit/`, which
 builds the `ControlArgs` from its options.
+
+A page's requests are carried out only while it sits in its overlay slot. Once it has left the slot,
+`HtmlOverlayRegistry.dispatchLocal` answers every request from it with `page closed` and does nothing, so a page
+that closes its own overlay has to send and await every other request first, and make the close its last request.
+Closing a split also removes the right pane's overlay (`AppStore.closeSplit`), so a page in that pane that closes
+the split has no overlay left to close. Seen 2026-12-20: the memos page sent `session.overlay.close` before
+`session.split.close`, the overlay closed, the split request was refused, and the right split stayed open.
+The order that works is `closePage()` in `skills/memo/memos_panel.py`.
 
 What each place a page can sit gives, as of 0.48.0:
 

@@ -107,8 +107,8 @@ def _action(memo: memos.Memo) -> dict[str, str]:
     """The one thing a row offers: a ready memo can only be started and any other only refined, as the memo skill's
     `[ready]` mark decides."""
     if memo.detail == memos.READY:
-        return {"action": "start", "prompt": _start_prompt(memo.slug) + "\n"}
-    return {"action": "refine", "prompt": f"/refine {memo.slug}\n"}
+        return {"action": "start", "prompt": _start_prompt(memo.slug)}
+    return {"action": "refine", "prompt": f"/refine {memo.slug}"}
 
 
 def _start_prompt(slug: str) -> str:
@@ -211,15 +211,39 @@ async function type(text) {{
     return false;
   }}
   await agterm.request('session.type', {{target: s.id, args: {{text, pane: 'left'}}}});
+  await readBack(s.id, text);
+  await agterm.request('session.type', {{target: s.id, args: {{text: '\\r', pane: 'left'}}}});
   return true;
 }}
 
-// Once its prompt is typed the page closes itself and puts the split back the way `_restore` named in
-// data.restoreSplit. Both requests go out in one tick, unawaited, since closing the overlay ends this page.
-function closePage() {{
+// Return goes as its own request once the composer shows the text. Sent as the text's trailing newline, which agterm
+// presses 10 ms after the text (KeystrokeSegments.submitGap), it left a typed start prompt unsubmitted. The
+// composer wraps a long prompt over several rows, so the check compares only non-space characters, and only the
+// text's tail, which is on screen even when the composer has scrolled.
+async function readBack(id, text) {{
+  const tail = text.replace(/\\s+/g, '').slice(-40);
+  for (let tries = 0; tries < 40; tries++) {{
+    const {{text: screen}} = await agterm.request('session.text', {{target: id, args: {{pane: 'left'}}}});
+    if ((screen || '').replace(/\\s+/g, '').includes(tail)) return;
+    await new Promise((done) => setTimeout(done, 50));
+  }}
+  throw new Error('the composer did not show the typed text within 2 s, so Return was not pressed');
+}}
+
+// Once its prompt is typed the page closes itself and puts the split back with the request `_restore` gave in
+// data.restoreSplit. The split request goes first and is awaited: agterm refuses a page's request with "page closed"
+// once the page has left its slot, so after the overlay closes nothing else this page sends is carried out. A
+// request marked endsPage closes the split, which tears down the right pane's overlay with it (AppStore.closeSplit),
+// so that path sends no overlay close, which would be refused the same way. The last request is left unawaited
+// because carrying it out ends this page.
+async function closePage() {{
+  const restore = data.restoreSplit;
+  if (restore) {{
+    const sent = agterm.request(restore.cmd, {{target: data.session, args: restore.args}});
+    if (restore.endsPage) return;
+    await sent;
+  }}
   agterm.request('session.overlay.close', {{target: data.session, args: {{pane: 'right'}}}});
-  if (data.restoreSplit === 'close') agterm.request('session.split.close', {{target: data.session}});
-  else if (data.restoreSplit === 'off') agterm.request('session.split', {{target: data.session, args: {{mode: 'off'}}}});
 }}
 
 const icons = {{
@@ -248,7 +272,7 @@ for (const row of data.rows || []) {{
   button.setAttribute('aria-label', label);
   button.onclick = async () => {{
     say('');
-    try {{ if (await type(row.prompt)) closePage(); }} catch (error) {{ say(`${{label}} failed: ${{error.message || error}}`, true); }}
+    try {{ if (await type(row.prompt)) await closePage(); }} catch (error) {{ say(`${{label}} failed: ${{error.message || error}}`, true); }}
   }};
   const body = Object.assign(document.createElement('div'), {{className: 'body', hidden: true,
     textContent: row.body || 'This memo has no body beyond its title.'}});
@@ -260,10 +284,20 @@ for (const row of data.rows || []) {{
 """
 
 
-def _restore(made: str) -> str:
-    """The `session split` word that puts back a split the toggle `made` to open the page: `close` for one it
-    created, `off` for one it showed. The toggle's close branch runs it and the page's closePage() sends its request."""
-    return {"created": "close", "shown": "off"}[made]
+# What puts back a split the toggle made to open the page, keyed by what it did: `word` is the `session split`
+# subcommand the toggle's close branch runs, and the rest is the same command as the page request closePage() sends.
+# The request names come from agterm's ControlProtocol.swift (claude/learnings/agterm.md); `endsPage` marks one that
+# removes the right pane's overlay along with the split.
+_RESTORE = {
+    "created": {"word": "close", "cmd": "session.split.close", "args": {}, "endsPage": True},
+    "shown": {"word": "off", "cmd": "session.split", "args": {"mode": "off"}, "endsPage": False},
+}
+
+
+def _restore(made: str) -> dict:
+    """How to put back a split the toggle `made` to open the page: closed for one it created, hidden for one it
+    showed."""
+    return _RESTORE[made]
 
 
 def _render(view: dict, session: str, remote: bool, made: str | None) -> str:
@@ -300,7 +334,7 @@ def _toggle() -> None:
         if os.path.exists(marker):
             with open(marker, encoding="utf-8") as fh:
                 made = fh.read().strip()
-            _agtermctl("session", "split", _restore(made), "--target", target)
+            _agtermctl("session", "split", _restore(made)["word"], "--target", target)
             os.remove(marker)
         return
     page = os.path.join(STATE_DIR, f"{target}.html")

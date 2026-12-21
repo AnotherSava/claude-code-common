@@ -158,10 +158,10 @@ def main() -> int:
               [(r["number"], r["slug"]) for r in rows], [(1, "second"), (2, "first")])
         check("the page names the session it belongs to", a.data()["session"], SESSION)
         check("each row carries the memo's body for its title to expand", rows[0]["body"], "Body.")
-        check("a memo not marked ready offers only Refine, typed with a Return",
-              (rows[0]["action"], rows[0]["prompt"]), ("refine", "/refine second\n"))
+        check("a memo not marked ready offers only Refine, its prompt with no Return, which the page sends itself",
+              (rows[0]["action"], rows[0]["prompt"]), ("refine", "/refine second"))
         check("a memo marked ready offers only Start, one line that names the memo",
-              (rows[1]["action"], rows[1]["prompt"].count("\n"), "first" in rows[1]["prompt"]), ("start", 1, True))
+              (rows[1]["action"], rows[1]["prompt"].count("\n"), "first" in rows[1]["prompt"]), ("start", 0, True))
 
         a.tree([session(root, hasSplit=True, split=True, htmlOverlays=a.memos_page())])
         rc, calls, _ = a.run()
@@ -243,7 +243,7 @@ def main() -> int:
             print("memos-panel tests: NOT COVERED: remote tabs, since remote-session/config.secret.env is ciphertext")
         else:
             far_view = {"title": "Memos · far · 1 open", "rows": [{"number": 1, "slug": "far-one", "title": "Far memo",
-                                                                    "action": "refine", "prompt": "/refine far-one\n"}]}
+                                                                    "action": "refine", "prompt": "/refine far-one"}]}
             attach = ["/bin/sh", "/x/claude/remote-session/mac/attach.sh", "far", "/tmp/token"]
             a = Agterm(stack)
             a.far(json.dumps(far_view))
