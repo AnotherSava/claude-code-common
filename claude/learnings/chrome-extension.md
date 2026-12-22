@@ -72,7 +72,7 @@ chrome.action.onClicked.addListener(async (tab) => {
 
 **`sidePanel.close()` does NOT require a user gesture.** Call it freely from any async context.
 
-**User gesture context does not transfer across `chrome.runtime.sendMessage()`.** A content script cannot ask the background to call `sidePanel.open()` — the gesture is lost at the message boundary. Valid triggers: toolbar icon click, keyboard shortcut, context menu item, button click on an extension page.
+**A click in a content script carries its user gesture through `chrome.runtime.sendMessage()` to the service worker's `onMessage` listener, for that listener's synchronous turn.** Measured on Chrome for Testing 157 for `chrome.permissions.request`. The setup was a button a content script injected on a page, whose click handler sends the message in the same turn, and a listener that calls `request` before any `await`. A real click (CDP `Input.dispatchMouseEvent`) left the permission prompt pending. The same handler run from a script `click()` was refused with "This function must be called during a user gesture". A Chrome team member confirmed the forwarding on w3c/webextensions issue #919. Whether `sidePanel.open()` accepts the forwarded gesture has not been measured; its known-good triggers are a toolbar icon click, a keyboard shortcut, a context menu item and a button click on an extension page.
 
 **Track side panel open/close state via port connection.** There is no direct API for "is the side panel open?" The side panel calls `chrome.runtime.connect({ name: "sidepanel" })` on load; the background tracks open state in `onConnect` and clears it in `port.onDisconnect`.
 
@@ -130,6 +130,8 @@ function stripExports(): Plugin {
 }
 ```
 
+**A manifest content script built as one entry of a multi-entry Vite build must import nothing at runtime.** Chrome loads a `content_scripts` file as a classic script, so an `import` of a chunk it shares with another entry fails at injection, while the build passes. Type-only imports are erased and safe. Guard it in the build: a `generateBundle` plugin that finds the entry by `chunk.isEntry && chunk.name === "<entry>"` and calls `this.error` when `chunk.imports`, `chunk.dynamicImports` or `chunk.exports` is non-empty. Then a later value import breaks the build instead of the page.
+
 ## Background-tab throttling & keeping a live view fresh
 
 **A DOM `MutationObserver` on a host page is not a reliable live-update trigger once the tab can be hidden.** An extension that mirrors a live-updating site (a game log, a chat) by watching the host's DOM and re-extracting on mutation silently goes stale when the tab is backgrounded — for three compounding reasons:
@@ -142,6 +144,8 @@ function stripExports(): Plugin {
 ## Message Passing
 
 **Fire-and-forget messages:** Use `chrome.runtime.sendMessage().catch(() => {})` when sending from background to side panel. If the panel isn't open, `sendMessage` throws — the `.catch` silences it.
+
+**A content script orphaned by an extension reload or update cannot reach the extension, and its tab needs a reload.** Chrome does not re-inject a manifest content script into tabs already open, so the old script keeps running and its `chrome.runtime.sendMessage` fails with "Extension context invalidated."; `chrome.runtime.id` is `undefined` there. Guard both shapes a failure can take, a throw at the call and a rejected promise: wrap the call in `try` and return `Promise.reject(err)` from the `catch`, or a `.then().catch()` chain misses a throw and leaves UI state set before the call (a busy flag, a "working…" notice) stuck. Tell the user to reload the tab.
 
 **Push-based > request/response** for background → side panel communication. The cache manager pushes results via a callback whenever data is available (after setFilterConfig, label indexed, scope fetched, cache complete, refresh). The service worker relays each push as a single `filterResults` message. The side panel never requests data — it renders whatever arrives. Include a `partial` flag to distinguish intermediate results (initial build, invalidated labels) from final results.
 
@@ -208,6 +212,8 @@ if (!isPageLoad && !isSpaNav) return;
 **`tabs.onUpdated` fires for all tabs.** Filter by active tab ID to avoid reacting to background tab loads.
 
 **SPAs may rewrite the URL hash after you navigate to it.** When you `chrome.tabs.update({ url: "...#all/<id>" })`, the target page may load the resource but immediately rewrite the hash to its own internal identifier. Gmail is a notable case: navigating to `#all/<api-thread-id>` (the ID returned by `users.messages.get`) opens the correct thread, but Gmail rewrites the hash to its own web-internal ID (e.g. `FMfcgz...`) within milliseconds. Consequence: you cannot correlate Gmail's URL hash to the API thread ID — URL-based state tracking fails for individual messages. Workarounds: (a) track "what I asked the page to navigate to" as state and only clear it when the page enters a known list view (write an `isListView(url)` helper); (b) prefer search URLs when available — Gmail preserves `#search/<query>` verbatim, so URL-prefix matching works for those.
+
+**Gmail's rendered conversation carries the API ids.** The subject heading `h2.hP` has `data-legacy-thread-id`, the hex thread id `users.threads.get` takes (checked against the API on 2026-12-21), and each rendered message has `data-legacy-message-id`. So a content script reads the open thread from the DOM, where the URL hash cannot give it. The conversation toolbar is `[gh="mtb"]`: buttons are `div.T-I[role=button]` with an `act` attribute (7 Archive, 9 Spam, 10 Delete, 2 Mark as unread) in `.G-Ni` groups. A content script presses one by dispatching `mousedown`, `mouseup` and `click` on it; an Archive pressed that way archived the open conversation and returned to the inbox (2026-12-22). The buttons hold a text label or an icon depending on the account's button-label setting, and only the text form has been seen. To read this markup, save an open conversation with Chrome's "Webpage, Single File" (`.mhtml`); "Webpage, HTML Only" saves Gmail's bootstrap page, which has none of it.
 
 **Navigating to the same hash URL is a no-op in Gmail.** `chrome.tabs.update(tabId, { url: sameUrl })` won't make Gmail's SPA re-fetch — the URL didn't change from Chrome's perspective, and Gmail's hashchange listener ignores identical hashes. To force a refresh in place (cheaper than `chrome.tabs.reload`, which is a full frame reload), inject a script that clicks Gmail's own Refresh button via `chrome.scripting.executeScript`. Selector: `[role="button"][aria-label="Refresh"]`. Caveat: `aria-label` is localized — fall back to `chrome.tabs.reload` if the query returns nothing. Distinguish two intents at the message-passing layer: "navigate to filter" (different URL → SPA navigate) vs "refresh current view" (same or different URL → click Refresh).
 
@@ -358,6 +364,8 @@ If you cast a test fixture as `chrome.tabs.TabChangeInfo`, `tsc` errors with `Na
 - Otherwise inline the shape: `as { url?: string; status?: string }`.
 
 Use `@types/chrome` instead if you need the full set of named types — but be aware it may lag newer APIs.
+
+**`chrome-types` types `ScriptInjection.func` as `() => void`, beside `args?: any[]`.** A `func` that takes the `args` as parameters fails `tsc` with an overload mismatch, reported as `Type 'Promise<InjectionResult[]> & void' must have a '[Symbol.iterator]()' method`, and `executeScript` takes no type arguments to fix it. Keep the injected function parameterless: return the raw page data (link paths, texts) and do the matching that needs the parameter in the extension.
 
 ## Injecting UI into a Host Page
 
@@ -615,6 +623,24 @@ APIPermissionInfo::kFlagRequiresManagementUIWarning}`, with no `kFlagCannotBeOpt
 be optional include `debugger`, `mdns`, `tts`, `ttsEngine`, `wallpaper`, `fontSettings`,
 `fileBrowserHandler`, `homepage`, `searchProvider`, `startupPages` and the `*Private` APIs.
 
+## Calling your own server without a host permission
+
+An extension page can call a server the manifest grants no host for: the request then runs under ordinary
+CORS, and the server's answer is what admits it. Measured 2026-12-21 with Chrome for Testing 157 headless,
+from the side panel page of an unpacked build pinned to its store ID by the manifest `key`, against a loopback
+server. A `GET` and a `POST` carrying `Authorization` and `Content-Type: application/json` each sent a preflight
+first, with `Origin: chrome-extension://<id>` and `Access-Control-Request-Headers: authorization,content-type`.
+With `Access-Control-Allow-Origin: chrome-extension://<id>`, `Allow-Headers: Authorization, Content-Type` and
+`Allow-Methods: GET, POST` on every response, both calls went through, and a 422 error body was readable. With
+the same routes and no CORS headers, the preflight arrived and the page saw only `TypeError: Failed to fetch`.
+
+Two consequences for the server side:
+
+- **The CORS headers go on the error answers too.** Without them the page cannot read an error body, and the
+  failure reaches it as the same `TypeError` an unreachable host gives.
+- **The `key` makes one origin serve both builds.** The unpacked build and the store build share the
+  extension ID, so one allowed origin covers development and release.
+
 ## Automated testing: branded Chrome will not load your extension
 
 Since Chrome 137 the branded build ignores the flags, logging `--disable-extensions-except is not allowed in
@@ -629,3 +655,16 @@ Two more that each cost a debugging round:
   after a few seconds; in production it means a restored tab or startup page keeps its own state.
 - **An unpacked extension records no manifest copy in the profile's `Secure Preferences`**, so reading that
   back is not a way to check what Chrome actually loaded.
+
+Content scripts for a site behind a login can still be tested this way:
+
+- **Serve the site's origin yourself.** CDP `Fetch.enable` with a pattern for the origin, then answer each
+  `Fetch.requestPaused` with `Fetch.fulfillRequest` carrying a fixture page; the manifest content script injects
+  as on the real site. Stub what needs the login in the service worker's own CDP target, overwriting `self.fetch`
+  and `chrome.identity.getAuthToken` with `Runtime.evaluate`. Send `Runtime.enable` and
+  `Runtime.runIfWaitingForDebugger` to that target first: before them an evaluation can find `chrome` undefined.
+  Click with `Input.dispatchMouseEvent` where a user gesture matters, since a script `click()` carries none.
+- **A saved `.mhtml` opened from `file://` renders with its CSS but runs no timers.** `Runtime.evaluate` can
+  inject a built content script into it to check how the injected UI looks against the real page, but `setTimeout`
+  callbacks never fire and a dispatched mouse click did not reach the script's listener, so call its functions by
+  hand.
