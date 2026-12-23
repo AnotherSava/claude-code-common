@@ -1,4 +1,4 @@
-# Gmail API — labels, IDs, and read-vs-write
+# Gmail API — labels, IDs, attachments, Spam and search
 
 Practical knowledge for any Gmail integration (extension, script, server). Not derivable from a repo — it's how the API itself behaves.
 
