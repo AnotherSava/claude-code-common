@@ -15,7 +15,9 @@ Claude pane that drew at 80 columns inside a wide tmux pane.
   arrived empty inside the inner shell even with the outer string single-quoted (`tmux set-hook
   -gu "$h"` → `ambiguous option:`; `capture-pane -t $s` → `-t expects an argument`). Write the
   script to a file under the repo's `tmp/` and run `wsl -d <distro> -- bash /mnt/<drive>/…/script.sh`.
-  That was reliable every time.
+  That was reliable every time. `$?` fails the same way: on 2026-12-23 `f; echo "rc=$?"` inside
+  `wsl -d Ubuntu -- bash -c '…'` printed `rc=0` after a function that returned 1, and the same lines
+  run from a script file printed `rc=1`.
 
 ## tmux hooks that log
 
