@@ -89,3 +89,18 @@ filtered out for security". Its one flag of this kind, `includeTrash`, covers Tr
 So an empty result says nothing about whether a mail arrived in Spam. The one sign of it the connector gives is
 the `SPAM` label's `threadsTotal` in `list_labels`; comparing that count before and after a send was not tried.
 Whether `get_message` returns a Spam message by its id was not tested either, since no search yields the id.
+
+## Finding mailing-list mail with `list:`
+
+**Search each list host by its domain before calling a set of list mail complete.** Gmail's `list:` operator
+matches the List-Id header by domain, so `list:googlegroups.com` finds every Google Group's mail without naming
+one group, and `list:groups.io` does the same for groups.io. "Group mail" is not one host: a request phrased as
+Google Groups can be about groups.io lists, and an empty `list:googlegroups.com` says nothing about those.
+
+- Measured 2026-12-21 through the claude.ai Gmail connector: `list:googlegroups.com` returned threads from three
+  groups, and `(from:googlegroups.com OR to:googlegroups.com OR cc:googlegroups.com) -list:googlegroups.com`
+  returned nothing, so `list:` caught every message an address search found.
+- The same day, a report built on `list:googlegroups.com` alone missed the mailbox's active list, which was on
+  groups.io; `list:groups.io newer_than:6m` found it while `list:googlegroups.com newer_than:6m` was empty.
+- Not measured: whether a Google Group on a Workspace custom domain matches `list:googlegroups.com`. Its List-Id
+  is expected to carry the custom domain instead, so search that domain too.
