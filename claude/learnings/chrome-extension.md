@@ -265,7 +265,7 @@ if (!isPageLoad && !isSpaNav) return;
 
 **Token refresh on 401:** Call `chrome.identity.removeCachedAuthToken({ token })` then `getAuthToken()` again. Deduplicate parallel refresh attempts with a shared promise to avoid redundant auth prompts.
 
-**`getAuthToken` always uses the Chrome profile's primary Google account.** There is no way to scope it to a specific Gmail `mail/u/N` web session. Multi-account Gmail support would require a fundamentally different auth approach (e.g., cookie-based auth or content script extraction of the logged-in email).
+**`getAuthToken` always uses the Chrome profile's primary Google account.** There is no way to scope it to a specific Gmail `mail/u/N` web session. Multi-account Gmail support would require a fundamentally different auth approach (e.g., cookie-based auth or content script extraction of the logged-in email). A content script on every `mail.google.com` tab therefore reads thread ids from mailboxes the token cannot see: `users.threads.get` for an id the token's mailbox doesn't hold answers 404 with "Requested entity was not found." (measured 2026-12-22 through a Gmail API client). Treat that 404 as "another account's tab" and stay quiet there rather than showing an error per conversation.
 
 **The OAuth client ID is registered once in Google Cloud Console.** Users installing the extension don't need their own project — the ID is embedded in the manifest. While unpublished, Google shows an "unverified app" warning during auth.
 
