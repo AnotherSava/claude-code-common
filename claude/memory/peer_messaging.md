@@ -9,6 +9,7 @@ Send when another project's agent has a stake in what just happened here:
 - A change on this side breaks or shifts what that project builds on — tell it before it finds out.
 - It holds a fact this side would otherwise guess at, and guessing wrong is expensive.
 - It is running long work whose outcome this side is blocked on (`notify_when_idle` asks for one notice when it next goes idle, rather than polling).
+- A session working a shepherd's brief notices something important outside the brief's scope: a defect in another repo, a gap the shipped work leaves open, a risk to the shepherd's plan. Tell the shepherd in a message of its own, its first line naming the finding, rather than leaving it unsaid or burying it inside the report on the brief; the shepherd sees across repos and decides who acts. Asked for 2026-12-23, after a finding about another repo's script reached the shepherd only as a paragraph deep in a build report.
 
 **Why the bar is high:** a peer message becomes a real turn in a live agent — it costs that session tokens, interrupts it between tool calls, and if the session is idle it *starts a new turn* to read it. Claude Code's rate limits stop a runaway loop; they do not stop sociability, so the judgement is the sender's. A remote send is a real turn on a machine the user may not be watching, so the bar applies there with more force — never send merely to prove the channel works.
 
