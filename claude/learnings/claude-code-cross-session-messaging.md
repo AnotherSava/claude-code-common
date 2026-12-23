@@ -324,6 +324,23 @@ must *pre-check* rather than wait:
 ~/.claude.json → projects[<absolute path>].hasTrustDialogAccepted
 ```
 
+**That flag is not read for the directory alone.** Measured on Claude Code 2.1.341 (Windows, 2026-12-23),
+each folder with no index entry of its own, by starting `claude` in a detached tmux pane and reading the
+screen:
+
+| Folder | Prompted? |
+|---|---|
+| A git worktree of a trusted main checkout, under untrusted parents | no |
+| A fresh `git init` folder under a trusted parent | yes, naming the repository |
+| A plain folder under a trusted parent | no, also once its own entry read `false` |
+| A plain folder under untrusted parents | yes |
+| A worktree of an untrusted main checkout | yes, "This folder is part of the repository at …" |
+
+So inside a git repository only the main checkout's own entry counts (a worktree is found through its
+`.git` file's `gitdir:` and that directory's `commondir`), and outside one any trusted ancestor does. A
+worktree that opens without a prompt gets **no** index entry written, so a spawner resolving a project name
+against the index finds a worktree only through its main checkout's `.git/worktrees/*/gitdir`.
+
 **`~/.claude.json`'s `projects` map is the only index of unlossy absolute paths — and it is not a project
 list.** It accumulates every directory a session was ever run in. A real one held `C:\WINDOWS\system32`
 (present, untrusted), the user's home, the projects root itself, and three directories that no longer
