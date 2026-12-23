@@ -594,3 +594,19 @@ What each place a page can sit gives, as of 0.48.0:
 - **Page companion** (`session.companion.page`): a new row under the session in the sidebar, which reads to a user
   as "it creates new sessions". Measured 2026-12-19: asked to show a memo's text, the user wanted it expanded inside
   the page they were already in.
+
+## Moving a session under another: companions from the control socket
+
+Read in agterm's source and docs (0.48.0, 2026-12-23), not yet run against a live agterm:
+
+- `agtermctl session move --parent P --target C [--index N] --window W` moves `C` under the top-level session
+  `P` as a companion. A companion moving between parents works from 0.43.0; a *top-level* session moving under
+  another needs 0.44.0, and it brings its own companions along. An app older than the wire command answers
+  `the running app is too old for companion moves`.
+- `agtermctl session move --top-level --target C [WORKSPACE | --after X | --before X]` makes a companion
+  top-level again, after its former group when no placement is given.
+- `--parent` takes one session; parent and companion must be in the same window, and a companion of a companion is
+  not possible (naming a companion as the parent of `session new --parent` makes a sibling).
+- `tree --json` reports `parent` (the parent's session id) on a companion only, and a top-level session's
+  remote listing carries `companions` as `[{id, name}]`.
+- `session close --expect-companions` (0.47.0) exists for a close that must not take companions by surprise.
