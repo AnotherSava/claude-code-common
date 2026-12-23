@@ -379,8 +379,12 @@ instead of going to a fixer, because a fix after the last review would recreate 
 down, and a partial revert of edits that span files (a consolidated duplicate) can break the rest.
 
 The revert names only the files the polish agents reported, then compares the tree with the snapshot.
-Reverting everything that differs would also revert a peer's write made during the polish; a tree that
-still differs after the named revert is reported as unrecorded, never reverted further.
+Reverting everything that differs would also revert a peer's write made during the polish, so a tree that
+still differs after the named revert is never reverted further. The bookmark is still recorded at the tree
+the rounds read, and the paths left differing are named: `review_scope.py layout` puts them in follow-up
+commits, which the next review reads. Only a revert that failed, or a tree that could not be snapshotted
+afterwards, leaves the run unrecorded. Measured 2026-12-23: a peer's one-line handoff during the polish
+had left a converged review unrecorded.
 
 The polish only runs on a converged run, and a large change set takes more invocations to converge
 than its round cap suggests. Measured 2026-10-15 on a 30-file change, when the cap was two rounds: the first two invocations

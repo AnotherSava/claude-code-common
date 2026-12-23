@@ -73,7 +73,8 @@ async function run(args, reviews, verdicts, { fixer, reviewer, verifier, polish 
       if (step === 'snapshot') return tree(before)
       if (step === 'after') return tree(polish.after ?? before)
       if (step === 'reverted') return tree(polish.reverted ?? before)
-      if (step === 'revert') return { exit_status: 0, output: 'reverted' }
+      if (step === 'revert') return 'revert' in polish ? polish.revert : { exit_status: 0, output: 'reverted' }
+      if (step === 'leftover') return { exit_status: 0, output: 'notes/peer.md\n' }
       if (step === 'gate') return 'gate' in polish ? polish.gate : { exit_status: 0, output: 'ok' }
       if (step in (polish.passes || {})) return polish.passes[step]
       return { changes: [], notes: '' }
@@ -431,8 +432,11 @@ async function polishTakenBack() {
 }
 
 async function polishRevertIncomplete() {
-  const { result, calls } = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {}, { polish: { after: AFTER, reverted: 'c'.repeat(40), passes: CHANGED, gate: { exit_status: 1, output: 'FAILED' } } })
-  check('a revert that leaves the tree differing from the reviewed one is not recorded', [result.bookmark.detail, bookmarkCalls(calls).length], ['not recorded: the polish revert did not restore the reviewed tree', 0])
+  const failed = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {}, { polish: { after: AFTER, revert: { exit_status: 1, output: 'restore failed' }, passes: CHANGED, gate: { exit_status: 1, output: 'FAILED' } } })
+  check('a revert that fails is not recorded', [failed.result.bookmark.detail, bookmarkCalls(failed.calls).length], ['not recorded: the polish revert did not restore the reviewed tree', 0])
+  const peer = await run({ ...ARGS, review_bookmark: BOOKMARK }, { 1: [] }, {}, { polish: { after: AFTER, reverted: 'c'.repeat(40), passes: CHANGED, gate: { exit_status: 1, output: 'FAILED' } } })
+  check('a revert that leaves another writer\'s change still records the reviewed tree, unpolished', [peer.result.bookmark.recorded, markPrompt(peer.calls).includes(`--tree ${BEFORE}`), markPrompt(peer.calls).includes('--polished')], [true, true, false])
+  check('and names what it left for the next review', peer.result.polish.detail.endsWith('left for the next review: notes/peer.md'), true)
 }
 
 async function deadPolishPass() {

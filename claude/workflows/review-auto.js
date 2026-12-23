@@ -507,9 +507,14 @@ async function polish() {
     const done = await runCommand(`${SCOPE_SCRIPT} revert --repo "${BOOKMARK.repo}" --tree ${before} ${files.map(f => JSON.stringify(f)).join(' ')}`, 'polish:revert', 'Polish')
     const now = await snapshot('polish:reverted')
     edits.forEach(r => { r.outcome = `reverted: ${reason}` })
-    // A file the passes changed without reporting it survives the revert, and so does a peer's write; either leaves a
-    // tree no review covered, which is reported rather than reverted further.
-    if (done?.exit_status !== 0 || now !== before) return { ...result, detail: `${reason}; the revert left the tree differing from the reviewed one, whose snapshot is ${before}: ${done ? done.output.trim() : 'the revert agent returned nothing'}`, gap: 'the polish revert did not restore the reviewed tree' }
+    if (done?.exit_status !== 0 || !now) return { ...result, detail: `${reason}; the revert did not complete, so the tree may still hold polish edits nothing reviewed (snapshot before the polish: ${before}): ${done ? done.output.trim() : 'the revert agent returned nothing'}`, gap: 'the polish revert did not restore the reviewed tree' }
+    // A file the passes changed without reporting it survives the revert, and so does a peer's write made meanwhile.
+    // Neither blocks the bookmark: recordBookmark marks `reviewedTree`, so review_scope.py layout puts that content in
+    // follow-up commits, which the next review reads, as shared/commit-grouping.md routes a mid-run handoff.
+    if (now !== before) {
+      const left = await runCommand(`git -C "${BOOKMARK.repo}" diff --name-only ${before} ${now}`, 'polish:leftover', 'Polish')
+      return { ...result, detail: `reverted: ${reason}; still differing from the tree before the polish, outside the reviewed tree and left for the next review: ${left?.exit_status === 0 ? left.output.trim() : `unlisted (git diff ${before} ${now})`}` }
+    }
     return { ...result, detail: `reverted: ${reason}` }
   }
 
