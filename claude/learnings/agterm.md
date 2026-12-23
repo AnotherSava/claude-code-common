@@ -103,7 +103,7 @@ Two consequences worth planning around:
   `agtermctl session rename "" --target <id>`: `AppStore.renameSession` runs
   `TerminalText.sanitized(name).trimmedOrNil`, so an empty string sets `customName` to nil and the row
   returns to title-driven naming.
-- **An empty title no longer clears it.** On agterm 0.48.0 (measured 2026-12-23) `printf '\033]0;\007' >
+- **An empty title no longer clears the old one.** On agterm 0.48.0 (measured 2026-12-23) `printf '\033]0;\007' >
   /dev/ttysNNN` leaves the previous title standing, while `printf '\033]0; \007'` replaces it with a
   single space. Earlier builds trimmed an empty title to nil and fell back to the cwd basename; do not
   count on that. A writer that blanks a tab when its agent exits leaves the last title on the dead tab,
@@ -352,8 +352,12 @@ Those lists are the 0.25.0 reading, and later builds add to them. On agterm 0.36
 pane has focus.** agterm builds the node from the session's `oscTitle`, and the other
 pane of a split reports through the `split*` keys. Two of them take turns:
 `splitForegroundShell` (`"zsh"`) while the split sits at a prompt, `splitForeground` (an
-argv) while it runs a program, and never both — measured 2026-10-15, hidden or shown. So a
-reader joining a session by its `title` must judge that pane's `foreground`, never pick `foreground` or `splitForeground` by `splitFocused`:
+argv) while it runs a program, and never both — measured 2026-10-15, hidden or shown. On
+agterm 0.48.0 (measured 2026-12-23) the primary pane at a prompt likewise carries
+`foregroundShell` and no `foreground` key (see the `/exit` note under typing a built-in
+command). So a reader joining a session by its `title` must judge that pane's `foreground`,
+or its `foregroundShell` when `foreground` is absent, never pick `foreground` or
+`splitForeground` by `splitFocused`:
 doing so reads the wrong pane exactly when focus sits on the split. A split's other
 pane exists only once its `surfaces` entry of `kind: "right"` carries a `paneID`.
 `hasSplit` alone does not say so: it stays true while a split is hidden and clears only
