@@ -121,8 +121,7 @@ remote_session_create() {
 # session asked for at 80x5 came up 1x1 while the newest client was a 1x1 agwinterm tab opened
 # unselected, and minutes later one asked for at 120x40 came up 147x51, the Mac's size. resize-window
 # sets the size and marks the window manual; unsetting that per-window override returns it to
-# `latest`, which keeps the size until a client attaches and resizes it as before. cc-session.sh's
-# tmux_draws_new_panes calls this too, since its probe at 1x1 cannot show the marker it looks for.
+# `latest`, which keeps the size until a client attaches and resizes it as before.
 remote_session_size_window() {
     tmux resize-window -t "=$1:" -x "$2" -y "$3"
     tmux set-option -wu -t "=$1:" window-size

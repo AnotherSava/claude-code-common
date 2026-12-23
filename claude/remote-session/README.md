@@ -288,22 +288,6 @@ nothing for the tab to wait for; the common one is a project directory that does
 machine, which typing a path into **Start a project…** reaches where picking a row cannot. The
 lines above the message carry the far side's own reason.
 
-**A tab asks whether to restart tmux.** tmux on the Windows machine has stopped drawing new panes,
-so a session opened now would be a blank screen that ignores keys; the lines above list the sessions
-running there. Answering `y` stops that tmux server and restarts the holder, then starts
-every one of those sessions again with its conversation resumed, and the tab opens its own. Every
-other terminal attached to one of them, on either machine, says it is waiting and reattaches by
-itself, except one attached to a session started outside `WSL_PROJECT_ROOT`: that terminal drops to
-its shell, and running `claude` again in that directory reattaches to the recreated session. A
-session started on Windows as `claude` with extra arguments comes back without them. Any
-other answer leaves everything running and stops the tab.
-
-**A tab asks whether to restart its session.** tmux draws again, but this session was created while
-it did not, and it has stayed a blank screen. Answering `y` restarts that one session with its
-conversation resumed, and leaves every other agent running. A session whose window is one line high,
-as under a background tab that stays a 1x1 client, is never asked about: one line proves nothing, and
-the attach resizes it.
-
 **Attaching says the holder is not running.** The scheduled task stopped, most often because you
 logged off and back on without it re-triggering. Start it:
 
@@ -391,12 +375,6 @@ Every piece below exists because something simpler was measured not to work; the
   paste, unsent, and only while the pane's title shows the agent idle, done, in error or waiting on
   background work (⏳); that is how a draft typed into a reconnecting Mac tab arrives, and any
   refusal exits 8.
-  With a trailing `restart` it fixes what the check found blank: a tmux server that no longer draws
-  new panes is stopped and brought back through the holder, with every session that was running
-  created again, or a single session that never drew is created again on its own. Either way the
-  terminals attached to those sessions reattach by themselves, except one on a session started
-  outside `WSL_PROJECT_ROOT`, which is only detached. It is what the Mac's attach runs when you
-  answer `y` to its restart question.
 - **`wsl/start-here.sh`** is what the Windows machine's `claude` function runs. It does the same for
   whatever directory you are standing in, which is what makes every session started there
   attachable. Every shell on that machine calls it and nothing else, so no profile carries behaviour
@@ -414,7 +392,7 @@ Every piece below exists because something simpler was measured not to work; the
   command to restore the tab. Each pass asks `cc-session.sh … check` over an ssh with no terminal before
   attaching, because the Windows sshd reports every remote exit as 0 once a terminal is allocated,
   and that check is the only place a refusal — the holder down, a missing directory, a session ended
-  on purpose, a tmux server or a session that has stopped drawing — can be read.
+  on purpose — can be read.
   Between two attempts the attach hands the tab to **`mac/reconnect-wait.py`**, which draws the
   countdown and the draft line under it, and **`mac/retry-now.sh`** is what cmd+r runs to end that
   wait early.

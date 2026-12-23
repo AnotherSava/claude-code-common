@@ -86,13 +86,21 @@ Measured 2026-10-15 on tmux 3.4. The `=name` row is the dangerous one: a `[ "$(d
 
 An absent session prints empty under `=name:` too, so test `has-session -t =name` before reading a format: an empty `#{session_created}` does arithmetic as 0, which reads as a very old session. On 2026-11-21 that reported an ended session as one that never drew.
 
-## A server that stops drawing new panes
+## A 1x1 window looks like a server that stopped drawing
 
-**Probe a fresh pane before trusting a server.** On 2026-11-20 the long-lived holder server (tmux 3.4, up nine days) stopped showing output from any pane created after about 17:20, while panes created earlier kept updating. A `new-session -d … "echo marker; sleep 300"` ran its command, since the pane moved on to `sleep`, but `capture-pane -p` stayed empty. The same test on a separate `-L` server showed the line at once. The cause was not found: it was not file descriptors (45 against a limit of 10240), a Claude update or a hook.
+**Check a blank new pane's size before suspecting the server.** On 2026-11-20 the holder server
+(tmux 3.4) seemed to stop showing output from every pane created after about 17:20: a
+`new-session -d … "echo marker; sleep 300"` ran its command, but `capture-pane -p` stayed empty,
+while panes created earlier kept updating and the same test on a separate `-L` server showed the line
+at once. A session created then showed one character, `…`, with the cursor at 1,0, and the effect
+cleared overnight with the server's pid unchanged.
 
-A session created during the stall opened as a blank alternate screen with the cursor at 1,0, and keys changed nothing. The Windows program in it was alive, and its console title still reached `#{pane_title}`.
-
-**A passing probe does not clear a session created during the stall.** The server recovered by itself between 00:09 and 02:02 the next night, same pid, and fresh panes drew again. One session created inside the stall still showed a single character the next morning, beside sessions showing 30 or more lines. Restarting that one session fixed it. The dotfiles repo's remote-session check (`wsl/cc-session.sh`) tests both: a throwaway pane for the server, and a line count for the session being opened.
+The cause was the window size, found on 2026-11-25: the newest client was a terminal tab opened in
+the background at 1x1, so each new window came up 1x1 (*Window size behaviour under `window-size
+latest`* has the mechanism and the fix). That accounts for every observation. The `-L` server had no
+clients, so it honoured `-x`/`-y`. The earlier panes already had real sizes. A 1x1 pane shows exactly
+one character. The recovery was that client going away. Read `#{window_width}x#{window_height}` on
+the blank pane first.
 
 ## A held dead pane keeps its first line in history
 
@@ -100,7 +108,7 @@ A session created during the stall opened as a blank alternate screen with the c
 
 ## Handing an attached client a command to run instead
 
-**`detach-client -t <client-tty> -E '<command>'` replaces a client's view with a command run in the client's own process.** That keeps its terminal and its environment: a variable exported before `tmux attach` was still set inside the command (tmux 3.4, measured 2026-11-20 with a client attached under `script`). It is how a restart can make every open terminal wait and reattach, with nothing on the terminal's side changing. `list-clients -F '#{client_tty}|#{session_name}'` names the clients to hand it to.
+**`detach-client -t <client-tty> -E '<command>'` replaces a client's view with a command run in the client's own process.** That keeps its terminal and its environment: a variable exported before `tmux attach` was still set inside the command (tmux 3.4, measured 2026-11-20 with a client attached under `script`). `list-clients -F '#{client_tty}|#{session_name}'` names the clients to hand it to.
 
 ## Driving tmux from a Windows program (no Git Bash in between)
 
