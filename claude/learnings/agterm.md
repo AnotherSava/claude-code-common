@@ -103,8 +103,12 @@ Two consequences worth planning around:
   `agtermctl session rename "" --target <id>`: `AppStore.renameSession` runs
   `TerminalText.sanitized(name).trimmedOrNil`, so an empty string sets `customName` to nil and the row
   returns to title-driven naming.
-- Clearing is clean: an empty title (`printf '\033]0;\007' > /dev/ttysNNN`) trims to nil and the name
-  falls back to the cwd basename. Useful for undoing a title written to the wrong tab.
+- **An empty title no longer clears it.** On agterm 0.48.0 (measured 2026-12-23) `printf '\033]0;\007' >
+  /dev/ttysNNN` leaves the previous title standing, while `printf '\033]0; \007'` replaces it with a
+  single space. Earlier builds trimmed an empty title to nil and fell back to the cwd basename; do not
+  count on that. A writer that blanks a tab when its agent exits leaves the last title on the dead tab,
+  so read whether an agent still runs from the `tree` node (see the `foregroundShell` note under typing
+  a built-in command) rather than trusting the title alone.
 
 agterm is a **cooperative host** here — it ships `shell-integration-features = no-cursor,no-title` and
 its own sources contain no escape-sequence writes, so nothing on its side clobbers an external writer.
@@ -483,9 +487,12 @@ into a session's Claude Code composer and presses Enter only once the composer r
   the composer unsubmitted. The composer-read-then-Return order
   is `readBack()` in `skills/memo/memos_panel.py`.
 - **Typing `/exit` ends the agent and leaves the tab.** A session started as
-  `zsh -ilc 'claude; exec zsh -i'` drops to the `exec`'d shell, and the `tree` node's `foreground`
-  then reads `["-zsh", "-i"]` or similar. A session whose pane command is `claude` itself keeps
-  an exited pane on screen instead, with `foreground: null`. To end the tab too, wait for either,
+  `zsh -ilc 'claude; exec zsh -i'` drops to the `exec`'d shell. On agterm 0.48.0 (measured 2026-12-23)
+  the `tree` node then carries **no `foreground` key at all** and reports `"foregroundShell": "zsh"`
+  instead, the primary pane's counterpart of the split's `splitForegroundShell`; a reader that requires
+  `foreground` to be present before judging the occupant reads the dead tab as still running its agent.
+  Older builds were seen reporting `foreground: ["-zsh", "-i"]` there. A session whose pane command
+  is `claude` itself keeps an exited pane on screen instead, with `foreground: null`. To end the tab too, wait for either,
   then `session close`.
 
 ## `session tint`: a coloured sidebar row, read back from `tree`
