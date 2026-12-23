@@ -112,3 +112,25 @@ ways out are not equivalent:
 
 An agent cannot take the clean route for itself: no tool ends its own session, and killing its own
 process is the non-zero case. Ask the user to type `/exit`.
+
+## A session whose wheel walks the prompt history has dropped its mouse mode
+
+When one remote tab's wheel walks Claude's prompt history while the other tabs scroll the transcript,
+read every pane's mouse request at once:
+
+```sh
+tmux list-panes -a -F '#{session_name} any=#{mouse_any_flag} std=#{mouse_standard_flag} sgr=#{mouse_sgr_flag} alt=#{alternate_on}'
+```
+
+A healthy session reads `any=1 std=1 sgr=1 alt=1`, the scroll mode
+`CLAUDE_CODE_DISABLE_MOUSE_CLICKS` gives. On 2026-12-22, `cc-shepherd` read `0 0 0 alt=0` while its
+Claude sat idle at the prompt: no mouse request and the primary screen. Its `claude.exe --continue`
+had run since 2026-12-10, longer than any other session. Why it dropped the mode is not identified.
+A settings change it never picked up is the other cause with this signature;
+`claude/learnings/terminal-mouse-reporting-vs-selection.md` says how to tell the two apart.
+
+Restart that one session to fix it: type `/exit` in it, the clean exit described under
+*Restarting a session's claude.exe keeps its conversation only on a clean exit*, and the next attach
+recreates it with `--continue`. On 2026-12-22 the agterm session restarted it by killing and
+recreating the tmux session with `--continue` instead, and the pane read `any=1 std=1 sgr=1 alt=1`
+again.

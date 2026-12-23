@@ -73,6 +73,12 @@ that session stayed in off mode, and its pane still reported `0,0,0` while two s
 the change reported `any=1 std=1 sgr=1`. So when one session's wheel misbehaves and its neighbours' do
 not, compare each pane's start time with the date of the last mouse-related change to `settings.json`.
 
+**A long-running session can also lose its mode with no settings change behind it.** Its pane reads
+`any=0 std=0 sgr=0` off the alternate screen while Claude sits idle at its prompt, its neighbours read
+`any=1 std=1 sgr=1`, and its wheel walks the prompt history. The dotfiles repo's project memory,
+`.claude/memory/remote-session-diagnostics.md`, records the case seen, the probe for every pane, what
+is known of the cause, and the fix.
+
 **Crossing WSL to a native Windows `claude.exe` needs `WSLENV`.** A variable exported in the WSL shell
 is not inherited by a Win32 child unless it is named there:
 
