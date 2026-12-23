@@ -87,6 +87,13 @@ behind. A `tmux kill-server` there closes the tab too, without a message, since 
 reports the attach's failure as 0. A connection that drops is different — the tab opens another
 one by itself.
 
+A tab can hold worker tabs, which the Claude Code Dashboard nests under it as agterm companions,
+and agterm closes a tab's companions with it. So before a tab closes itself it moves each of them
+out to top level, where its session carries on. When one cannot be moved, or a window's tabs
+cannot be listed, the tab says so and waits for Enter before closing, leaving time to move the
+worker tabs out by hand. This was written from agterm's source and has not yet run against a live
+agterm.
+
 Closing the lid on battery sleeps the Mac within the minute, and the ssh under each tab then dies
 some hours later with neither end having noticed: on 2026-10-03 three of them took between 1h15m
 and 6h34m, every one while the laptop was still asleep. Nothing on the Windows machine is touched

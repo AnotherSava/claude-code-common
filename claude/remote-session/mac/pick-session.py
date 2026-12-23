@@ -36,10 +36,10 @@ import tempfile
 import urllib.error
 
 # peer_relay.dashboard_open is the one definition of how the local dashboard is reached, agterm_ctl.agtermctl_argv of
-# how a keymap child addresses its own agterm instance, and remote_tab.remote_project of which project a tab is
-# attached to; all three live in skills/shared.
+# how a keymap child addresses its own agterm instance, agterm_ctl.open_window_trees of the walk over every window, and
+# remote_tab.remote_project of which project a tab is attached to; all of them live in skills/shared.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "skills", "shared"))
-from agterm_ctl import agtermctl_argv  # noqa: E402 — needs the sys.path line above
+from agterm_ctl import agtermctl_argv, open_window_trees  # noqa: E402 — needs the sys.path line above
 from peer_relay import dashboard_open  # noqa: E402 — needs the sys.path line above
 from remote_tab import remote_project  # noqa: E402 — needs the sys.path line above
 
@@ -231,29 +231,25 @@ def attached_tabs() -> "dict[str, tuple[str, str]]":
 
     A tab's project is read from its foreground argv by remote_tab.remote_project.
 
-    Every open window is searched, because a bare `tree --json` answers for the frontmost one only:
-    a tab in a background window would be missed and a second client opened beside it. Closed
-    windows are listed too, and `tree --window` on one fails, so they are skipped.
+    Every open window is searched (agterm_ctl.open_window_trees), since a tab in a background window
+    would otherwise be missed and a second client opened beside it. A window that cannot be read is
+    passed over for the same reason a failed window list returns nothing: the cost is that second
+    client, never a lost tab.
 
     The whole set comes back from one walk rather than a lookup per project, because the window list
     and a tree per window cost the same whether one project is asked about or all of them are.
     """
-    listing = agtermctl("window", "list", "--json")
-    if listing.returncode != 0:
+    try:
+        trees = list(open_window_trees(agtermctl_argv, skip_unreadable=True))
+    except RuntimeError:
         return {}
     tabs = {}
-    for window in json.loads(listing.stdout)["result"]["windows"]:
-        if window.get("open") is False:
-            continue
-        result = agtermctl("tree", "--json", "--window", window["id"])
-        if result.returncode != 0:
-            continue
-        tree = json.loads(result.stdout)["result"]["tree"]
+    for window, tree in trees:
         for workspace in tree.get("workspaces", []):
             for session in workspace.get("sessions", []):
                 project = remote_project(session.get("foreground"))
                 if project:
-                    tabs.setdefault(project, (window["id"], session["id"]))
+                    tabs.setdefault(project, (window, session["id"]))
     return tabs
 
 

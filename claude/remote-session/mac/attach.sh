@@ -170,6 +170,57 @@ agterm_tab() {  # <session subcommand> [<argument>...]
     agtermctl session "$@" --target "$AGTERM_SESSION_ID" ${AGTERM_SOCKET:+--socket "$AGTERM_SOCKET"}
 }
 
+# A worker's tab can sit under this one as an agterm companion (the Claude Code Dashboard nests it
+# there), and agterm closes a parent's companions with it, though each worker's session keeps
+# running on the far side. So before this tab closes itself, every companion it has is moved to top
+# level. Prints what failed, one line each, and returns non-zero when any companion may still be
+# under this tab. Read in agterm's source (learnings/agterm.md, companions), not run against a live
+# agterm. The window walk is agterm_ctl.open_window_trees in skills/shared, which mac/pick-session.py
+# makes too; here a window it cannot read stops the release, since a companion in it would be missed.
+release_companions() {
+    companions=$(/usr/bin/python3 - "$here" "$AGTERM_SESSION_ID" "${AGTERM_SOCKET:-}" <<'EOF'
+import os, sys
+
+here, me, socket = sys.argv[1:4]
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(here))), "skills", "shared"))
+from agterm_ctl import open_window_trees  # noqa: E402 — needs the sys.path line above
+
+
+def argv(*args: str) -> list[str]:
+    return ["agtermctl", *args, *(["--socket", socket] if socket else [])]
+
+
+def walk(node: object, found: list[str]) -> None:
+    if isinstance(node, dict):
+        if node.get("parent") == me and node.get("id"):
+            found.append(node["id"])
+        for value in node.values():
+            walk(value, found)
+    elif isinstance(node, list):
+        for value in node:
+            walk(value, found)
+
+
+try:
+    found: list[str] = []
+    for _, tree in open_window_trees(argv, skip_unreadable=False):
+        walk(tree, found)
+except (OSError, RuntimeError, ValueError, KeyError) as error:
+    print(f"could not list this tab's worker tabs: {error}")
+    sys.exit(1)
+print("\n".join(dict.fromkeys(found)))
+EOF
+    ) || { printf '%s\n' "$companions"; return 1; }
+    failed=0
+    for companion in $companions; do
+        moved=$(agtermctl session move --top-level --target "$companion" ${AGTERM_SOCKET:+--socket "$AGTERM_SOCKET"} 2>&1) || {
+            printf 'could not move worker tab %s out from under this one: %s\n' "$companion" "$moved"
+            failed=1
+        }
+    done
+    return "$failed"
+}
+
 if [ -n "${AGTERM_SESSION_ID:-}" ]; then
     # cmd+d in this tab opens a shell on the same machine in the project's directory, rather than a
     # local one. agterm runs the line as argv with no shell, which the project check above keeps safe;
@@ -288,7 +339,15 @@ while [ "$stop" -eq 0 ]; do
             # is no session to close.
             flush_check_err
             keep_draft
-            [ -z "${AGTERM_SESSION_ID:-}" ] || agterm_tab close >/dev/null 2>&1 || true
+            if [ -n "${AGTERM_SESSION_ID:-}" ]; then
+                # A companion that could not be moved would close with this tab, so the tab stays
+                # until the person has read why and chosen to close it.
+                if ! release_companions >&2; then
+                    printf '\nClosing this tab closes the worker tabs above with it. Move them out of it, then press Enter.\n' >&2
+                    read -r _ </dev/tty || true
+                fi
+                agterm_tab close >/dev/null 2>&1 || true
+            fi
             exit 0
             ;;
         4)
