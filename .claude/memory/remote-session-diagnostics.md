@@ -134,3 +134,8 @@ Restart that one session to fix it: type `/exit` in it, the clean exit described
 recreates it with `--continue`. On 2026-12-22 the agterm session restarted it by killing and
 recreating the tmux session with `--continue` instead, and the pane read `any=1 std=1 sgr=1 alt=1`
 again.
+
+`cc-session.sh` has had no `restart` mode since 2026-12-23. Both of its branches, the whole-server
+restart and the single-session one, were built on the 2026-11-20 "stall", which was the 1x1 window
+size, so the user had them removed. A forced single-session restart was considered and deferred
+until a second session drops its mouse mode; until then `/exit` is the fix.
