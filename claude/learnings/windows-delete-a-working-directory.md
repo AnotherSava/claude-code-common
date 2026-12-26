@@ -14,3 +14,7 @@ Two holders, and only one is fixable from the code:
 - **Whoever launched it.** A shell that ran `cd <dir> && python remove.py <dir>` holds the directory
   for the length of the command, and nothing the script does can release it. The caller has to `cd`
   out first, so say so wherever the command is documented.
+
+A `git worktree remove` refused this way, with `Permission denied`, has still emptied the folder.
+Running `git worktree prune` from the main checkout then drops the worktree's record, and the empty
+folder is deleted from a directory outside it.
