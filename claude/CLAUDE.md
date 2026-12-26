@@ -14,7 +14,7 @@ A part of a copyable string the user must replace is marked `{{insert-here}}`, w
 
 ## Outward Communication
 
-**Never publish human-facing communication without explicit confirmation of the specific text.** This covers anything a person reads as a message: GitHub issue and PR comments, review comments, email, chat messages to other people, social posts, replies of any kind. A PR body, release notes and a commit message describe your own work and are not covered. **A message to another agent is not covered either**, on either machine; see [[peer_messaging]] and the `peer` skill.
+**Never publish human-facing communication without explicit confirmation of the specific text.** This covers anything a person reads as a message: GitHub issue and PR comments, review comments, email, chat messages to other people, social posts, replies of any kind. A PR body, release notes and a commit message describe your own work and are not covered, except in a repo the user does not own, where its maintainer reads them: there they are covered. **A message to another agent is not covered either**, on either machine; see [[peer_messaging]] and the `peer` skill.
 
 The sequence is draft, show, confirm, send. "Write and post the response" authorizes the draft, not the send. Show the full text verbatim, then ask whether to send that text; do not summarize it, and do not send a version edited after the confirmation without asking again. Text the user supplied verbatim is shown back and confirmed too.
 
