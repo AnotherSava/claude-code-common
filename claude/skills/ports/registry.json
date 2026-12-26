@@ -190,6 +190,14 @@
       "notes": "sshd in the Ubuntu WSL distro, loopback only, carrying the Windows docker CLI's ssh context to Docker Engine in WSL (TCP through the WSL relay loses attach output)"
     },
     {
+      "port": 3914,
+      "use_case": "duet-bridge-mcp",
+      "owner": "claude-code-dashboard-integrations",
+      "scope": "machine",
+      "status": "assigned",
+      "notes": "duet-bridge MCP server (Streamable HTTP + OAuth AS), bound to 127.0.0.1; a Cloudflare Tunnel fronts it at duet-bridge.anothersava.com. Started by hand: python -m duet_bridge. Port read from duet-bridge config.toml listen_port; the tunnel's ingress names it too."
+    },
+    {
       "port": 3939,
       "use_case": "what-is-next-dev-server",
       "owner": "what-is-next",
