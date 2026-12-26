@@ -217,6 +217,7 @@
 - [Measure what the optimisation serves](feedback_measure_what_the_optimisation_serves.md) — justify it by the size of the data it operates on, never the mechanism; an empty store with no writer saves nothing
 - [Dedupe before you compare](feedback_dedupe_before_you_compare.md) — a paginated source's record count isn't a count of distinct things; reduce both sides to sets on the identity key before comparing or reporting
 - [Read the evidence you have](feedback_read_the_evidence_you_have.md) {always} — a root cause is read, not constructed; print the output you captured and read the log the failing thing wrote before theorising
+- [Uncontrolled anomaly isn't evidence](feedback_uncontrolled_anomaly_not_evidence.md) — one unreproduced live-run result weighs nothing; control it
 - [Reading an email includes its attachments](feedback_read_email_means_attachments.md) — "check the original email" always means the whole message; the body alone answers a question nobody asked
 - [A verdict needs the act](feedback_verdict_needs_the_act.md) — calling something forbidden needs the command or the diff, never the author's summary verb; when the work is unreadable, ask instead of concluding
 - [Windows should never flash](feedback_no_flashing_windows.md) — no console window on the user's desktop, ever; `pythonw` + `CREATE_NO_WINDOW`, and beware the `cmd.exe` fix that undoes it
@@ -302,3 +303,6 @@
 - [Drain a worker before restarting it](feedback_drain_before_restart.md) — pause so the running job requeues at a step boundary, then restart; never kill mid-job
 - [Settings pages save in one go](feedback_settings_page_save.md) — stage clicks on the page, show saved vs pending, send all on Save; no request per click
 - [One question at a time](feedback_one_question_at_a_time.md) {always} — settle one decision per reply; never bundle several questions into one message or prompt, bar one per blocked item in a parallel batch reply
+- [Keep an upstream report on its problem](feedback_upstream_report_stays_on_topic.md) — an issue or PR to another repo carries only findings about the problem it reports
+- [Review before any push](feedback_review_before_any_push.md) — pull request branches for a third-party repo included: review-auto each branch, then push and open the PR
+- [Measure gaps as empty space](feedback_measure_gaps_as_empty_space.md) — a gap quoted from a screenshot is blank space between text pixels, not row pitch
