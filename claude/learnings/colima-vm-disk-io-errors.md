@@ -55,3 +55,16 @@ Docker under colima writes to that VM disk, which neither `df` on the Mac nor a 
 images — any for which `docker ps -a --filter ancestor=<image>` prints nothing — are safe to remove, since
 a pull brings them back. An old tag of an image that was rebuilt may free almost nothing, because its layers
 are shared with the new one. Anonymous volumes can hold data, so removing them is the user's call.
+
+## A container's own log can fill the disk
+
+Docker's default `json-file` log driver keeps each container's stdout in one file that never rotates, and
+`docker system df` does not count it. Mongo logs every connection its healthcheck opens, so a 5-second
+healthcheck grew one dev database's log to 10 GB and filled the 20 GiB VM disk; the database then
+crash-looped on ENOSPC (measured 2026-12-26). Find it with
+`colima ssh -- sudo sh -c 'du -sh /var/lib/docker/containers/*/*-json.log'`, empty it in place with
+`colima ssh -- sudo truncate -s 0 <path>` (deleting it leaves Docker writing to the unlinked file), and stop it
+recurring with a `logging:` block on each compose service
+(`logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}`; the two caps go under `options:`,
+and compose rejects them as siblings of `driver:`), which takes effect only when the container is recreated.
+The same growth happens on a Linux server, where nothing caps it either.
