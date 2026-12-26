@@ -37,3 +37,18 @@ shipped copy or user-facing docs. Say what is documented and stop.
   file and let them attach it.
 - An issue comment body caps at **65,536 characters**, so a prefilled `?body=` URL cannot carry a
   payload of any size (and an over-long URL returns HTTP 414).
+
+## Attaching from an agent through the Chrome extension
+
+The claude-in-chrome extension can do the drop for the user, which is the only route since there is no API:
+
+1. The extension needs site access to github.com, granted by the user in its menu.
+2. Its `file_upload` accepts only files inside a directory the session may read. A file elsewhere needs the user's
+   `/add-dir <folder>` first; copying it into the project to get around that is refused by auto mode.
+3. Upload into the hidden file input of any comment box on a page of the target repo, wait for the textarea to show
+   the `https://github.com/user-attachments/assets/<uuid>` URL, read it out with a page script, then clear the box
+   so nothing is posted and no draft is kept.
+4. Put the URLs into the body with `gh pr edit --body-file` (or `gh issue edit`), and diff the live body before and
+   after. A bare asset URL on its own line renders as an inline video player for a video file.
+
+One upload serves several PRs or issues in the same repo: the URL is not tied to the comment box it came from.
