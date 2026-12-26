@@ -19,18 +19,18 @@ Extract durable knowledge from the current conversation and persist it to long-t
 
 ## Working directory
 
-`CLAUDE.md`, `.claude/skills/`, and the project memory dir derived from the project ID are all relative to **Repo root** from Context (NOT cwd — /reflect can be invoked from a subdirectory like `src-tauri/`). The bundled `gather-context.sh` already derives the project ID from the repo root; the manual fallback in Process step 1 below uses Repo root the same way.
+`CLAUDE.md`, `.claude/skills/`, and the project memory dir derived from the project ID are all relative to **Repo root** from Context (NOT cwd — /reflect can be invoked from a subdirectory like `src-tauri/`). The bundled `gather-context.sh` already takes the project ID from `link-project-memory.sh --cache-path`: the repo root's, or in a linked worktree the main checkout's, whose memory every worktree shares. The manual fallback in Process step 1 below does the same by hand.
 
 ## Process
 
 1. **Review pre-loaded context.** The Context section has two inventory sources:
    - **Project-local** (always available): project CLAUDE.md and project skills listing.
-   - **Global inventory** (from `gather-context.sh`): parse the `=== global-claude-md ===`, `=== global-memory-index ===`, `=== project-id ===`, `=== project-memory-index ===`, `=== global-learnings ===`, and `=== global-skills ===` blocks. The script has already deduced the current project's mangled ID from CWD (replace every non-alphanumeric character with `-`; see `~/.claude/skills/skill/references/claude-project-memory-paths.md`) and cat'd only *this* project's `MEMORY.md` — no directory scanning needed.
+   - **Global inventory** (from `gather-context.sh`): parse the `=== global-claude-md ===`, `=== global-memory-index ===`, `=== project-id ===`, `=== project-memory-index ===`, `=== global-learnings ===`, and `=== global-skills ===` blocks. The script has already worked out the current project's mangled ID (replace every non-alphanumeric character with `-`; see `~/.claude/skills/skill/references/claude-project-memory-paths.md`) and cat'd only *this* project's `MEMORY.md` — no directory scanning needed. A project ID reading `(unknown: …)` carries the reason no cache could be named: report it, and save nothing project-scoped.
 
    If the global-inventory line starts with `(gather-context blocked …)`, fall back to loading each source manually:
    - Read `~/.claude/CLAUDE.md`
    - Read `~/.claude/memory/MEMORY.md`
-   - Compute the current project ID by mangling **Repo root** from Context (replace every non-alphanumeric character with `-`) — NOT cwd, since cwd may be a subdirectory and would produce a nonexistent project ID. Then Read `~/.claude/projects/<project-id>/memory/MEMORY.md`
+   - Compute the current project ID by mangling **Repo root** from Context (replace every non-alphanumeric character with `-`) — NOT cwd, since cwd may be a subdirectory and would produce a nonexistent project ID. In a linked worktree mangle the main checkout instead, the first `worktree` line of `git worktree list --porcelain`. Then Read `~/.claude/projects/<project-id>/memory/MEMORY.md`
    - Glob `~/.claude/learnings/*` (filenames are self-documenting; read bodies only when topic overlaps the current session)
    - Glob `~/.claude/skills/*/SKILL.md`
 
@@ -38,7 +38,7 @@ Extract durable knowledge from the current conversation and persist it to long-t
 
 2. **Use the pre-loaded project memory.** The `=== project-memory-index ===` block from Context already contains the current project's `MEMORY.md` (or `(none)` if the project has no memory yet). Individual memory files live at `~/.claude/projects/<project-id>/memory/<memory-name>.md` — use the project ID from the `=== project-id ===` block when you need to read or write one.
 
-   **Project memory may be version-controlled.** If `~/.claude/projects/<project-id>/memory` is a symlink (wired by `~/.claude/scripts/link-project-memory.sh`), it points into the repo's committed `<repo>/.claude/memory/`. The Write/Edit tools refuse to write through symlinks, so resolve it with `readlink` and write to the real repo path; the saved file is then committable with the rest of the work.
+   **Project memory may be version-controlled.** If `~/.claude/projects/<project-id>/memory` is a symlink (wired by `~/.claude/scripts/link-project-memory.sh`), it points into the repo's committed `<repo>/.claude/memory/`. The Write/Edit tools refuse to write through symlinks, so resolve it with `readlink` and write to the real repo path; the saved file is then committable with the rest of the work. In a linked worktree the link resolves into the main checkout's `.claude/memory/`, outside the worktree, so the file is committed from the main checkout, never on the worktree's branch. The **Other repos** handoff in `~/.claude/skills/shared/sync-and-push.md` names it to that checkout's session as a file in another working tree. That handoff runs after a push, so a `/wrap-up` answered `hold` skips it; a worker answers `hold`, and its brief from the `worker` skill has it run the handoff by hand.
 
    **Check skills relevant to the session.** From the project-skills listing and the `=== global-skills ===` block, identify any skills the user invoked or whose scope overlaps with potential findings. Read those `SKILL.md` files so you can judge whether a finding should become a skill update.
 

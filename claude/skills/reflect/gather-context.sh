@@ -13,20 +13,23 @@ cat "$HOME/.claude/CLAUDE.md" 2>/dev/null || echo "(none)"
 section global-memory-index
 cat "$HOME/.claude/memory/MEMORY.md" 2>/dev/null || echo "(none)"
 
-# Compute the current project's ID by mangling the REPO ROOT (not cwd —
-# /reflect can be invoked from a subdirectory like src-tauri/ or frontend/,
-# and mangling cwd would produce an ID that points at a nonexistent project
-# memory dir). Fall back to cwd only when not inside a git repo. See
-# ~/.claude/skills/skill/references/claude-project-memory-paths.md for the
-# mangling rule and the cross-platform pwd recipe.
-root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -W 2>/dev/null || pwd)"
-project_id="$(printf '%s' "$root" | sed 's|[^a-zA-Z0-9]|-|g')"
-
+# The project's memory cache is named after the repo root, or the main checkout's
+# for a linked worktree, since every worktree shares it (not cwd: /reflect can be
+# invoked from a subdirectory like src-tauri/). link-project-memory.sh is the one
+# shell derivation of it; see
+# ~/.claude/skills/skill/references/claude-project-memory-paths.md.
+link_script="$(dirname "${BASH_SOURCE[0]}")/../../scripts/link-project-memory.sh"
 section project-id
-echo "$project_id"
-
-section project-memory-index
-cat "$HOME/.claude/projects/$project_id/memory/MEMORY.md" 2>/dev/null || echo "(none)"
+if cache_mem="$(bash "$link_script" --cache-path 2>/dev/null)"; then
+  basename "$(dirname "$cache_mem")"
+  section project-memory-index
+  cat "$cache_mem/MEMORY.md" 2>/dev/null || echo "(none)"
+else
+  # The reflect skill's Context discards stderr, so the reason goes to stdout.
+  echo "(unknown: $(bash "$link_script" --cache-path 2>&1 >/dev/null | tr '\n' ' '))"
+  section project-memory-index
+  echo "(unknown)"
+fi
 
 section global-learnings
 ls "$HOME/.claude/learnings/" 2>/dev/null || echo "(none)"

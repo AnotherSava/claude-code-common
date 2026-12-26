@@ -34,16 +34,42 @@ if [ "${1:-}" = "--cache-path" ]; then
 fi
 
 # --- Resolve the project repo root and its Claude project ID ----------------
-# Mirror gather-context.sh EXACTLY so the computed ID matches the cache dir the
-# harness actually uses: logical path (not `pwd -P`), mangling every
+# The ID must match the cache dir the harness actually uses, and the reflect
+# skill's gather-context.sh reads it from `--cache-path` here rather than
+# deriving its own: logical path (not `pwd -P`), mangling every
 # non-alphanumeric character to one dash (so `:` `/` `\` `.` `_` each collapse to
 # `-`). See skills/skill/references/claude-project-memory-paths.md.
 target="${1:-.}"
 cd "$target" 2>/dev/null || { echo "error: cannot enter '$target'" >&2; exit 1; }
-repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd -W 2>/dev/null || pwd)"
+in_repo=1
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || { in_repo=0; repo_root="$(pwd -W 2>/dev/null || pwd)"; }
 if [ -z "$repo_root" ]; then
   echo "error: '$target' is not inside a git repository" >&2
   exit 1
+fi
+# A linked worktree has no cache of its own: the harness names the cache after the repository, so
+# every worktree shares the main checkout's, linked to the main checkout's .claude/memory. Link that
+# pair, as `main_checkout()` in conventions/universal/memory-cache-linked.py checks it. A folder
+# outside any repository has no worktrees, so it is linked as a plain checkout.
+if [ "$in_repo" = 1 ]; then
+  git_dir="$(git rev-parse --path-format=absolute --git-dir 2>/dev/null || true)"
+  common_dir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  if [ -z "$git_dir" ] || [ -z "$common_dir" ]; then
+    echo "error: git would not name the git and common directories at '$repo_root', so whether" >&2
+    echo "       this is a worktree sharing another checkout's cache is unknown" >&2
+    exit 1
+  fi
+  if [ "$git_dir" != "$common_dir" ]; then
+    worktrees="$(git worktree list --porcelain 2>/dev/null || true)"
+    main_root="$(printf '%s\n' "$worktrees" | sed -n '1s/^worktree //p')"
+    if [ -z "$main_root" ] || [ "$(printf '%s\n' "$worktrees" | sed -n '2p')" = "bare" ]; then
+      echo "error: '$repo_root' is a worktree whose main checkout git will not name, or of a bare" >&2
+      echo "       repository, so there is no checkout whose memory cache it shares" >&2
+      exit 1
+    fi
+    echo "note: '$repo_root' is a worktree of '$main_root', whose memory cache every worktree shares; using that one" >&2
+    repo_root="$main_root"
+  fi
 fi
 project_id="$(printf '%s' "$repo_root" | sed 's|[^a-zA-Z0-9]|-|g')"
 

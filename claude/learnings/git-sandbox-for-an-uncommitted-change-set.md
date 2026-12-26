@@ -75,11 +75,19 @@ checkout. Measured 2026-10-04 in the dotfiles repo, where the plan was to run th
 detached worktree at `HEAD` so its verdict would bind the tree a push publishes: the gate failed
 with 17 violations across two rules, every one an artifact of the path. `install-links-present`
 accounts for 16, since `~/.claude/*` points at the real checkout rather than the sandbox, and
-`memory-cache-linked` derives a Claude project id from the checkout path and so looks for
-`~/.claude/projects/-private-tmp-<sandbox-name>/memory`. Both report a defect in a tree that has
-none, which is worse than not checking — so a gate like that belongs in the real root, with its
-reach stated, rather than in a sandbox whose answer is unusable. Any repo asserting its own
-absolute install location, a registered path, or a machine-local sibling directory has the same
+`memory-cache-linked`, as it stood then, derived a Claude project id from the worktree's path and
+so looked for `~/.claude/projects/-private-tmp-<sandbox-name>/memory`. Both reported a defect in a
+tree that has none, which is worse than not checking.
+
+The `memory-cache-linked` rule reads a worktree as git does: the harness shares one memory cache
+across a repo's worktrees, so in one it checks the main checkout's cache against the main
+checkout's `.claude/memory/`, and `link-project-memory.sh` links that pair. The
+`install-links-present` rule misfires only in a worktree of the dotfiles repo itself, where
+`check-install.py` takes its expected link targets from the checkout holding it. A worktree of any
+other repo loads the rule through `~/.claude/conventions`, which resolves to the real checkout, so
+it answers there. A gate like the dotfiles one belongs in the real root, with its reach stated,
+rather than in a sandbox whose answer is unusable. Any repo asserting its own absolute install
+location, a registered path, or a machine-local sibling directory has the same
 property; check for one before designing a per-revision verification around a worktree.
 
 A rename is covered only because its source is in that list as well as its destination: handed

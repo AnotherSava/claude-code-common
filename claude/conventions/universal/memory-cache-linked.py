@@ -25,6 +25,13 @@ signal. A Windows directory junction has answered `islink` False since Python 3.
 still hold caches wired by an older version of the script that made junctions, so keying on that
 would report every one of them as broken. See `learnings/comparing-paths-symlinks-and-case.md`.
 
+A git worktree has no cache of its own. The harness derives the cache name from the repository, so
+every worktree of a repo shares the main checkout's cache (code.claude.com/docs/en/memory, "Storage
+location"), and the cache's link points at the main checkout's `.claude/memory/`. Inside a worktree
+this rule therefore checks the main checkout's cache against the main checkout's memory directory, and
+`link-project-memory.sh` links the same pair. Memory written from a worktree session lands in the
+main checkout's working copy, not on the worktree's branch.
+
 Detection only, and the remediation is `FIX`. Four states the script itself refuses to guess at —
 a cache already linked somewhere else, a filename held by both sides, something that is not a
 directory at either end, and the repo present under two spellings of its path — are questions for a
@@ -45,9 +52,9 @@ MANGLE_RE = re.compile(r"[^a-zA-Z0-9]")
 def project_id(path: str) -> str:
     """The cache directory name the harness derives from a repo path.
 
-    Mirrors `link-project-memory.sh`, which mirrors `gather-context.sh`: every non-alphanumeric
-    character becomes one dash, so `:` `/` `\\` `.` and `_` each collapse and a Windows path reaches
-    the same name whichever slash it was spelled with.
+    Mirrors `link-project-memory.sh`, which `gather-context.sh` asks through `--cache-path`:
+    every non-alphanumeric character becomes one dash, so `:` `/` `\\` `.` and `_` each collapse
+    and a Windows path reaches the same name whichever slash it was spelled with.
     """
     return MANGLE_RE.sub("-", path)
 
@@ -74,6 +81,34 @@ def toplevel(root: str) -> str:
         raise _git.GitRefused(f"git would not say which directory is the top of the work tree at {root}, so "
                               f"which cache directory belongs to this repo is unknown")
     return found
+
+
+def main_checkout(root: str) -> str:
+    """The main checkout's root when `root` is in a linked worktree, or "" in a plain checkout.
+
+    A worktree's git dir sits under the main repository's `worktrees/`, so it differs from the common
+    dir; in a plain checkout the two are one directory. The main checkout is the first entry of
+    `git worktree list`, spelled as git spells `--show-toplevel`, which is what the cache name needs.
+    Raises when git will not answer, and for a bare main repository, which has no working copy to
+    hold `.claude/memory/` and no checkout path the harness would name a cache after.
+    """
+    done = _git.git(root, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir")
+    dirs = (done.stdout or "").split("\n")
+    if done.returncode != 0 or len(dirs) < 2 or not dirs[0].strip() or not dirs[1].strip():
+        raise _git.GitRefused(f"git would not name the git and common directories at {root}, so whether "
+                              f"this is a worktree sharing another checkout's cache is unknown")
+    git_dir, common = (os.path.normcase(os.path.normpath(d.strip())) for d in dirs[:2])
+    if git_dir == common:
+        return ""
+    listed = _git.git(root, "worktree", "list", "--porcelain")
+    lines = (listed.stdout or "").splitlines()
+    if listed.returncode != 0 or not lines or not lines[0].startswith("worktree "):
+        raise _git.GitRefused(f"git would not list the worktrees of the repository {root} belongs to, so "
+                              f"which checkout owns its memory cache is unknown")
+    if len(lines) > 1 and lines[1] == "bare":
+        raise _git.GitRefused(f"{root} is a worktree of a bare repository, which has no checkout whose "
+                              f"memory cache it would share")
+    return lines[0][len("worktree "):]
 
 
 def variants(parent: str, name: str) -> list[str]:
@@ -107,12 +142,21 @@ def link_target(cache: str) -> str:
 
 def check(root: str) -> list[str]:
     """The one way this can be wrong, as one line — or nothing, when there is nothing to point at."""
-    memory = os.path.join(root, *REL.split("/"))
-    if not os.path.isdir(memory):
+    # The tree being checked decides whether the repo keeps project memory, a worktree included, and
+    # that is answered before git is asked anything, so a tree outside any repo still holds vacuously.
+    # The main checkout's copy is the one the shared cache must reach, and its branch may lack one.
+    if not os.path.isdir(os.path.join(root, *REL.split("/"))):
         return []
+    main = main_checkout(root)
+    memory = os.path.join(main or root, *REL.split("/"))
+    if not os.path.isdir(memory):
+        return [f"{root} is a worktree of {main}, whose working copy holds no {REL}/ for the shared "
+                f"memory cache to point at"]
     parent = os.path.join(claude_dir(), "projects")
-    name = project_id(toplevel(root))
+    name = project_id(main or toplevel(root))
     cache = os.path.join(parent, name, "memory")
+    # Named in every finding from a worktree, since the path it reports is not the one the session is in.
+    shared = f" (the main checkout's cache, which every worktree of {main} shares)" if main else ""
     if os.path.lexists(cache):
         try:
             if os.path.samefile(cache, memory):
@@ -122,11 +166,12 @@ def check(root: str) -> list[str]:
             # and it refuses a symlink as readily as a junction — so this is a link that exists,
             # points at the right place, and cannot be walked by whoever has to walk it. Saying so
             # beats the dangling-link wording: the repair is to recreate it, not to re-point it.
-            return [f"{cache} cannot be followed — {exc.strerror or exc}; it points at "
+            return [f"{cache}{shared} cannot be followed — {exc.strerror or exc}; it points at "
                     f"{link_target(cache) or 'nothing readable'}, so this machine's project memory "
                     f"is unreachable where it is refused"]
-        return [f"{cache} is not {REL}/ — it resolves to {os.path.realpath(cache)}, so this session's "
-                f"project memory is written outside the repo and never reaches git"]
+        return [f"{cache}{shared} is not {REL}/ — it resolves to {os.path.realpath(cache)}, so this "
+                f"session's project memory is written outside the repo and never reaches git"]
     others = variants(parent, name)
     spelled = f"; the harness holds this repo under {', '.join(others)} instead" if others else ""
-    return [f"{cache} does not exist, so nothing links this machine's memory cache into {REL}/{spelled}"]
+    return [f"{cache}{shared} does not exist, so nothing links this machine's memory cache into "
+            f"{REL}/{spelled}"]

@@ -13,8 +13,8 @@ dirty tree still gets the run, with the paths that make it differ named rather t
 What it cannot see is permanent and gets said every time: interior revisions. The gate measures one
 tree, so a commit in the middle of the range can hold a state nothing checked even when the tip
 passes. Running it per commit needs a checkout per commit, which this repo cannot have — its
-conventions assert the `~/.claude` symlinks and derive a project id from the checkout path, so any
-scratch worktree collects 17 violations across two rules that have nothing to do with the tree.
+`install-links-present` convention asserts the `~/.claude` symlinks point at the real checkout, so
+any scratch worktree collects about 16 violations that have nothing to do with the tree.
 
 Run twice by /yolo and /wrap-up, and so built to skip the second run when it would repeat the first.
 /adopt also makes the --record run and pushes nothing, so its record can make the next push.py run

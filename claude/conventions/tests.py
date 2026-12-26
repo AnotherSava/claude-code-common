@@ -616,7 +616,7 @@ def bash_path() -> str:
     return shutil.which("bash") or ""
 
 
-def run_link_script(root: str) -> tuple[int, str]:
+def run_link_script(root: str, *flags: str) -> tuple[int, str]:
     """Run the fix `memory-cache-linked` recommends. -> (exit code, its output), or (-1, why not).
 
     Bash rather than a Python reimplementation, and this checkout's script rather than the installed
@@ -631,7 +631,7 @@ def run_link_script(root: str) -> tuple[int, str]:
     # Forward slashes on both arguments: bash reads a backslash as an escape, so a Windows path
     # handed over literally arrives as `D:reposcript.sh` and the script is reported missing.
     try:
-        done = subprocess.run([shell, LINK_SCRIPT.replace("\\", "/"), root.replace("\\", "/")],
+        done = subprocess.run([shell, LINK_SCRIPT.replace("\\", "/"), *flags, root.replace("\\", "/")],
                               capture_output=True, encoding="utf-8", errors="replace", timeout=GIT_TIMEOUT)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         return -1, f"bash could not run {os.path.basename(LINK_SCRIPT)} ({exc})"
@@ -657,6 +657,68 @@ def unlink_dir(path: str) -> None:
         os.unlink(path)
     except OSError:
         os.rmdir(path)
+
+
+def link_dir(target: str, link: str) -> None:
+    """Point `link` at the directory `target` without elevation: a junction on Windows, a symlink elsewhere.
+
+    The rule compares inodes, so any link the filesystem follows is a linked cache to it. The script's
+    own link needs an elevated shell on Windows, which a commit gate does not run in.
+    """
+    os.makedirs(os.path.dirname(link), exist_ok=True)
+    if os.name == "nt":
+        import _winapi
+        _winapi.CreateJunction(target, link)
+    else:
+        os.symlink(target, link)
+
+
+def same_path(left: str, right: str) -> bool:
+    return os.path.normcase(os.path.normpath(left)) == os.path.normcase(os.path.normpath(right))
+
+
+def memory_cache_worktree(gate: Gate, base: str) -> None:
+    """In a worktree, the rule and the script both name the main checkout's cache, and a link to it holds.
+
+    The cache path expected comes from the script run in the main checkout, never from the rule's own
+    helpers, so the assertion is two derivations agreeing rather than one agreeing with itself.
+    """
+    rule = "memory-cache-linked"
+    main, failure = build(base, "cache-main", Tree({".claude/memory/MEMORY.md": "# Memory index\n"}, committed=True))
+    worktree = os.path.join(base, "cache-main-worktree")
+    if not failure:
+        code, output = run_git(main, ["worktree", "add", "-q", "-b", "side", worktree])
+        failure = "" if code == 0 else f"git worktree add exited {code}: {output}"
+    if failure:
+        gate.ok(False, f"{rule}: a worktree of a repo that keeps memory is built", failure)
+        return
+    code, from_main = run_link_script(main, "--cache-path")
+    code_wt, from_worktree = run_link_script(worktree, "--cache-path")
+    if code != 0 or code_wt != 0:
+        gate.not_covered(f"{rule}: a worktree is checked against the main checkout's cache",
+                         (from_main if code else from_worktree).strip() or "the link script did not run")
+        return
+    cache = from_main.splitlines()[0].strip()
+    gate.ok(same_path(from_worktree.splitlines()[0].strip(), cache),
+            "link-project-memory.sh links a worktree's main checkout cache",
+            f"from the worktree it names {from_worktree.strip()}, from the main checkout {cache}")
+    found = check.run(rule, worktree)
+    gate.ok(len(found) == 1 and same_path(found[0].split(" (")[0], cache),
+            f"{rule} names the main checkout's cache for a worktree of an unlinked repo",
+            f"returned {found!r}, expected one line naming {cache}")
+    try:
+        link_dir(os.path.join(main, ".claude", "memory"), cache)
+    except OSError as exc:
+        gate.not_covered(f"{rule} holds for a worktree of a linked repo", f"the link could not be made ({exc})")
+        return
+    try:
+        found = check.run(rule, worktree)
+        gate.ok(not found, f"{rule} holds for a worktree of a linked repo",
+                f"returned {found!r}, so every worktree of a wired repo reads as unwired")
+        found = check.run(rule, main)
+        gate.ok(not found, f"{rule} holds for the main checkout of that repo", f"returned {found!r}")
+    finally:
+        unlink_dir(cache)
 
 
 def memory_cache_linked(gate: Gate, base: str, outside_repo: bool) -> None:
@@ -699,6 +761,10 @@ def memory_cache_linked(gate: Gate, base: str, outside_repo: bool) -> None:
                         f"than a link", "returned [], and a copy is what Git Bash `ln -s` leaves behind")
     except Exception as exc:
         gate.ok(False, f"{rule} answers through the link round trip", f"{type(exc).__name__}: {exc}")
+    try:
+        memory_cache_worktree(gate, base)
+    except Exception as exc:
+        gate.ok(False, f"{rule} answers for a worktree", f"{type(exc).__name__}: {exc}")
     finally:
         restore_env(before)
 

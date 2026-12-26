@@ -16,7 +16,7 @@ PROJECTS = os.path.join(os.path.expanduser("~"), ".claude", "projects")
 
 # The harness's rule, also spelled where this module cannot be imported: `MANGLE_RE` in
 # claude/conventions/universal/memory-cache-linked.py, the `project_id` sed in claude/scripts/link-project-memory.sh
-# and claude/skills/reflect/gather-context.sh, and the reference claude/skills/skill/references/claude-project-memory-paths.md.
+# (which claude/skills/reflect/gather-context.sh asks), and the reference claude/skills/skill/references/claude-project-memory-paths.md.
 # Change every one of them together; `grep -rnF 'a-zA-Z0-9]' claude` finds them.
 _MANGLE_RE = re.compile(r"[^a-zA-Z0-9]")
 
