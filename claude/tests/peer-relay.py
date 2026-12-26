@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cases for `peer_relay.py clear`, which makes the dashboard type into another session, and `sender --relayed`, which
+"""Cases for `peer_relay.py clear` and `exit`, which make the dashboard type into another session, and `sender --relayed`, which
 decides whether a relayed brief carries the user's standing approval.
 
 A receipt that reads as success when nothing was typed leaves a peer believing a session was cleared, so each case
@@ -62,9 +62,9 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
-def clear(url: str, *extra: str) -> subprocess.CompletedProcess[str]:
+def clear(url: str, *extra: str, command: str = "clear") -> subprocess.CompletedProcess[str]:
     env = dict(os.environ, TAURI_DASHBOARD_URL=url, PYTHONIOENCODING="utf-8")
-    return subprocess.run([sys.executable, SCRIPT, "clear", *extra], capture_output=True, text=True, encoding="utf-8", env=env, cwd=ROOT)
+    return subprocess.run([sys.executable, SCRIPT, command, *extra], capture_output=True, text=True, encoding="utf-8", env=env, cwd=ROOT)
 
 
 SESSION = "4c1d-this-session"
@@ -152,6 +152,16 @@ def main() -> None:
         done = clear(url, "--project", "scheduler")
         check("a dashboard without the route reads as unmeasured", done.stdout.startswith("UNMEASURED — the local dashboard answered /api/session/command with HTTP 404"), True)
         check("a dashboard without the route exits 1", done.returncode, 1)
+
+        Dashboard.answer = (200, {"outcome": "typed"})
+        done = clear(url, "--project", "scheduler-worker", command="exit")
+        check("exit types /exit through the same route", Dashboard.received[-1], ("/api/session/command", {"project": "scheduler-worker", "command": "/exit"}))
+        check("a typed exit exits 0", done.returncode, 0)
+
+        Dashboard.answer = (409, {"outcome": "refused", "reason": "busy"})
+        done = clear(url, "--project", "scheduler-worker", command="exit")
+        check("a refused exit carries its reason", done.stdout.strip(), "scheduler-worker: refused — busy")
+        check("a refused exit exits 1", done.returncode, 1)
 
         relayed_cases(url)
     finally:

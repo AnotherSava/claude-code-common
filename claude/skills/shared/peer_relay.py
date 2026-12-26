@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Send a message to the session working on a project on the OTHER machine, via the dashboard relay, and have
-this machine's dashboard look up, start or clear a local session, or check who sent a message.
+this machine's dashboard look up, start, clear or exit a local session, or check who sent a message.
 
 Claude Code's own `SendMessage` reaches sessions on this machine only. Across machines, the local
 dashboard relays: `POST /api/message` on this box hops to the peer's dashboard, which resolves the
@@ -14,8 +14,8 @@ The `target` is a namespaced PROJECT id (`AIR/claude`), the directory name the p
 `ListAgents` session name. No sender is sent: the local dashboard names it from the calling process, so a send from
 outside a Claude Code session is refused (`caller_not_in_session`).
 
-The local subcommands act on this machine's sessions through its dashboard: `open` starts one, and `clear` has the
-dashboard type `/clear` into one's composer. `session` asks for the `SendMessage` address of the session working in a
+The local subcommands act on this machine's sessions through its dashboard: `open` starts one, and `clear` and `exit`
+have the dashboard type `/clear` or `/exit` into one's composer. `session` asks for the `SendMessage` address of the session working in a
 project, matched by working directory, because a session renamed away from its directory name no longer matches a
 `ListAgents` name prefix. `sender` asks whether a message came from a project's session: a `SendMessage` by its `from`
 address, a relayed one by this dashboard's record of writing it (`GET /api/message/received`).
@@ -30,6 +30,7 @@ model read them; `unknown` means the answer was lost and the frame may exist, so
     peer_relay.py sender --relayed ID [--project P]       # did relayed message ID come from P's session, to this one
     peer_relay.py open --dir D                            # start a session in D on THIS machine (opens a window)
     peer_relay.py clear [--project P]                     # have the dashboard type /clear into P's session on THIS machine
+    peer_relay.py exit [--project P]                      # have the dashboard type /exit into P's session on THIS machine
 """
 
 from __future__ import annotations
@@ -273,14 +274,14 @@ def _open_session(directory: str) -> dict:
     return _local("/api/session/open", {"dir": os.path.abspath(directory)})[0]
 
 
-def _clear_session(project: str) -> dict:
-    """Ask the dashboard to type `/clear` into the composer of `project`'s session on THIS machine.
+def _type_command(project: str, command: str) -> dict:
+    """Ask the dashboard to type `command`, `/clear` or `/exit`, into the composer of `project`'s session on THIS machine.
 
     A peer message cannot make a session run a built-in command, so `/api/session/command` types it the way the
-    dashboard already types `/exit`: it reads the composer first, refuses over a draft, and confirms the read-back before
-    Enter. Answers `outcome` `typed` or `refused` with a `reason`.
+    dashboard's idle close types `/exit`: it reads the composer first, refuses over a draft or a turn in progress, and
+    confirms the read-back before Enter. Answers `outcome` `typed` or `refused` with a `reason`.
     """
-    return _local("/api/session/command", {"project": project, "command": "/clear"})[0]
+    return _local("/api/session/command", {"project": project, "command": command})[0]
 
 
 def send_to_project(project: str, text: str, from_label: str | None = None) -> list[tuple[str, dict]]:
@@ -309,7 +310,7 @@ def describe(target: str, receipt: dict) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Message the session on the other machine through the dashboard relay, or look up, start or clear a session on this one.")
+    parser = argparse.ArgumentParser(description="Message the session on the other machine through the dashboard relay, or look up, start, clear or exit a session on this one.")
     sub = parser.add_subparsers(dest="command", required=True)
     send_parser = sub.add_parser("send", help="message a project's session on the other machine")
     send_parser.add_argument("--project", default=None, help="target project id (default: this repo's)")
@@ -327,6 +328,8 @@ def main() -> int:
     open_parser.add_argument("--dir", required=True, help="the project folder to start a session in")
     clear_parser = sub.add_parser("clear", help="have the dashboard type /clear into a project's session on this machine")
     clear_parser.add_argument("--project", default=None, help="project id (default: this repo's)")
+    exit_parser = sub.add_parser("exit", help="have the dashboard type /exit into a project's session on this machine")
+    exit_parser.add_argument("--project", default=None, help="project id (default: this repo's)")
     args = parser.parse_args()
     try:
         if args.command == "peers":
@@ -351,9 +354,9 @@ def main() -> int:
             outcome = answer.get("outcome", "?")
             print(describe(answer.get("project") or args.dir, answer))
             return 0 if outcome in ("started", "running") else 1
-        if args.command == "clear":
+        if args.command in ("clear", "exit"):
             project = args.project or current_project()
-            answer = _clear_session(project)
+            answer = _type_command(project, f"/{args.command}")
             outcome = answer.get("outcome", "?")
             print(describe(project, answer))
             return 0 if outcome == "typed" else 1
@@ -362,7 +365,7 @@ def main() -> int:
         for target, receipt in receipts:
             print(describe(target, receipt))
     except PeerUnmeasured as exc:
-        if args.command in ("session", "sender", "open", "clear"):
+        if args.command in ("session", "sender", "open", "clear", "exit"):
             print(f"UNMEASURED — {exc}")
             return 1
         print(f"NOT SENT — {exc}, so the other machine is unmeasured")
