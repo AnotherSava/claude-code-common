@@ -122,9 +122,10 @@ def _dirty_paths(root: str) -> set[str] | None:
     `-z` because this output is parsed rather than shown: without it `core.quotepath`
     escapes non-ASCII bytes to octal and wraps the path in quotes, so a peer repo holding
     a Cyrillic or accented filename yields a string that matches nothing and the file goes
-    silently unreported.
+    silently unreported. `--untracked-files=all` for the same reason: by default a directory
+    holding no tracked file is one entry for the directory, which no written file's path matches.
     """
-    porcelain = _git(root, "status", "--porcelain", "-z")
+    porcelain = _git(root, "status", "--porcelain", "-z", "--untracked-files=all")
     if porcelain is None:
         return None
     dirty: set[str] = set()
