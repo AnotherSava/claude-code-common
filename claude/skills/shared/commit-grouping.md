@@ -23,9 +23,14 @@ Start from `git status --short` and `git diff HEAD`, with untracked files includ
 - **An inbound file can duplicate one already in the tree.** Two documents on one subject share no heading and
   conflict in no line, so nothing else reports it. Read an inbound learning or memory's title against the existing
   filenames on the same subject, and put a duplicate in front of the user rather than committing both.
-- **Junk and orphaned data.** Delete untracked crash dumps (`*.stackdump`, `core`) with `rm`. Data that outlived the
-  code that produced it — a tool's cache left after the tool was removed — is surfaced and kept until the user says
-  otherwise. `/yolo` names either in its report and leaves them alone; `/wrap-up` asks in its summary.
+- **Junk and orphaned data.** Delete untracked crash dumps (`*.stackdump`, `core`) with `rm`. A dump written while a
+  review ran can be in that review's recorded tree, and `layout` then lists it under `reviewed` even after the `rm`,
+  and as `D` under `after the review`: leave it out of both lists' commits. A `--reviewed` commit stages the recorded
+  content whatever the disk holds, and a follow-up naming a path that neither HEAD nor the disk holds fails in
+  `commit.py`'s `git add`.
+  Data that outlived the code that produced it — a tool's cache left after the tool was removed — is surfaced and
+  kept until the user says otherwise. `/yolo` names either in its report and leaves them alone; `/wrap-up` asks in
+  its summary.
 - **A phantom modification** — a path `git status` lists whose content matches HEAD — stays out of every group,
   since `commit.py` refuses a whole commit that names a path with no change.
 
