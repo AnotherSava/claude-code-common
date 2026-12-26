@@ -34,12 +34,22 @@ the name of the add-on that wrote the key.
   copied from pastes as a run of spaces, and the chat box cuts it short with `'}' expected near '<eof>'`.
   Put the command on the user's clipboard instead of in a reply. The first `/run` of a session opens a
   confirmation dialog that warns about scams.
-- **Deploying a git clone copies its `.git` folder** into the AddOns folder unless the copy strips it.
+- **A new add-on folder loads at `/reload`.** An add-on copied into the AddOns folder while the game runs
+  appears after the next `/reload`, with no restart, measured 2026-12-25.
+- **Deploying a git clone copies its `.git` folder, and every dev file beside it** (`.claude/`, a
+  gitignored `tmp/` of commit drafts), into the AddOns folder unless the copy strips them. The game loads
+  only what the TOC lists, so they do no harm in play.
 
 ## Linting outside the client
 
 - **`wow_lua_lint` from the hated-wow tools reads only files under the game's AddOns folder**, so it lints
-  the deployed copy. It knows the client's API, so it is the check that catches a removed function.
+  the deployed copy. It knows the client's API, so it is the check that catches a removed function. It
+  knows no third-party add-on's API: pass a global such as `TSM_API` in `knownGlobals`, and check those
+  calls against the add-on's own source.
+- **The hated-wow UI source has no GlobalStrings**, so whether a string such as
+  `TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN` exists on Forever is checked in the game with
+  `/dump TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN`. A use in Blizzard's source proves nothing for Forever
+  when the file's TOC line carries `[AllowLoadGameType mainline]`, which keeps it from loading there.
 - **luacheck catches syntax errors and unknown globals before a deploy.** Its GitHub release ships a
   standalone `luacheck.exe` for Windows, signed by the lunarmodules maintainer; macOS has
   `brew install luacheck`. Set `std = "lua51"`, list every global the add-on reads under `read_globals` and
@@ -91,3 +101,41 @@ owner. One callback cannot take both forms, so leave that argument off.
   `DistanceUtils.GetNearestSpawn(spawns)` returns the spawn and its zone, and
   `ZoneDB:GetUiMapIdByAreaId(zoneId)` converts the zone to a map. The API carries a `version` field; accept
   the versions a caller was written against and treat any other as absent.
+
+## Editing an item tooltip
+
+The client's `TooltipDataProcessor` runs the add-ons' tooltip post-calls in load order, so a post-call in
+an add-on that loads after TradeSkillMaster already finds TSM's lines in the tooltip. A line pre-call that
+returns true consumes the line. A recipe item's tooltip embeds the crafted item: the taught spell is the
+`ItemSpellTriggerLearn` line (it carries `spellID`), the reagent list is the `None` line right after it,
+and the skill and level requirements are `UsageRequirement` lines told apart by `requirementType`.
+A call to `C_TradeSkillUI.GetRecipeSchematic(spellID, false)` gives the reagents and the output item with
+no profession window open, also for a recipe no character has learned, Forever's own recipes included.
+The table `C_TooltipInfo.GetItemByID(recipeItemID).lines` carries the same taught-spell line outside a
+tooltip, but only once the client has loaded the item. The function `C_Item.GetItemSpell` cannot name the
+taught recipe: it returns "Learning" (402265) for every recipe item.
+
+A `GameTooltip` line is as tall as its left font string's font, which sets every spacing trick:
+
+- A line added with an empty left text has no height, so a row whose text is all in the right column
+  needs a space on the left.
+- A line emptied with `SetText("")` after the tooltip has laid it out keeps its height. To remove a line,
+  copy the lines below it up one and reuse the freed last line.
+- An inline texture cannot make a line shorter than its font. A blank line in a 1-point font
+  (`CreateFont`, then `SetFontObject` on that line's left text) adds about half again the space between
+  two lines. Restore the line's own font in `OnTooltipCleared`, since the tooltip reuses its font strings.
+- The game's gaps are often a `"\n"` at the start of a line's text. Dropping it and moving that left font
+  string down with `SetPoint` works, and the tooltip grows to fit; restore the anchor on clear.
+
+## TSM's API from another add-on
+
+TSM's `TSM_API.GetCustomPriceValue(priceString, "i:<itemID>")` returns nil for a value of 0, so a figure
+such as `DBRegionSoldPerDay` that is often 0 cannot be told from missing data; read it as
+`DBRegionSoldPerDay * 1000 + 1` and undo that. Call TSM's functions with a dot, not a colon. TSM's
+tooltip settings live in its saved table, `TradeSkillMasterDB["g@ @tooltipOptions@moduleTooltips"]`.
+
+TSM's `MatPrice` price source returns nil for any item outside TSM's table of materials, which holds only
+the materials of crafts a character has opened in a profession window. Price the materials of a recipe
+nobody knows with TSM's material-cost formula itself, kept under
+`"g@ @craftingOptions@defaultMatCostMethod"` (the crafted item's under `defaultCraftPriceMethod`). On
+the account measured it read `min(dbmarket, crafting, vendorbuy, convert(dbmarket))`.
