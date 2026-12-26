@@ -104,6 +104,32 @@ python3 ~/.claude/skills/ports/scripts/ports.py release --use-case <slug>
 Only an `assigned` claim can be released. A `reserved` one records something this machine does not control —
 the OS, a vendor default, another host — and releasing it would hand the number to something else.
 
+### Retiring a folder's dev-server claims
+
+A dev server's claim and its tailnet front's are keyed on the project folder's name, so a folder that is
+removed or renamed strands both: no other folder derives those use cases, and each holds its port for good.
+The `worker` skill's removal and the `move-project` skill's rename both retire them with this section. Read
+the two use cases from the folder before it goes, and the port of each one the registry holds:
+
+```bash
+python3 ~/.claude/skills/ports/scripts/ports.py dev-use-case --from <folder> --role server
+python3 ~/.claude/skills/ports/scripts/ports.py dev-use-case --from <folder> --role tailnet
+python3 ~/.claude/skills/ports/scripts/ports.py get --use-case <use case>   # exit 1: never claimed
+```
+
+When the tailnet use case holds a port, unpublish that front first. Then release each claim:
+
+```bash
+python3 ~/.claude/skills/shared/tailnet_publish.py unpublish-port <front port>
+python3 ~/.claude/skills/ports/scripts/ports.py release --use-case <use case>
+```
+
+The `tailscale serve` mapping lives in tailscaled, and `release` edits only the registry. A mapping left in
+place keeps holding the front port and keeps proxying to the released origin port: once the old server
+stops, `allocate` finds nothing on that number and can hand it to another project, whose dev server then
+answers at the old front's URL. An `unpublish-port` that exits 1 saying the port fronts nothing found no
+mapping there, so that front was never published, and its claim is released all the same.
+
 ## Checking the registry
 
 ```bash
