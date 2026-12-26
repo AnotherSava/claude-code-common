@@ -17,3 +17,17 @@ On 2026-11-13, on Windows 11, in a session whose Claude Code process runs under 
 - **Waiting:** an installer's elevation blocks until the user answers, which can take longer than the Bash tool's timeout. Run it with `run_in_background`.
 - **Anything that is not an installer** has only the `RunAs` route, which the learning `windows-file-acl-delete-denied.md` shows for an ACL repair. Say when the prompt is about to appear, and expect an answer or a cancel within two minutes.
 - **MSI install location:** pass the installer's directory property on the command line, for example `APPDIR=C:\Programs\<App>\` for a WiX `InstallDir` UI. The property's name is in the verbose log (`/l*v`) as `WIXUI_INSTALLDIR = <name>`. Moving an installed app means uninstalling and installing again, so the uninstall entry and any shortcuts the MSI created follow the new path.
+
+## Taking files out of an MSI with no prompt
+
+When only the files are needed, such as a command-line tool shipped as a per-machine MSI, an administrative install
+unpacks them without installing and without elevation. Measured 2026-12-23 with the DEVCOM LuaJIT MSI, which `winget
+install --scope user` refused with `No applicable installer found`:
+
+```bash
+MSYS_NO_PATHCONV=1 msiexec /a LuaJIT.msi /qn TARGETDIR="D:\some\folder"
+```
+
+No UAC prompt appeared, and `luajit.exe` with its `lua51.dll` was unpacked under the target's `LuaJIT/bin/`. Git
+Bash turns `/a` and `/qn` into paths without `MSYS_NO_PATHCONV=1`. Nothing is registered, so there is nothing to
+uninstall: delete the folder.
