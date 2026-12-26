@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Cases for `peer_relay.py clear` and `exit`, which make the dashboard type into another session, and `sender --relayed`, which
-decides whether a relayed brief carries the user's standing approval.
+"""Cases for `peer_relay.py clear` and `exit`, which make the dashboard type into another session, and
+`sender --relayed`, which decides whether a relayed brief carries the user's standing approval.
 
-A receipt that reads as success when nothing was typed leaves a peer believing a session was cleared, so each case
-pins what the line says and what the exit code is: `typed` exits 0, a refusal with its reason exits 1, and a dashboard
-that does not answer prints UNMEASURED and exits 1. For `--relayed`, each condition of the ledger check is broken on its
-own, so a check that stopped testing one of them fails here. A stand-in dashboard on a loopback port answers the way
-the real routes do, and records the request it was sent, so the request shape is pinned too.
+A receipt that reads as success when nothing was typed leaves a peer believing a session was cleared or ended, so each
+case pins what the line says and what the exit code is: `typed` exits 0, a refusal with its reason exits 1, and a
+dashboard that does not answer prints UNMEASURED and exits 1. For `--relayed`, each condition of the ledger check is
+broken on its own, so a check that stopped testing one of them fails here. A stand-in dashboard on a loopback port
+answers the way the real routes do, and records the request it was sent, so the request shape is pinned too.
 """
 
 from __future__ import annotations

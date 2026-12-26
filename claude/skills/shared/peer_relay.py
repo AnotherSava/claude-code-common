@@ -15,10 +15,11 @@ The `target` is a namespaced PROJECT id (`AIR/claude`), the directory name the p
 outside a Claude Code session is refused (`caller_not_in_session`).
 
 The local subcommands act on this machine's sessions through its dashboard: `open` starts one, and `clear` and `exit`
-have the dashboard type `/clear` or `/exit` into one's composer. `session` asks for the `SendMessage` address of the session working in a
-project, matched by working directory, because a session renamed away from its directory name no longer matches a
-`ListAgents` name prefix. `sender` asks whether a message came from a project's session: a `SendMessage` by its `from`
-address, a relayed one by this dashboard's record of writing it (`GET /api/message/received`).
+have the dashboard type `/clear` or `/exit` into one's composer. The `session` subcommand asks for the `SendMessage`
+address of the session working in a project, matched by working directory, because a session renamed away from its
+directory name no longer matches a `ListAgents` name prefix. The `sender` subcommand asks whether a message came from
+a project's session: a `SendMessage` by its `from` address, a relayed one by this dashboard's record of writing it
+(`GET /api/message/received`).
 
 Receipts are reported literally. `written` means the peer's session accepted the bytes, not that the
 model read them; `unknown` means the answer was lost and the frame may exist, so it is never retried.
@@ -279,7 +280,8 @@ def _type_command(project: str, command: str) -> dict:
 
     A peer message cannot make a session run a built-in command, so `/api/session/command` types it the way the
     dashboard's idle close types `/exit`: it reads the composer first, refuses over a draft or a turn in progress, and
-    confirms the read-back before Enter. Answers `outcome` `typed` or `refused` with a `reason`.
+    confirms the read-back before Enter. An `/exit` is also refused, as `leftovers_unruled`, while the session has
+    started processes its project has no rule for. Answers `outcome` `typed` or `refused` with a `reason`.
     """
     return _local("/api/session/command", {"project": project, "command": command})[0]
 

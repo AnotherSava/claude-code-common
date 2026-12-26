@@ -17,9 +17,10 @@
 #
 # Re-run safe (idempotent). Run once per project per machine:
 #   bash ~/.claude/scripts/link-project-memory.sh [project-path]
-# With no argument it uses the current git repo root. With `--cache-path` first it
-# only prints the cache path it would link and changes nothing, so a caller that
-# needs the path asks here instead of re-deriving it.
+# With no argument it uses the current git repo root. For a linked worktree it uses
+# the main checkout's root instead, whose cache every worktree shares. With
+# `--cache-path` first it only prints the cache path it would link and changes
+# nothing, so a caller that needs the path asks here instead of re-deriving it.
 #
 # On Windows, run it from an elevated shell. Windows refuses to follow a link created by a
 # non-administrator, so without elevation this refuses, changes nothing, and prints how to re-run

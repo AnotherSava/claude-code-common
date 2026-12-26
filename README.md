@@ -512,6 +512,7 @@ Extracts durable knowledge from the current conversation and persists it to long
 **Features:**
 - Scans the conversation for feedback, project context, user profile, and external reference pointers
 - Writes new memories or updates existing ones in global or project-scoped memory dirs
+- Reads and saves the main checkout's project memory when run in a linked git worktree, since every worktree of a repo shares it; where that memory is committed, a saved file is committed from the main checkout, never on the worktree's branch
 - Re-checks every project-scoped finding against "would this help in another repo tomorrow?", promoting what is actually global and splitting what is only partly so
 - Audits already-stored project memories the same way, proposing promotions rather than performing them silently
 - Flags candidate skill updates and learnings worth distilling
@@ -601,7 +602,7 @@ Finds, messages and routes work to other Claude Code sessions, on this machine o
 - Checks that a `/herd` or `/fold` brief came from the shepherd's live session before the brief's standing approval applies: one sent on this machine with `peer_relay.py sender --from '<from value>'`, one relayed from the other machine with `sender --relayed`. The `--from` check binds the message's `uds:` address to one session record in `~/.claude/sessions/` and requires that record's directory and name to be the project's single live session, so a `from-name` or a stale record never qualifies; `QUALIFIES` exits 0, `DOES NOT QUALIFY` exits 1 with its reason, and `UNMEASURED` exits 1 when the dashboard cannot name the session. `peer_relay.py sender --relayed <message id>` checks a cross-machine message against the receiving dashboard's record of writing it (bound device, sender resolved from its process, this session as the target) and prints that record's text, the brief to act on. It does not hold against code running as the same OS user on the sending machine that sets out to impersonate the shepherd
 - Sends cross-machine with one shared client, `skills/shared/peer_relay.py`, which addresses the project on the peer and lets the peer's dashboard resolve the session; it sends no sender, since the local dashboard names the sending session from the calling process and refuses a caller outside any session
 - Clears a session on this machine that a peer drove through [`/wrap-up`](#wrap-up) with `peer_relay.py clear --project`, which has the dashboard type `/clear` into its composer and refuses over a draft; the peer runs it only when the closing report says the wrap-up finished and pushed. A `typed` receipt exits 0 and a refusal exits 1 with its reason, where `busy` means the session's turn has not ended yet, so the peer waits for its idle notice and runs `clear` once rather than looping; a dashboard that did not answer or predates the route prints `UNMEASURED` and exits 1
-- Ends a session on this machine with `peer_relay.py exit --project`, which types `/exit` through the same route and reports the same way; [`/worker`](#worker) uses it to close a finished worker before removing its worktree
+- Ends a session on this machine with `peer_relay.py exit --project`, which types `/exit` through the same route and reports the same way, with one more refusal, `leftovers_unruled`, for a session that started processes its project has no rule for; [`/worker`](#worker) uses it to close a finished worker before removing its worktree
 - Reports each relay receipt literally, keeping "written" apart from "delivered" and "not sent" apart from "nobody there"
 - Explains each relay refusal code and what to do about it
 - Covers the receiving side: requests to act, commit handoffs, routed learnings and relayed approvals
@@ -620,7 +621,7 @@ Finds, messages and routes work to other Claude Code sessions, on this machine o
 
 Gives one request its own Claude Code session, in a git worktree of the project, so the project's main session can keep its own work while the request is done beside it. Run it from the project's main session, or from the shepherd naming the project.
 
-**Command:** `/worker <request>`, `/worker done <slug>`
+**Command:** `/worker <request>`, `/worker done <slug>` or `/worker remove <slug>`
 
 **Features:**
 - Takes a request however terse: given `/worker chat-filter`, it starts a worker named `chat-filter` whose first job is to ask the user, in its own tab, what the request means, so the main session is not held up by the questions
@@ -630,7 +631,7 @@ Gives one request its own Claude Code session, in a git worktree of the project,
 - Opens the session through the dashboard with [`peer_relay.py open`](#peer) and waits for it to register. The user asking for a worker is the approval for the terminal window it raises; a worker started on another session's request, the shepherd's included, asks first
 - Briefs the worker: the request in the user's words, which of the main tree's files are uncommitted and how to read them where they are, which gitignored environment it lacks and how to rebuild it, that project memory is the main checkout's and whether a memory saved there is committed, what it may not touch, and how its work comes back
 - Brings the work back as a fast-forward: the worker rebases onto the main branch with `--autostash`, since none of its changes is committed yet, and commits through [`/wrap-up`](#wrap-up) answered `hold`, since its branch has no upstream and a push would publish it to origin. A `hold` skips the handoff of files written in other working trees, so the worker runs it by hand and names a memory it saved, which lives in the main checkout, in its ready-to-merge message; the main session then merges the branch with `git merge --ff-only` and pushes it, with that memory, in its own wrap-up
-- Removes a finished worker on one yes from the user, after showing what removal would lose: the worktree's uncommitted, untracked and gitignored files, all of which `git worktree remove` deletes with the folder, and any commits the main branch does not contain. It ends the worker's session with `peer_relay.py exit`, which has the dashboard type `/exit` into it, waits for the session to go, removes the worktree and its branch, and retires the port claims a dev server started in the worker made, which no other folder would reuse: it unpublishes their tailnet front, then releases them
+- Removes a finished worker on one yes from the user, after showing what removal would lose: the worktree's gitignored files, which `git worktree remove` deletes with the folder, its uncommitted and untracked files, which it deletes only under `--force` once the user has chosen to drop them, and any commits the main branch does not contain. It ends the worker's session with `peer_relay.py exit`, which has the dashboard type `/exit` into it, waits for the session to go, removes the worktree and its branch, and retires the port claims a dev server started in the worker made, which no other folder would reuse: it unpublishes their tailnet front, then releases them
 
 The review bookmark is a ref every worktree of a repository shares, so a worker's `/wrap-up` moves the main session's bookmark onto the worker's commit. Until the merge, a review in the main session has no base to count from and cannot move the bookmark, so the main session merges a ready worker before its own next `/wrap-up`. A fast-forward merge puts the bookmark back on the main branch's history. A rebase after the worker's wrap-up leaves it on a commit the main branch never contains, and the merge step then moves it back to where that commit forks from the main branch, so the next review covers the rebased commits again.
 
@@ -1395,9 +1396,13 @@ line that re-runs it as Administrator:
 bash ~/.claude/scripts/link-project-memory.sh
 ```
 
-It migrates any files already in the cache, wires up the link, and leaves
-`.claude/memory/` staged for you to commit. On a fresh machine, clone the repo
+It migrates any files already in the cache, wires up the link, and names the
+`.claude/memory/` directory for you to commit. On a fresh machine, clone the repo
 and re-run the command to re-establish the (machine-local) link.
+
+Run from a linked git worktree, it links the main checkout's cache to the main
+checkout's `.claude/memory/`: Claude Code keeps one memory cache for every
+worktree of a repo, so a worktree has no cache of its own to link.
 
 > In this dotfiles repo the two stores sit side by side: `claude/memory/` is the
 > **global** payload deployed to `~/.claude/memory`; the repo-root

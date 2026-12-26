@@ -95,7 +95,7 @@ That reach is the cost: a universal rule arrives everywhere with no adoption in 
 
 Per-machine is necessary and not sufficient: the failure has to be silent too. Where something else already reports the violation — a Windows ACL whose refusal git prints at the moment of the rename — the answer is a learning to look up, not a rule at every commit. `authoring.md` carries the case that settled it.
 
-- **`memory-cache-linked`** — this machine's Claude memory cache for the repo is a link into the repo's committed `.claude/memory/`. A repo with no `.claude/memory/` holds vacuously: with nothing committed there is nothing to point at, and whether a repo keeps project memory is not a machine's question.
+- **`memory-cache-linked`** — this machine's Claude memory cache for the repo is a link into the repo's committed `.claude/memory/`. A repo with no `.claude/memory/` holds vacuously: with nothing committed there is nothing to point at, and whether a repo keeps project memory is not a machine's question. In a linked worktree it checks the main checkout's cache, which every worktree of the repo shares, against the main checkout's `.claude/memory/`.
 - **`install-links-present`** — every symlink and git setting the install blocks create is in place, with the platform's own README block as the repair.
 
 ## The session-start notice
