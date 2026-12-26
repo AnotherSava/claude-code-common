@@ -189,3 +189,12 @@ report every file in it as ignored, and the filter silently empties.
 Treat any exit outside `{0, 1}` as "the question was never answered" and stop. It is a different fact
 from "nothing is ignored", and a caller that collapses the two proceeds on an unfiltered list while
 believing it filtered.
+
+### Listing ignored paths from inside an ignored directory
+
+`git -C <dir> ls-files --others --ignored --exclude-standard --directory` lists what `<dir>`'s repo
+ignores, relative to `<dir>`. Run in a directory that is not its own repo but lies inside one that
+ignores it, it fails instead: `fatal: git ls-files: internal error - directory entry not superset of
+prefix` (git 2.39.1 on Git Bash, 2026-12-25). Ask only a directory that is its own clone, tested with
+`[ -e <dir>/.git ]`, and fail on a non-zero exit (`set -o pipefail` when the list is piped on) rather
+than proceed with nothing pruned.
