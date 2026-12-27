@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify every symlink and git setting this dotfiles repo installs.
+"""Verify every symlink, git setting and PATH entry this dotfiles repo installs.
 
     python -S ~/.claude/hooks/check-install.py         # human report, always prints
     python -S ~/.claude/hooks/check-install.py hook     # SessionStart hook, silent when healthy
@@ -68,7 +68,7 @@ GIT_SETTINGS: list[tuple[str, str]] = [
     ("core.attributesFile", "git/gitattributes"),
 ]
 
-# Directories the install blocks put on PATH, each holding commands a project's scripts call by bare name —
+# Directories the install blocks put on PATH, each holding a command run by bare name: `worker` from a shell, and
 # `dev-port` from a package.json dev script, which npm runs through cmd.exe on Windows, where only PATH
 # reaches a command. Checked against this process's own PATH, which a shell started before the install lacks.
 PATH_DIRS: list[str] = [
@@ -79,13 +79,13 @@ PATH_DIRS: list[str] = [
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
 
-def link_text(path: str) -> str:
+def _link_text(path: str) -> str:
     """Where `path` points, read off the link itself, or "" when it is not a link at all.
 
     Never `realpath`, which walks the path: on the very failures this is called to
     explain, walking raises the same error a second time — and it would raise inside
     the handler, where nothing catches it. Measured on the Windows machine: three links
-    the process was refused (WinError 448) made `realpath` raise out of `points_at`'s
+    the process was refused (WinError 448) made `realpath` raise out of `_points_at`'s
     own `except`, the never-raise guard at the foot of this file turned that into exit
     0 with no output, and a broken install read as a clean report for two days.
     `readlink` reads the reparse point without following it, and it answers for a
@@ -97,7 +97,7 @@ def link_text(path: str) -> str:
         return ""
 
 
-def points_at(path: str, target: str) -> tuple[bool, str]:
+def _points_at(path: str, target: str) -> tuple[bool, str]:
     """Return (ok, human explanation) for one path expected to reach `target`."""
     if not os.path.lexists(path):
         return False, "missing"
@@ -110,7 +110,7 @@ def points_at(path: str, target: str) -> tuple[bool, str]:
         # created by a non-administrator, and it refuses a symlink exactly as readily as a
         # junction — `conventions`, `memory` and `scripts` were all in that state on the
         # Windows machine, two of them symlinks, so the link *type* is not what to report.
-        return False, f"leads nowhere — {exc.strerror or exc}; points at {link_text(path) or 'nothing readable'}"
+        return False, f"leads nowhere — {exc.strerror or exc}; points at {_link_text(path) or 'nothing readable'}"
     if not os.path.islink(path):
         # A real file or directory sitting where a link belongs. On Windows this
         # is what `ln -s` from Git-Bash leaves behind: a copy that drifts from
@@ -141,14 +141,17 @@ def git_globals() -> dict[str, str] | None:
     return out
 
 
-def check_path() -> list[tuple[str, bool, str]]:
+def _check_path() -> list[tuple[str, bool, str]]:
     """(label, ok, why) for each PATH_DIRS entry, read off this process's own PATH."""
     results: list[tuple[str, bool, str]] = []
     entries = [entry for entry in os.environ.get("PATH", "").split(os.pathsep) if entry]
     for wanted in PATH_DIRS:
         target = os.path.expanduser(wanted)
         on_path = any(os.path.isdir(entry) and os.path.isdir(target) and os.path.samefile(entry, target) for entry in entries)
-        results.append((f"PATH {wanted}", on_path, "" if on_path else "not on PATH — commands in it are not found by name"))
+        results.append((f"PATH {wanted}", on_path, "" if on_path else
+                        "not on this session's PATH — commands in it are not found by name. If the install block has "
+                        "already added it, this session started with an older PATH: open a new terminal, or sign out of "
+                        "Windows for a session in the remote-session tmux server"))
     return results
 
 
@@ -158,14 +161,14 @@ def check_all() -> list[tuple[str, bool, str]]:
     Both modes render from this one list, so a hook message and a by-hand report
     can never disagree about how many things are wrong.
     """
-    return check_links() + check_path()
+    return check_links() + _check_path()
 
 
 def check_links() -> list[tuple[str, bool, str]]:
     """(label, ok, why) for every link and git setting — what a commit gate reads through."""
     results: list[tuple[str, bool, str]] = []
     for link, rel in LINKS:
-        ok, why = points_at(os.path.expanduser(link), os.path.join(REPO, rel))
+        ok, why = _points_at(os.path.expanduser(link), os.path.join(REPO, rel))
         results.append((link, ok, why))
 
     config = git_globals()
@@ -177,7 +180,7 @@ def check_links() -> list[tuple[str, bool, str]]:
         if not value:
             results.append((f"git {key}", False, "not set"))
             continue
-        ok, why = points_at(os.path.expanduser(value), os.path.join(REPO, rel))
+        ok, why = _points_at(os.path.expanduser(value), os.path.join(REPO, rel))
         results.append((f"git {key}", ok, why if ok else f"{why} ({value})"))
     return results
 
@@ -225,7 +228,7 @@ if __name__ == "__main__":
         # Never disrupt Claude Code, whatever went wrong here — but never exit quietly either.
         # This script's whole job is to make a broken install loud, so a crash that printed
         # nothing and returned 0 read as an install with nothing wrong. That is what happened:
-        # `points_at` raised a second time from inside its own error handler and every line of
+        # `_points_at` raised a second time from inside its own error handler and every line of
         # the report disappeared, while the link it had choked on stayed broken.
         if sys.argv[1:2] == ["hook"]:
             print(json.dumps({"systemMessage":
