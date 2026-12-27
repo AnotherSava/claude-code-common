@@ -10,7 +10,7 @@ On 2026-10-31 the `commit` skill was removed. Closing work now has two entry poi
 - `/yolo` commits everything pending and pushes it, with no review, no reflection and no questions in the normal case. It still runs the privacy scan, the project gate, the message check and the signature.
 - `/wrap-up` is the full close-out with one approval: review-auto, the transcript review, the `/reflect` draft, the clean-up passes, grouping and the gate, one summary, then commit and push, then the deploy, publish and release offers.
 
-Which steps are shared, and which of them only `/wrap-up` uses, is listed in README's "Shared Commit and Push Steps" section; `commit.py` is the only place a commit is made. The design is `docs/plans/2026-10-30_23-17-streamline-yolo-and-wrap-up.md`.
+Which steps are shared, and which of them only `/wrap-up` uses, is listed in README's "Shared Commit and Push Steps" section; `commit.py` is the only place a commit is made. The design is `docs/plans/completed/2026-10-30_23-17-streamline-yolo-and-wrap-up.md`.
 
 **The rule: no top-level skill invokes another to commit or push.** Entry points call shared steps; a step two callers need lives under `shared/`, never inside one caller's SKILL.md. Sub-skills called as units (`/reflect`, `/clean-code`, `/docs-relevance`, `/screenshot-relevance`, `/pull`) stay steps.
 
