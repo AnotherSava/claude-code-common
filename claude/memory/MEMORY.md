@@ -306,3 +306,4 @@
 - [Keep an upstream report on its problem](feedback_upstream_report_stays_on_topic.md) — an issue or PR to another repo carries only findings about the problem it reports
 - [Review before any push](feedback_review_before_any_push.md) — pull request branches for a third-party repo included: review-auto each branch, then push and open the PR
 - [Measure gaps as empty space](feedback_measure_gaps_as_empty_space.md) — a gap quoted from a screenshot is blank space between text pixels, not row pitch
+- [Memory over run time](feedback_memory_over_run_time.md) — on the Windows machine memory is scarcer than time: fewer processes, smaller caches, a slower run accepted
