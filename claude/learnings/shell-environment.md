@@ -94,6 +94,21 @@ exec python3 "$HOME/.claude/skills/memo/memos.py" page-or-add "$@"
 
 That `└` indent applies to the detected path too, and the shared module subtracts only the 2-column gutter — it is tuned for tool-call output, which is where the skills render their tables. A `! memo` listing can therefore run a couple of columns wide. `memos.py` reads a `MEMO_WIDTH` environment variable ahead of detection for exactly this, the same way `github-status` reads `GHS_WIDTH`; in a plain terminal an export is enough, but the `!` shell never sees one, so fixing it there means the same in-function default Windows already uses.
 
+## Commands installed on `PATH`
+
+These are scripts in the dotfiles repo, each in a skill's `bin` directory that the install adds to `PATH`:
+
+| Command | Directory | What it does |
+|---|---|---|
+| `dev-port <command> [args...]` | `~/.claude/skills/ports/bin` | Runs a dev server on the port the ports registry holds for the project |
+| `worker <slug>` | `~/.claude/skills/worker/bin` | Starts a worker session for one request in its own git worktree; `worker --help` lists the options |
+
+Each has a `.cmd` file beside its `sh` script, so the same command works in Git Bash, PowerShell and cmd. Add the directories with the `PATH` lines in the README's install blocks: they write the user `PATH` on Windows and `~/.zshrc` on macOS. `PATH_DIRS` in `claude/hooks/check-install.py` lists both directories, and the session-start check reports one that is missing from the session's own `PATH`. It therefore also names a directory that is already installed, when the session started with an older `PATH`.
+
+A running process keeps the `PATH` it started with, and so does everything it starts, so `! worker` fails in a session that was already open. In a plain terminal, open a new one and start Claude Code from it.
+
+On Windows, a session that runs in the remote-session tmux server inherits its `PATH` from the holder task, which starts at logon. Restarting that session, or opening another one, does not help: sign out of Windows and back in, which ends every session there. Measured 2026-12-27: a session opened the day after the user `PATH` changed still had the old one. Until then, use the skill (`/worker <slug>`) or the script's path, `! ~/.claude/skills/worker/bin/worker <slug>`.
+
 ## PowerShell `claude` wrapper
 
 ```powershell
@@ -148,3 +163,4 @@ When setting up a new shell (e.g. WSL), verify:
 9. **Deps for `notify`** — `python -c "import requests, dotenv"`. The Claude hooks themselves are stdlib-only, so this gates `notify`, not them.
 10. **Symlinks intact** — `ls -la ~/.claude` should point to the claude-code-common repo's `claude/` directory
 11. **Git hooks linked** — `git config --global core.hooksPath` should return `~/.git-hooks`
+12. **`dev-port` and `worker` commands exist** — `command -v dev-port worker` should print a path for each

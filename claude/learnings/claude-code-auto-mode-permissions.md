@@ -155,8 +155,10 @@ ask with the exact line rather than handing the work over by default.
 
 A user PATH change also never reaches the running session's environment, and anything the session launches
 inherits that stale environment — a dev server detached through `Start-Process` included, so a dev script calling
-a command from the new directory fails to start until Claude Code restarts. For a one-off run in the meantime,
-prefix the directory onto `PATH` for that command alone.
+a command from the new directory fails to start until Claude Code is started by a process that has the new `PATH`.
+Restarting it in the same place is not always enough: `shell-environment.md`, under "Commands installed on `PATH`",
+says what each kind of session needs. For a one-off run in the meantime, prefix the directory onto `PATH` for that
+command alone.
 
 ## A bare "y" did not authorize a push
 

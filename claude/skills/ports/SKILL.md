@@ -195,7 +195,8 @@ the registry for the same use case and arrive at the same answer:
   skill's `bin/`, which the dotfiles install puts on `PATH`, and asks `ports.py dev-use-case` for the use
   case just as `deploy-dev-server.sh` does, so the project carries no file for it. A repo below convention
   018 may still carry a `scripts/dev.mjs` shim that imports `scripts/dev-port.mjs` with the two names
-  spelled out; version 018 replaces it.
+  spelled out; version 018 replaces it. `~/.claude/learnings/shell-environment.md` explains a
+  `dev-port: command not found`.
 
 Next reads `PORT` and classifies an env-supplied port as source `env` rather than `default`, which keeps its
 retry path off — so the server binds the registry's number or exits, rather than drifting. Vite reads no

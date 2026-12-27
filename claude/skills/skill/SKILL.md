@@ -325,7 +325,7 @@ Every line of output is an untracked skill; no output means all are tracked. A s
 
 ## Shell environment
 
-Skills that configure bash functions (like `build` and `deploy`) should reference `~/.claude/learnings/shell-environment.md` for the canonical list of expected functions and the verification checklist. When adding a new bash function to a skill, update that file too.
+Skills that add a shell command, as a bash function (like `build` and `deploy`) or as a script in a `bin` directory on `PATH` (like `dev-port` and `worker`), should reference `~/.claude/learnings/shell-environment.md` for the canonical list of expected commands and the verification checklist. When adding a command of either kind to a skill, update that file too.
 
 ## Cross-platform scripts (Windows + macOS)
 
