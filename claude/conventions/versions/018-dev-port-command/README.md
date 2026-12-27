@@ -20,7 +20,8 @@ with `PORT` set. A repo carries no file for it.
 
 1. **Check the command is reachable on this machine.** `command -v dev-port` must print a path. If it
    prints nothing, the machine's install predates this version: pull the dotfiles repo, run the PATH line
-   from its README's install block for this OS, and open a new terminal.
+   from its README's install block for this OS, and open a new terminal. A Windows session held by the
+   remote-session tmux server sees the command only after you sign out of Windows and back in.
 2. **Confirm the shim is a plain copy.** Read `scripts/dev.mjs`. It qualifies when it does nothing but load
    `dev-port.mjs` and call `run` with its `USE_CASE` and `OWNER` constants, as version 015's template does.
    A file with logic of its own — tauri-dashboard's writes a Tauri config override — is not a shim: leave
