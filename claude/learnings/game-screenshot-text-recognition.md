@@ -62,8 +62,8 @@ its nearest look-alike by 0.14 or more, and all 114 one-digit misreads led by le
 
 ## Running many lines
 
-Each recognition call already spreads over every core, but a single short line cannot keep 32 of them busy. Run
-lines on a thread pool sharing one engine; the readings were identical to sequential calls.
+Each recognition call already starts one thread per physical core, but a single short line cannot keep 24 of them
+busy. Run lines on a thread pool sharing one engine; the readings were identical to sequential calls.
 
 | 20 lines, small model | Time |
 |---|---|
@@ -72,5 +72,6 @@ lines on a thread pool sharing one engine; the readings were identical to sequen
 | 4 threads | 0.08 s |
 | 8 threads | 0.07 s |
 
-Limiting each call to one intra-op thread made things far slower, so leave that setting at its default. Load the
-engine once before starting the threads, so they do not race to load it.
+Limiting each call to one intra-op thread made things far slower, so leave that setting at its default
+unless several processes read at once (`python-native-libraries-size-by-core-count.md`). Load the engine once before
+starting the threads, so they do not race to load it.
