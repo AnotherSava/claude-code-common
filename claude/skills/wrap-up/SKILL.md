@@ -556,7 +556,7 @@ dashboard, so a run it drove leaves the clear to the user, as after any other ru
 - The gate in step 7 is the skill, and it is the only approval of the work, except on the
   all-empty summary step 7 defines. Committing before
   the user has answered defeats the reason for looking at all; after it, ask only the questions
-  step 8 names, never to re-approve what the gate already settled.
+  steps 8 and 9 name, never to re-approve what the gate already settled.
 - Present a finding only after checking it is still live. An item the user has to dismiss
   because a file already answers it costs more trust than the item was worth.
 - Quote the user and yourself accurately from the digest, with the reference so either can be
