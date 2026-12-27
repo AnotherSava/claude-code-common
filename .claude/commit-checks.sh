@@ -151,8 +151,9 @@ run "worktree sandbox" python3 claude/tests/worktree-sandbox.py
 # its worktree, or a worktree made inside another repository, is wrong in every repo on both machines at once.
 run "worker" python3 claude/tests/worker.py
 
-# The one relay subcommand that types into another session. A receipt reading as success when nothing
-# was typed leaves a peer believing a session was cleared.
+# The relay subcommands that type into another session, the check on who sent a relayed brief, and the
+# pull request sent after a push. A receipt reading as success when nothing was typed leaves a peer
+# believing a session was cleared or ended.
 run "peer relay clear" python3 claude/tests/peer-relay.py
 
 # The global pre-push hook, which every push on both machines runs and which nothing else tests. A
