@@ -20,7 +20,8 @@
 - [Remote tabs always recreate](remote-tabs-always-recreate.md) — decided 2026-10-13, no confirmation, except a session ended by a clean exit (2026-10-20); attach-only reconnects, an Enter prompt and picker-side creation were rejected
 - [Auth module is vendored, not packaged](auth-module-vendored-not-packaged.md) — the sign-in module is copied into each app from the skill; a package needs a registry or git and credentials in every Docker build, accepted 2026-11-12
 - [review-auto keeps whole revert and default agents](review-auto-revert-and-agent-type.md) — per-file polish revert declined, slimmer agentType deferred, 2026-11-18; re-raise only with a new measurement
-- [Repo flags: the value decides](repo-flags-value-decides.md) — a `.claude/repo-flags` key decides by its value, never a default from repo properties; unset asks, or keeps an existing offer and records the answer after a decline (`RELEASES`)
+- [Repo flags: the value decides](repo-flags-value-decides.md) — a `.claude/repo-flags` key decides by its value, never a default from repo properties; unset asks, or keeps an existing offer and records the answer after a decline (`RELEASES`) or a refusal (`PEER_CLONE`)
 - [Model shown by terminal tint](model-shown-by-terminal-tint.md) — non-default model = dashboard tints the terminal row purple; a model status line was tried and dropped 2026-11-23, do not re-propose
 - [/memo has no model line](memo-skill-no-model-line.md) — removed `model: haiku` 2026-12-18 so the page hands /refine and start a full model; do not re-add it to cut capture cost
 - [Worker brief arrives by hook](worker-brief-by-hook.md) — SessionStart hook injects the worktree's brief, decided 2026-12-26; a dashboard open-with-text route is the kept alternative
+- [Commands go on PATH, not in ~/.bashrc](commands-on-path-not-functions.md) — decided 2026-12-26 for `worker`; `build` and `deploy` stay functions
