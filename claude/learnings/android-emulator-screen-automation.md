@@ -90,6 +90,25 @@ that survive both layers. It types ASCII only.
 
 To empty a field, tap it, send key 123 (move to end), then key 67 (delete) once per character.
 
+**Drag an icon with `input draganddrop x0 y0 x1 y1 <ms>`, not `input swipe`.** A game that takes the
+drag of an icon (a seed onto a plot, a slider's thumb) as a long press followed by a move ignores
+`input swipe` at any speed and pans the view instead. `draganddrop` presses, holds, then moves, and a
+duration of 1200 ms registered every time (measured 2026-12-20 on BlueStacks). Tap-then-tap does not
+substitute for it. Some devices' `input` has no `motionevent`, so `draganddrop` is the only built-in way
+to hold before moving.
+
+## Knowing where a view sits on a map larger than the screen
+
+A pannable map gives no coordinates, and the same swipe moves it a different distance depending on speed
+and edges. Store a stitched picture of the whole map once, downscaled (a quarter scale in grey kept a
+map about five screens wide and three tall near 1 MB), and place the live view on it by template matching. Match
+several separate windows of the screen (a 3 × 3 grid of 300-pixel squares worked) instead of the whole
+frame, and accept a position only where at least three windows agree within a few pixels: parts of the
+map change as the player builds, and a vote survives a changed corner where a whole-frame match drifts.
+With no agreement the view is somewhere the stitch does not cover (another map, or mid-pan), so look
+again once two frames agree before acting. Pan towards a target in bounded chunks, re-placing the view
+after each, until the target is near the middle.
+
 ## Capturing a list taller than the screen
 
 Scroll it most of a screenful at a time and stitch the screenfuls into one image, then read the image once.
