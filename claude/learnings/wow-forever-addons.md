@@ -26,6 +26,17 @@ cover it. Putting the anchors back starts with `ClearAllPoints` on every moved b
 an anchor to a frame that still depends on the one being placed. The move was seen working in the game;
 putting the anchors back has not been tried there.
 
+Blizzard's settings checkbox row fixes the checkbox near the middle of the page and ends the label just left
+of it, so a long label is cut off. The settings list pools its rows by template and shares them between
+add-ons, so changing a standard row changes other add-ons' pages too. A template of the add-on's own that
+inherits `SettingsCheckboxControlTemplate` keeps the new layout to its own page. This comes from Blizzard's
+source and has not been confirmed in the game.
+
+A key can do something else while an add-on's window is open: `SetOverrideBindingClick` points it at a button
+of the add-on's own, and `ClearOverrideBindings` gives it back. Neither is allowed in combat, so the override
+is cleared on `PLAYER_REGEN_DISABLED`, which fires just before the lockdown starts. This has not been
+confirmed in the game either.
+
 To check that a frame's data stayed untouched, `issecurevariable(table, key)` returns `true`, or `false` plus
 the name of the add-on that wrote the key.
 
