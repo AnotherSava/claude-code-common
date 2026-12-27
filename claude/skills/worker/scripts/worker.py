@@ -11,8 +11,9 @@ bare `worker` run.
 The `worker` skill's start steps run this script; the rules it applies are the skill's, and a change to one changes
 the other (`claude/skills/worker/SKILL.md`, **Starting a worker**).
 
-Prints `key: value` lines (folder, branch, base, main checkout, main branch, session) and exits 0, or names what
-stopped it on stderr and exits 1 with nothing created.
+Prints `key: value` lines (folder, branch, base, main checkout, main branch, session) and exits 0. A condition it
+stops on is named on stderr with exit 1 and nothing created. Exit 1 with the `key: value` lines printed means the
+worktree and brief exist and only the session did not start; its `session` line says why.
 """
 
 from __future__ import annotations
