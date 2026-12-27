@@ -39,7 +39,8 @@ below on macOS.
 `scripts/worker.py`, beside this file, does the mechanical part: it settles the main checkout and refuses what it
 cannot branch from, creates the worktree and its branch, writes the brief into the worktree's git dir from
 `brief.md`, beside this file, and opens the session. The `worker` command on `PATH` runs the same script, so a user
-can start one with `!worker <slug>` and no model turn. The `worker-brief.py` hook adds the brief to every session
+can start one with `!worker <slug>` and no model turn; `~/.claude/learnings/shell-environment.md` explains a
+`worker: command not found`. The `worker-brief.py` hook adds the brief to every session
 started in that worktree, `/clear` and compaction included; it starts no turn, so this skill's message in step 7 is
 what sets the worker going. Change the brief in `brief.md` only.
 
@@ -76,9 +77,8 @@ what sets the worker going. Change the brief in `brief.md` only.
    `git branch --merged` tells removal whether anything would be lost.
 
 5. **Run the script**, with the request in the user's words on stdin. Add `--no-open` when the skill runs on another
-   session's request, the shepherd's included: opening raises a terminal window, which `CLAUDE.md`'s Taking Over
-   the Machine asks for immediately before, and nobody has asked for this one yet. A worker the user asked for in
-   their own message, `/worker` typed or in words, is that ask answered, so it opens without asking.
+   session's request, the shepherd's included: opening raises a terminal window, and `CLAUDE.md`'s **Taking Over
+   the Machine** says whose request already answers the ask. `/worker`, typed or in words, is the user's own.
    ```
    python ~/.claude/skills/worker/scripts/worker.py <slug> --request - [--project <main checkout>] [--no-open] <<'EOF'
    <the request>

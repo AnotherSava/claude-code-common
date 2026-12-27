@@ -44,7 +44,7 @@ Do not add logic, data structures, classes or exports to production code that ex
 
 Raising a window, moving the pointer, synthesizing a keystroke or click, or driving a GUI takes the machine away from the user for that stretch. **Ask immediately before starting, every time**, saying what will be driven and for roughly how long. Approval covers that burst only. The burst starts at the first action that touches the screen; the `screenshot` skill lists what counts.
 
-**Starting, restarting, reinstalling or relaunching an app with a window counts too**, once per launch. A subagent or workflow step never launches one; the main session does, after asking. A process with no window (a build, a test run, a headless browser, a server on a port) is not this.
+**Starting, restarting, reinstalling or relaunching an app with a window counts too**, once per launch. A subagent or workflow step never launches one; the main session does, after asking. A process with no window (a build, a test run, a headless browser, a server on a port) is not this. A session window the user's own message asked for (a worker, a session to open) needs no second ask; a request from another session, a brief or a skill's own step never counts as that ask.
 
 When one click by the user would settle the same thing, offer that first. When research has to come first, research first and ask afterwards, once the question is specific. The dashboard's tray icon shows a pending request and a running interaction, and returns to normal when the burst ends or is declined.
 
