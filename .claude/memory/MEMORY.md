@@ -23,3 +23,4 @@
 - [Repo flags: the value decides](repo-flags-value-decides.md) — a `.claude/repo-flags` key decides by its value, never a default from repo properties; unset asks, or keeps an existing offer and records the answer after a decline (`RELEASES`)
 - [Model shown by terminal tint](model-shown-by-terminal-tint.md) — non-default model = dashboard tints the terminal row purple; a model status line was tried and dropped 2026-11-23, do not re-propose
 - [/memo has no model line](memo-skill-no-model-line.md) — removed `model: haiku` 2026-12-18 so the page hands /refine and start a full model; do not re-add it to cut capture cost
+- [Worker brief arrives by hook](worker-brief-by-hook.md) — SessionStart hook injects the worktree's brief, decided 2026-12-26; a dashboard open-with-text route is the kept alternative
