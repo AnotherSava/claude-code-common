@@ -27,7 +27,7 @@ separately.
 |---|---|---|
 | `PreToolUse` / `PostToolUse` | tool name | `Bash`, `mcp__memory__.*` |
 | `Notification` | `notification_type` | `permission_prompt`, `idle_prompt`, `plan_approval` |
-| `SessionStart` | start mode | `startup`, `resume`, `clear` |
+| `SessionStart` | start mode | `startup`, `resume`, `clear`, `compact` |
 | `SubagentStart` | agent type | `general-purpose`, `Explore` |
 | `StopFailure` | error type | `rate_limit`, `authentication_failed` |
 
