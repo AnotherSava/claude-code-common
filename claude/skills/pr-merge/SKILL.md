@@ -102,7 +102,7 @@ be fast-forwardable. If not, rebase first.
    ```
    python ~/.claude/skills/shared/push.py --caller pr-merge
    ```
-   Use `python3` on macOS. A refusal from the gate stops the push: fix it in a commit on main rather than publishing a tree that fails the repo's own gate. Report its lines as they stand; the `peer` skill's receipt table explains the `peer-pull:` ones.
+   Use `python3` on macOS. A refusal from the gate stops the push: fix it in a commit on main rather than publishing a tree that fails the repo's own gate. Report its lines as they stand; the `peer` skill's receipt table explains the `peer-pull:` ones, and one about `PEER_CLONE` is settled after step 5, as the **An unset `PEER_CLONE`** bullet of `~/.claude/skills/shared/sync-and-push.md` describes.
 
 ### Step 5: Clean up
 

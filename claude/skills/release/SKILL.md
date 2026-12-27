@@ -108,6 +108,8 @@ Use the Edit tool — do not regenerate any file. Read `Cargo.lock` before editi
 
 The tag push in step 6 needs no second pull request to the other machine: `/pull` restores a branch and a plain `git fetch` brings the tag along with the commits.
 
+A `peer-pull:` line about `PEER_CLONE` waits until the release is finished, since recording the flag leaves `.claude/repo-flags` uncommitted: settle it last, as the **An unset `PEER_CLONE`** bullet of `~/.claude/skills/shared/sync-and-push.md` describes.
+
 ## 5. Compile release notes
 
 ### What's new (universal)
