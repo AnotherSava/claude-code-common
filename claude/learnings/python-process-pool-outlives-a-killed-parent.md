@@ -29,8 +29,10 @@ pool = ProcessPoolExecutor(1, initializer=_start)
 
 ## Test it with an abrupt end
 
-Run a parent script that submits one task to the pool and then calls `os._exit(1)`, with its stdout on a pipe. The
-worker inherits the pipe, so reading it to the end finishes only once both processes have ended:
+Run a parent script that submits one task to the pool, waits for its result and then calls `os._exit(1)`, with its
+stdout on a pipe. Without the wait, the parent is gone before the worker has started, the worker fails on its own, and
+the test passes with no watcher thread in place. The worker inherits the pipe, so reading it to the end finishes only
+once both processes have ended:
 
 ```python
 parent = subprocess.Popen([sys.executable, "parent.py"], stdout=subprocess.PIPE)
