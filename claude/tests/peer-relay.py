@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Cases for `peer_relay.py clear` and `exit`, which make the dashboard type into another session, and
-`sender --relayed`, which decides whether a relayed brief carries the user's standing approval.
+"""Cases for `peer_relay.py clear` and `exit`, which make the dashboard type into another session,
+`sender --relayed`, which decides whether a relayed brief carries the user's standing approval, and
+`notify_peer_pull.py`, whose line after a push depends on the repo's PEER_CLONE flag.
 
 A receipt that reads as success when nothing was typed leaves a peer believing a session was cleared or ended, so each
 case pins what the line says and what the exit code is: `typed` exits 0, a refusal with its reason exits 1, and a
 dashboard that does not answer prints UNMEASURED and exits 1. For `--relayed`, each condition of the ledger check is
 broken on its own, so a check that stopped testing one of them fails here. A stand-in dashboard on a loopback port
 answers the way the real routes do, and records the request it was sent, so the request shape is pinned too.
+For the notice, every flag value must still send the request, since a skipped one leaves a clone behind in silence.
 """
 
 from __future__ import annotations
@@ -17,12 +19,14 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import threading
 
-from git_scratch import check, report
+from git_scratch import check, report, seal, sh, write
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCRIPT = os.path.join(ROOT, "claude", "skills", "shared", "peer_relay.py")
+NOTIFIER = os.path.join(ROOT, "claude", "skills", "shared", "notify_peer_pull.py")
 
 
 class Dashboard(http.server.BaseHTTPRequestHandler):
@@ -128,6 +132,52 @@ def relayed_cases(url: str) -> None:
     check("no session id reads as unmeasured", done.stdout.startswith("UNMEASURED — CLAUDE_CODE_SESSION_ID is not set"), True)
 
 
+def notice_cases(url: str) -> None:
+    with tempfile.TemporaryDirectory(prefix="peer-relay-test-") as scratch:
+        seal(scratch)
+        repo = os.path.join(scratch, "solo")
+        subprocess.run(["git", "init", "-q", repo], check=True)
+        sh(repo, "remote", "add", "origin", "git@github.com:example/solo.git")
+        write(repo, "app.txt", "one\n")
+        sh(repo, "add", "-A")
+        sh(repo, "commit", "-qm", "first")
+
+        def notice(flags: str | None, outcome: str, reason: str | None = None) -> str:
+            """What the notice prints for this flags file and answer, checking that the request was sent."""
+            path = os.path.join(repo, ".claude", "repo-flags")
+            if flags is not None:
+                write(repo, ".claude/repo-flags", flags)
+            elif os.path.exists(path):
+                os.remove(path)
+            # One body answers both routes: the roster read names the device, the send reads the receipt.
+            Dashboard.answer = (200, {"sync_listening": True, "peers": [{"device": "AIR"}], "outcome": outcome, "reason": reason})
+            Dashboard.received.clear()
+            env = dict(os.environ, TAURI_DASHBOARD_URL=url, PYTHONIOENCODING="utf-8")
+            done = subprocess.run([sys.executable, NOTIFIER, "none", "yolo"], capture_output=True, text=True, encoding="utf-8", env=env, cwd=repo)
+            sent = [body.get("target") for path, body in Dashboard.received if path == "/api/message"]
+            check(f"the request is sent with flags {flags!r} and answer {reason or outcome}", (done.returncode, sent), (0, ["AIR/solo"]))
+            return done.stdout.strip()
+
+        check("PEER_CLONE=no makes unknown_project one line with no follow-up", notice("PEER_CLONE=no\n", "refused", "unknown_project"),
+              "peer-pull: AIR/solo: no clone there, as PEER_CLONE=no says — nothing to follow up")
+        for outcome, reason in [("written", None), ("duplicate", None), ("refused", "no_such_session"), ("refused", "ambiguous_target"),
+                                ("unreachable", "no_inbox"), ("refused", "start_untrusted_directory"), ("unreachable", "start_not_ready")]:
+            out = notice("PEER_CLONE=no\n", outcome, reason)
+            check(f"PEER_CLONE=no is questioned by {reason or outcome}", (f"AIR/solo: {outcome}" in out, "repo_flags.py set . PEER_CLONE yes" in out, "is uncommitted" in out), (True, True, True))
+        for outcome, reason in [("refused", "unknown_device"), ("refused", "messages_not_accepted"), ("refused", "registry_unreadable"), ("unknown", None)]:
+            line = f"peer-pull: AIR/solo: {outcome}" + (f" — {reason}" if reason else "")
+            check(f"PEER_CLONE=no is not questioned by {reason or outcome}, which says nothing about a clone", notice("PEER_CLONE=no\n", outcome, reason), line)
+
+        out = notice(None, "refused", "unknown_project")
+        check("an unset flag keeps the checks, asks for a value and says the file still needs a commit",
+              ("Retry once" in out, "PEER_CLONE is unset" in out, "is uncommitted" in out), (True, True, True))
+        check("an unset flag adds nothing to a delivery", notice(None, "written"), "peer-pull: AIR/solo: written")
+        out = notice("PEER_CLONE=yes\n", "refused", "unknown_project")
+        check("PEER_CLONE=yes keeps the checks and asks nothing", ("Retry once" in out, "PEER_CLONE" in out), (True, False))
+        out = notice("PEER_CLON=no\n", "refused", "unknown_project")
+        check("a refused flags file is reported and counts as unset", ("unknown key PEER_CLON;" in out, "PEER_CLONE is unset" in out), (True, True))
+
+
 def main() -> None:
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Dashboard)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -164,6 +214,7 @@ def main() -> None:
         check("a refused exit exits 1", done.returncode, 1)
 
         relayed_cases(url)
+        notice_cases(url)
     finally:
         server.shutdown()
 

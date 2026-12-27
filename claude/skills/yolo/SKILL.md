@@ -41,8 +41,9 @@ puts the specific question to the user:
   run will make, so the bookmark cannot move past them (`shared/commit-grouping.md`, under a recorded review). Put the
   change into that run's plan as a follow-up instead.
 
-After the push, the one question the run may ask is the shared step's ask before starting another repo's session
-for files this session wrote there (`shared/sync-and-push.md`, **Other repos**), since that opens a terminal window.
+After the push, the run may ask only the two questions the shared steps name (`shared/sync-and-push.md`): the one
+before starting another repo's session for files this session wrote there (**Other repos**), since that opens a
+terminal window, and the one an unset flag leaves open (**An unset `PEER_CLONE`**), which only the user can answer.
 The `peer_relay.py open` and `session` calls that follow a yes are not in this skill's `allowed-tools`, so they go
 through the permission check; when it refuses them, name the repo and its files in the final report.
 
@@ -75,7 +76,8 @@ final report, not into a question.
    machine to pull, lists CI runs when the repo has workflows, and ends on the bookmark's status line. Report both
    bookmark lines.
 
-7. **Watch CI and hand off other repos** as the "After the push" section of `shared/sync-and-push.md` describes.
+7. **Watch CI, hand off other repos and settle an unset `PEER_CLONE`** as the "After the push" section of
+   `shared/sync-and-push.md` describes.
 
 ## Report
 

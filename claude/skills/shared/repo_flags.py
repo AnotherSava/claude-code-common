@@ -6,7 +6,8 @@
 
 The answers live in a committed `.claude/repo-flags`, one `KEY=value` per line, `#` starting a comment.
 What a key the file does not name means is stated per key in `KEYS`: the skill's old default, that the
-skill asks the user which value to record, or the old default with a question once the user declines it.
+skill asks the user which value to record, or the old default with a question once the user declines an
+offer (`RELEASES`) or the other machine refuses a request (`PEER_CLONE`).
 
 Every read validates the whole file and exits 2 naming the line on an unknown key, a value other than
 yes or no, a repeated key, or a line that is not `KEY=value`. A misspelt key that read as unset would
@@ -38,6 +39,11 @@ KEYS = {
                     "yes: the docs keep screenshots and every screenshot pass runs, private repo or not; "
                     "no: none is checked, captured or offered",
                     "shared/change_scope.py, wrap-up, screenshot-relevance, docs-screenshot"),
+    "PEER_CLONE": ("the other machine is asked to pull after a push, and a refusal because nothing there "
+                   "derives the project asks which value to record",
+                   "no: the repo is kept on one machine on purpose, so that refusal is expected; "
+                   "yes: the other machine holds a clone, so that refusal is a fault to look into",
+                   "shared/notify_peer_pull.py"),
 }
 
 LINE_RE = re.compile(r"^([A-Z][A-Z0-9_]*)=(.*)$")

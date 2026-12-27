@@ -413,7 +413,8 @@ them means changing `STEP_8_SCRIPTS` in `scripts/session_scan.py` too. It counts
 
 **Push**, unless the answer was `hold` or the page's push flag was off: `python3 ~/.claude/skills/shared/push.py --caller wrap-up`. Report its lines,
 then watch CI and hand off files written in other repos as the "After the push" section of `shared/sync-and-push.md`
-describes, and send the pings held for the push. If the push failed, send none of the pings and say which are held.
+describes, and send the pings held for the push. That section's `PEER_CLONE` question waits for the end of step 9.
+If the push failed, send none of the pings and say which are held.
 
 Report in one short block: one line per disposition, the saves, the commits, and the push step's lines, its status
 line last. That list is the whole report: a step that had nothing to do gets no line in it, so no "no CI", "no other
@@ -428,8 +429,8 @@ push.
 
 **Ship wrappers** says which of the two verbs this repo has configured. A verb reported `absent` is
 not configured here, and configuring it is `/deploy`'s and `/publish`'s own job, not this skill's — say
-nothing about that verb at all. Where both are absent and the **release** check finds nothing, this
-step produces no output, in its own turn or as a line in a later summary of the run.
+nothing about that verb at all. Where both are absent and the **release** check finds nothing, the
+offers produce no output, in their own turn or as a line in a later summary of the run.
 
 Offer the two separately and in this order, ahead of the release offer, and run each through the script the
 shell function runs — `bash ~/.claude/skills/deploy/scripts/run.sh` and `bash scripts/publish.sh`, each with
@@ -500,6 +501,9 @@ command with a redirect or a `tee` of your own.
 **Do not fold any of these offers into step 7's gate.** All of them are asked after the push: the
 machine-takeover ask is valid only immediately before the thing it drives, and a publish or release agreed to
 at the gate is agreed to before the user has decided whether to push the work it would ship.
+
+**`PEER_CLONE` — settled last.** When a `peer-pull:` line from step 8's push asked for a value or a correction, settle
+it here, after the offers, as the **An unset `PEER_CLONE`** bullet of `shared/sync-and-push.md` describes.
 
 ### 10. Hand over to `/clear`
 

@@ -123,7 +123,7 @@ def current_project() -> str:
     return os.path.basename(root or os.getcwd())
 
 
-def peer_devices() -> list[str]:
+def _peer_devices() -> list[str]:
     """Names of the peer devices this dashboard currently hears. Raises PeerUnmeasured when it cannot tell."""
     try:
         roster = _request("/api/agents")
@@ -182,7 +182,7 @@ def _last_component(path: str) -> str:
     return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
 
 
-def sender_is(from_attr: str, project: str) -> tuple[bool, str]:
+def _sender_is(from_attr: str, project: str) -> tuple[bool, str]:
     """Whether a `SendMessage` whose `from` attribute is `from_attr` came from `project`'s live session on this machine.
 
     The `from` value is `uds:` and the sender's socket or pipe path. The one session record in `SESSIONS_DIR` whose
@@ -221,7 +221,7 @@ def sender_is(from_attr: str, project: str) -> tuple[bool, str]:
     return True, f"{name}, working in {cwd}"
 
 
-def relayed_sender_is(message_id: str, project: str) -> tuple[bool, str, str | None]:
+def _relayed_sender_is(message_id: str, project: str) -> tuple[bool, str, str | None]:
     """Whether the relayed message `message_id` came from `project`'s session and was written into this one.
 
     Asks this machine's dashboard for its record of writing that message (`GET /api/message/received`), since the
@@ -290,7 +290,7 @@ def _type_command(project: str, command: str) -> dict:
 
 def send_to_project(project: str, text: str, from_label: str | None = None) -> list[tuple[str, dict]]:
     """Send to `project` on every peer device; the local dashboard names the sender from the calling process."""
-    return [(f"{device}/{project}", _send(f"{device}/{project}", text, from_label)) for device in peer_devices()]
+    return [(f"{device}/{project}", _send(f"{device}/{project}", text, from_label)) for device in _peer_devices()]
 
 
 # What the refusal cannot say, because only this side knows how the address was built: the project id is
@@ -307,10 +307,15 @@ UNKNOWN_PROJECT_HINT = ("two causes share this receipt: no live session for that
                         "for a folder name in /api/agents, since a repo not cloned there refuses alike.")
 
 
+def is_unknown_project(receipt: dict) -> bool:
+    """Whether the peer answered that no directory it knows derives the project id."""
+    return receipt.get("reason") == "unknown_project"
+
+
 def describe(target: str, receipt: dict) -> str:
     extra = " — ".join(str(receipt[k]) for k in ("reason", "detail") if receipt.get(k))
     line = f"{target}: {receipt.get('outcome', '?')}{' — ' + extra if extra else ''}"
-    return f"{line}\n  {UNKNOWN_PROJECT_HINT}" if receipt.get("reason") == "unknown_project" else line
+    return f"{line}\n  {UNKNOWN_PROJECT_HINT}" if is_unknown_project(receipt) else line
 
 
 def main() -> int:
@@ -337,7 +342,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "peers":
-            print("\n".join(peer_devices()))
+            print("\n".join(_peer_devices()))
             return 0
         if args.command == "session":
             name, why = local_session(args.project or current_project())
@@ -345,9 +350,9 @@ def main() -> int:
             return 0
         if args.command == "sender":
             if args.message_id is not None:
-                ok, why, text = relayed_sender_is(args.message_id, args.project)
+                ok, why, text = _relayed_sender_is(args.message_id, args.project)
             else:
-                (ok, why), text = sender_is(args.from_attr, args.project), None
+                (ok, why), text = _sender_is(args.from_attr, args.project), None
             print(f"{'QUALIFIES' if ok else 'DOES NOT QUALIFY'} — {why}")
             if text is not None:
                 print("----- the text the dashboard wrote, which is the brief to act on -----")

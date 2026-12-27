@@ -36,3 +36,9 @@ re-querying until every workflow a push triggers has a run. A single query made 
   **Find the session** section describes, ask included. When no session can be reached that way — a declined start,
   a refused open, a directory two sessions share, or `UNMEASURED` — name the repo and its files in the report
   instead. Print nothing for `peer-repos: none`.
+- **An unset `PEER_CLONE`.** A `peer-pull:` line saying the flag is unset names the checks to run and the question to
+  ask when they find no clone on the other machine. Run the checks, then ask that question once the steps above are
+  done, and record the answer as the line says. A skill that offers a publish or a release after the push asks it
+  after those offers instead, once every accepted run has ended: recording leaves `.claude/repo-flags` uncommitted,
+  and a release, like a publish in most repos, refuses a dirty tree. The correction a line names under
+  `PEER_CLONE=no` waits the same way.
