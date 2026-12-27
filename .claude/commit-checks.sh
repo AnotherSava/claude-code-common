@@ -147,6 +147,10 @@ run "no raw commits" python3 claude/tests/no-raw-commits.py
 # review that reports success over files it never saw.
 run "worktree sandbox" python3 claude/tests/worktree-sandbox.py
 
+# The worktree a worker starts in and the brief the SessionStart hook hands it. A brief that reaches a session outside
+# its worktree, or a worktree made inside another repository, is wrong in every repo on both machines at once.
+run "worker" python3 claude/tests/worker.py
+
 # The one relay subcommand that types into another session. A receipt reading as success when nothing
 # was typed leaves a peer believing a session was cleared.
 run "peer relay clear" python3 claude/tests/peer-relay.py

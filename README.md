@@ -621,7 +621,7 @@ Finds, messages and routes work to other Claude Code sessions, on this machine o
 
 Gives one request its own Claude Code session, in a git worktree of the project, so the project's main session can keep its own work while the request is done beside it. Run it from the project's main session, or from the shepherd naming the project.
 
-**Command:** `/worker <request>`, `/worker done <slug>` or `/worker remove <slug>`
+**Command:** `/worker <request>`, `/worker done <slug>` or `/worker remove <slug>`; from a shell, `worker <slug>`, which the `!` prefix runs without a model turn
 
 **Features:**
 - Takes a request however terse: given `/worker chat-filter`, it starts a worker named `chat-filter` whose first job is to ask the user, in its own tab, what the request means, so the main session is not held up by the questions
@@ -629,7 +629,8 @@ Gives one request its own Claude Code session, in a git worktree of the project,
 - Refuses a request that overlaps a file the main tree holds uncommitted, since the worker would start from the committed version and the merge back would collide with the main session's edit, and offers to commit that work first or do the request in the main session
 - Refuses the dotfiles repo, whose `install-links-present` rule fails in any worktree of it, so a worker's commit gate there could never pass
 - Opens the session through the dashboard with [`peer_relay.py open`](#peer) and waits for it to register. The user asking for a worker is the approval for the terminal window it raises; a worker started on another session's request, the shepherd's included, asks first
-- Briefs the worker: the request in the user's words, which of the main tree's files are uncommitted and how to read them where they are, which gitignored environment it lacks and how to rebuild it, that project memory is the main checkout's and whether a memory saved there is committed, what it may not touch, and how its work comes back
+- Starts through one script, `claude/skills/worker/scripts/worker.py`, which the skill runs and the `worker` command wraps: it creates the worktree, writes the brief into the worktree's git dir and opens the session. The [Worker Brief](#worker-brief) hook hands that brief to every session started there, so the `worker` command needs no model to deliver it. The request, given in words or as the slug, goes into the brief, and the skill's message only tells the worker to start
+- Briefs the worker: the request in the user's words, the command that lists the main tree's uncommitted files and how to read them where they are, which gitignored environment it lacks and how to rebuild it, that project memory is the main checkout's and whether a memory saved there is committed, what it may not touch, and how its work comes back
 - Brings the work back as a fast-forward: the worker rebases onto the main branch with `--autostash`, since none of its changes is committed yet, and commits through [`/wrap-up`](#wrap-up) answered `hold`, since its branch has no upstream and a push would publish it to origin. A `hold` skips the handoff of files written in other working trees, so the worker runs it by hand and names a memory it saved, which lives in the main checkout, in its ready-to-merge message; the main session then merges the branch with `git merge --ff-only` and pushes it, with that memory, in its own wrap-up
 - Removes a finished worker on one yes from the user, after showing what removal would lose: the worktree's gitignored files, which `git worktree remove` deletes with the folder, its uncommitted and untracked files, which it deletes only under `--force` once the user has chosen to drop them, and any commits the main branch does not contain. It ends the worker's session with `peer_relay.py exit`, which has the dashboard type `/exit` into it, waits for the session to go, removes the worktree and its branch, and retires the port claims a dev server started in the worker made, which no other folder would reuse: it unpublishes their tailnet front, then releases them
 
@@ -988,6 +989,16 @@ The message is a `systemMessage`, so it reaches the screen and never the transcr
 
 ---
 
+### Worker Brief
+
+**File:** `claude/hooks/worker-brief.py`
+
+A `SessionStart` hook that gives a [worker](#worker) session its brief. The `worker` command (`claude/skills/worker/scripts/worker.py`, on `PATH` through `claude/skills/worker/bin`) writes the brief into the new worktree's own git dir, where nothing tracks it and `git worktree remove` deletes it with the worktree. The hook adds it as context at every start in that folder, so a worker still has its brief after a `/clear` or a compaction. Context starts no turn: the worker waits for a first message, which [`/worker`](#worker) sends itself once the session registers, and which after a bare `worker` run is the user's own.
+
+Every session on the machine runs it, so it starts no git process. It reads `.git` in the session's folder and stops at one stat when that is a directory, which it is everywhere but a linked worktree or a submodule; a submodule's git dir holds no brief, so it stops one read later. The brief gives a command for anything that changes after the worktree is made, the main session's name and the main tree's uncommitted files, because the same text is read again at every start.
+
+---
+
 ### Doppler Guard
 
 **File:** `claude/hooks/doppler-guard.py`
@@ -1259,6 +1270,7 @@ git config --global core.hooksPath "$env:USERPROFILE\.git-hooks"
 git config --global core.excludesFile "~/.gitignore"
 git config --global core.attributesFile "~/.gitattributes"
 $p = [Environment]::GetEnvironmentVariable("Path", "User"); if (";$p;" -notlike "*;$env:USERPROFILE\.claude\skills\ports\bin;*") { [Environment]::SetEnvironmentVariable("Path", "$env:USERPROFILE\.claude\skills\ports\bin;$p", "User") }
+$p = [Environment]::GetEnvironmentVariable("Path", "User"); if (";$p;" -notlike "*;$env:USERPROFILE\.claude\skills\worker\bin;*") { [Environment]::SetEnvironmentVariable("Path", "$env:USERPROFILE\.claude\skills\worker\bin;$p", "User") }
 ```
 
 ### Linux / macOS
@@ -1284,9 +1296,10 @@ git config --global core.hooksPath ~/.git-hooks
 git config --global core.excludesFile "~/.gitignore"
 git config --global core.attributesFile "~/.gitattributes"
 grep -qxF 'export PATH="$HOME/.claude/skills/ports/bin:$PATH"' ~/.zshrc || echo 'export PATH="$HOME/.claude/skills/ports/bin:$PATH"' >> ~/.zshrc
+grep -qxF 'export PATH="$HOME/.claude/skills/worker/bin:$PATH"' ~/.zshrc || echo 'export PATH="$HOME/.claude/skills/worker/bin:$PATH"' >> ~/.zshrc
 ```
 
-The last line puts the `dev-port` command on `PATH` — for the user on Windows, through `~/.zshrc` on macOS (use `~/.bashrc` on a bash-only Linux). A terminal opened before it does not see the command; open a new one.
+The last two lines put the `dev-port` and `worker` commands on `PATH` — for the user on Windows, through `~/.zshrc` on macOS (use `~/.bashrc` on a bash-only Linux). A terminal opened before it does not see the command; open a new one.
 
 ### Verifying the install
 

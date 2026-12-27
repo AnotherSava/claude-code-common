@@ -73,6 +73,7 @@ GIT_SETTINGS: list[tuple[str, str]] = [
 # reaches a command. Checked against this process's own PATH, which a shell started before the install lacks.
 PATH_DIRS: list[str] = [
     "~/.claude/skills/ports/bin",
+    "~/.claude/skills/worker/bin",
 ]
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))

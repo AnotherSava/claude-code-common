@@ -1,0 +1,5 @@
+#!/bin/sh
+# `worker <slug>`: start a worker session in its own git worktree of this project; `worker --help` lists the options.
+# The dotfiles install puts this directory on PATH; the logic is in ../scripts/worker.py.
+if command -v python >/dev/null 2>&1; then exec python "$(dirname "$0")/../scripts/worker.py" "$@"; fi
+exec python3 "$(dirname "$0")/../scripts/worker.py" "$@"

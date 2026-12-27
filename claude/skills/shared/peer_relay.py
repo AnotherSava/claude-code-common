@@ -265,7 +265,7 @@ def _send(target: str, text: str, from_label: str | None = None) -> dict:
         return {"outcome": "unknown", "detail": f"no answer from the local dashboard ({exc}); the frame may or may not have been written"}
 
 
-def _open_session(directory: str) -> dict:
+def open_session(directory: str) -> dict:
     """Start a Claude Code session in `directory` on THIS machine, or learn that one is already running there.
 
     The dashboard's `/api/session/open` does the start: it re-checks for a live session under a claim, so two agents
@@ -352,7 +352,7 @@ def main() -> int:
                 print(text)
             return 0 if ok else 1
         if args.command == "open":
-            answer = _open_session(args.dir)
+            answer = open_session(args.dir)
             outcome = answer.get("outcome", "?")
             print(describe(answer.get("project") or args.dir, answer))
             return 0 if outcome in ("started", "running") else 1

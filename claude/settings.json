@@ -315,6 +315,15 @@
             "async": false
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -S \"$HOME/.claude/hooks/worker-brief.py\"",
+            "async": false
+          }
+        ]
       }
     ],
     "PostModelSwitch": [
