@@ -270,7 +270,9 @@ def open_session(directory: str) -> dict:
 
     The dashboard's `/api/session/open` does the start: it re-checks for a live session under a claim, so two agents
     never land in one folder, and places the new one where the project's terminal last lived. Answers `outcome`
-    `started`, `running` or `refused` with a `reason`. It opens a terminal window, so the caller asks the user first.
+    `started`, `running` or `refused` with a `reason`; a `started` whose session had not registered within the
+    dashboard's start window carries reason `start_not_ready`. It opens a terminal window, so the caller asks the user
+    first.
     """
     return _local("/api/session/open", {"dir": os.path.abspath(directory)})[0]
 

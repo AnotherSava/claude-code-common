@@ -177,9 +177,11 @@ shepherd's own folder.
    python ~/.claude/skills/shared/peer_relay.py exit --project <folder name>
    ```
    An answer of `typed` goes on. A refusal reading `busy` means the worker is mid-turn: subscribe with `SendMessage`
-   `notify_when_idle: true` to its name, and run `exit` once more when the idle notice arrives. Any other refusal,
-   such as a draft in its composer or processes it started with no rule for them, is reported with its reason and
-   stops the removal. After `typed`, re-run the step 2 `session` lookup through a Monitor until-loop every 3 seconds,
+   `notify_when_idle: true` to its name, and run `exit` once more when the idle notice arrives. A `typing_refused`
+   whose detail says the worker is the session selected in the window in front means the dashboard will not type
+   into a tab someone may be using: ask the user to switch to another tab, and run `exit` once more on their word.
+   Any other refusal, such as a `typing_refused` over a draft in its composer or a `leftovers_unruled` for
+   processes it started with no rule for them, is reported with its reason and detail and stops the removal. After `typed`, re-run the step 2 `session` lookup through a Monitor until-loop every 3 seconds,
    for up to a minute, until it prints `none`; still open after that, report it and stop.
 5. **Remove it** from the main checkout, never from inside the worktree: Windows will not delete a folder a process
    stands in (`~/.claude/learnings/windows-delete-a-working-directory.md`).
