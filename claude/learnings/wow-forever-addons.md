@@ -20,6 +20,12 @@ needs no Blizzard code. Blizzard's panel manager re-anchors the map at the top l
 open panels out, so a moved map has to be anchored again after `ShowUIPanel`, `HideUIPanel`,
 `UpdateUIPanelPositions`, `RestoreUIPanelArea` and `UpdateScaleForFitForOpenPanels`.
 
+Moving a Blizzard button beside another one takes two more steps. A button that is a sibling of the frame
+drawn behind its new place needs `SetFrameLevel` to the level of the button beside it, or that frame's art can
+cover it. Putting the anchors back starts with `ClearAllPoints` on every moved button, since the game refuses
+an anchor to a frame that still depends on the one being placed. The move was seen working in the game;
+putting the anchors back has not been tried there.
+
 To check that a frame's data stayed untouched, `issecurevariable(table, key)` returns `true`, or `false` plus
 the name of the add-on that wrote the key.
 
@@ -46,10 +52,17 @@ the name of the add-on that wrote the key.
   the deployed copy. It knows the client's API, so it is the check that catches a removed function. It
   knows no third-party add-on's API: pass a global such as `TSM_API` in `knownGlobals`, and check those
   calls against the add-on's own source.
+- **The hated-wow UI source is plain files**, in `hated-wow-mcp/Cache/uisource/forever/Interface/AddOns` under
+  `%LOCALAPPDATA%` on Windows, so Blizzard's Lua and XML can be grepped without the MCP server.
+- **The TOC line decides whether Forever loads a Blizzard file.** Forever's game type is `camelot`, and
+  `mainline` covers it together with retail, so `[AllowLoadGameType mainline]` loads on both: the retail
+  `QuestMapFrame.lua` is Forever's quest log. `[AllowLoadGameType standard]` is retail alone. In a path,
+  `[Family]` is `Mainline/` and `[Game]` is `Camelot/`. A `Camelot/` twin replaces the `Mainline/` file only
+  when that file's line also has `[ExcludeLoadGameType camelot]`; otherwise Forever loads both.
 - **The hated-wow UI source has no GlobalStrings**, so whether a string such as
   `TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN` exists on Forever is checked in the game with
   `/dump TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN`. A use in Blizzard's source proves nothing for Forever
-  when the file's TOC line carries `[AllowLoadGameType mainline]`, which keeps it from loading there.
+  when the file's TOC line keeps it from loading there.
 - **luacheck catches syntax errors and unknown globals before a deploy.** Its GitHub release ships a
   standalone `luacheck.exe` for Windows, signed by the lunarmodules maintainer; macOS has
   `brew install luacheck`. Set `std = "lua51"`, list every global the add-on reads under `read_globals` and
@@ -101,6 +114,16 @@ owner. One callback cannot take both forms, so leave that argument off.
   `DistanceUtils.GetNearestSpawn(spawns)` returns the spawn and its zone, and
   `ZoneDB:GetUiMapIdByAreaId(zoneId)` converts the zone to a map. The API carries a `version` field; accept
   the versions a caller was written against and treat any other as absent.
+- **Forever Dungeon Journal** (4.0.2) has no API, but its shared table is the global
+  `ForeverDungeonJournal_NS`. `WaypointArrowTarget()` returns the stop its arrow points at and that stop's
+  source. For a ghost the stop is the corpse, the source is `"corpse"`, and a third value names the source
+  the arrow goes back to. Every stop carries `mapID`, `x` and `y`; `questTitle` and `markerType` can be
+  absent. A flight path to learn has `skipQuest = "fp:<name in lower case>"` in place of a quest. No single
+  call sees every change of the stop, so read it on a timer. A flight path is placed on the first zone map
+  whose list has it, with that map's coordinates unchecked, so it could be on a neighbouring zone's map with
+  coordinates outside 0 to 1; this is read from the source and not seen in the game.
+  `C_Map.GetWorldPosFromMapPos`, then `C_Map.GetMapPosFromWorldPos` without a map argument, gives the map
+  the place is on.
 
 ## Editing an item tooltip
 
