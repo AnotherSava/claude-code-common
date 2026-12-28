@@ -1,7 +1,8 @@
 # Syncing before a commit run, and what follows the push
 
 The steps either side of committing that `/yolo` and `/wrap-up` both take. Each skill links here rather than
-restating them, and says only how it raises a diverged branch to the user.
+restating them, and says only how it raises a diverged branch to the user. `/pr-merge` and `/release` take only the
+**An unset `PEER_CLONE`** bullet, at the end of their run.
 
 ## Sync
 
