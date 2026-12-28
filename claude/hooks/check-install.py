@@ -70,7 +70,8 @@ GIT_SETTINGS: list[tuple[str, str]] = [
 
 # Directories the install blocks put on PATH, each holding a command run by bare name: `worker` from a shell, and
 # `dev-port` from a package.json dev script, which npm runs through cmd.exe on Windows, where only PATH
-# reaches a command. Checked against this process's own PATH, which a shell started before the install lacks.
+# reaches a command. Checked against this process's own PATH and, on Windows, the saved user PATH the install
+# block writes: a directory only in the second is installed, and `_stale_path_dirs` reports it separately.
 PATH_DIRS: list[str] = [
     "~/.claude/skills/ports/bin",
     "~/.claude/skills/worker/bin",
@@ -141,18 +142,48 @@ def git_globals() -> dict[str, str] | None:
     return out
 
 
+def _saved_user_path() -> str:
+    """The user PATH stored in the Windows registry, or "" where there is none to read (every other system)."""
+    if sys.platform != "win32":
+        return ""
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            return os.path.expandvars(str(winreg.QueryValueEx(key, "Path")[0]))
+    except FileNotFoundError:
+        return ""
+
+
+def _lists_dir(path_value: str, wanted: str) -> bool:
+    """Whether a PATH-style value contains the directory `wanted`."""
+    target = os.path.expanduser(wanted)
+    return os.path.isdir(target) and any(
+        os.path.isdir(entry) and os.path.samefile(entry, target) for entry in path_value.split(os.pathsep))
+
+
+def _stale_path_dirs() -> list[str]:
+    """The PATH_DIRS entries that are installed but absent from this process's PATH, which predates them."""
+    session, saved = os.environ.get("PATH", ""), _saved_user_path()
+    return [wanted for wanted in PATH_DIRS if not _lists_dir(session, wanted) and _lists_dir(saved, wanted)]
+
+
 def _check_path() -> list[tuple[str, bool, str]]:
-    """(label, ok, why) for each PATH_DIRS entry, read off this process's own PATH."""
+    """(label, ok, why) for each PATH_DIRS entry. A stale one is ok here, since the install has nothing to repair."""
+    installed = os.pathsep.join([os.environ.get("PATH", ""), _saved_user_path()])
+    why = "not on PATH — commands in it are not found by name"
+    if sys.platform != "win32":
+        why += ". If the install block has already added it, open a new terminal"
     results: list[tuple[str, bool, str]] = []
-    entries = [entry for entry in os.environ.get("PATH", "").split(os.pathsep) if entry]
     for wanted in PATH_DIRS:
-        target = os.path.expanduser(wanted)
-        on_path = any(os.path.isdir(entry) and os.path.isdir(target) and os.path.samefile(entry, target) for entry in entries)
-        results.append((f"PATH {wanted}", on_path, "" if on_path else
-                        "not on this session's PATH — commands in it are not found by name. If the install block has "
-                        "already added it, this session started with an older PATH: open a new terminal, or sign out of "
-                        "Windows for a session in the remote-session tmux server"))
+        ok = _lists_dir(installed, wanted)
+        results.append((f"PATH {wanted}", ok, "" if ok else why))
     return results
+
+
+def _stale_path_notice(stale: list[str]) -> str:
+    return (f"This session started with an older PATH, so commands in {', '.join(stale)} are not found by name. "
+            "They are already installed: open a new terminal, or sign out of Windows and back in if this session "
+            "runs in the remote-session tmux server.")
 
 
 def check_all() -> list[tuple[str, bool, str]]:
@@ -199,14 +230,19 @@ def main() -> int:
 
     results = check_all()
     failed = [(label, why) for label, ok, why in results if not ok]
+    stale = _stale_path_dirs()
 
     if mode == "hook":
+        messages: list[str] = []
         if failed:
             body = "\n".join(f"  - {label} — {why}" for label, why in failed)
-            print(json.dumps({"systemMessage":
-                              f"Dotfiles install is incomplete on this machine — "
-                              f"{len(failed)} of {len(results)} checks failed. "
-                              f"Anything behind these is silently not applied.\n{body}\n{repair_hint()}"}))
+            messages.append(f"Dotfiles install is incomplete on this machine — "
+                            f"{len(failed)} of {len(results)} checks failed. "
+                            f"Anything behind these is silently not applied.\n{body}\n{repair_hint()}")
+        if stale:
+            messages.append(_stale_path_notice(stale))
+        if messages:
+            print(json.dumps({"systemMessage": "\n".join(messages)}))
         return 0
 
     print(f"repo: {REPO}\n")
@@ -216,6 +252,8 @@ def main() -> int:
           "settings.json and hooks lines are circular — the script only got here because they work.")
     if failed:
         print(f"\n{len(failed)} problem(s). {repair_hint()}")
+    if stale:
+        print(f"\n{_stale_path_notice(stale)}")
     return 0
 
 

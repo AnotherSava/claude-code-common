@@ -103,7 +103,7 @@ These are scripts in the dotfiles repo, each in a skill's `bin` directory that t
 | `dev-port <command> [args...]` | `~/.claude/skills/ports/bin` | Runs a dev server on the port the ports registry holds for the project |
 | `worker <slug>` | `~/.claude/skills/worker/bin` | Starts a worker session for one request in its own git worktree; `worker --help` lists the options |
 
-Each has a `.cmd` file beside its `sh` script, so the same command works in Git Bash, PowerShell and cmd. Add the directories with the `PATH` lines in the README's install blocks: they write the user `PATH` on Windows and `~/.zshrc` on macOS. `PATH_DIRS` in `claude/hooks/check-install.py` lists both directories, and the session-start check reports one that is missing from the session's own `PATH`. It therefore also names a directory that is already installed, when the session started with an older `PATH`.
+Each has a `.cmd` file beside its `sh` script, so the same command works in Git Bash, PowerShell and cmd. Add the directories with the `PATH` lines in the README's install blocks: they write the user `PATH` on Windows and `~/.zshrc` on macOS. `PATH_DIRS` in `claude/hooks/check-install.py` lists both directories, and the session-start check reports one that is missing from the session's own `PATH`. On Windows it also reads the saved user `PATH`, so it says when the directory is installed and only the session's `PATH` is older. On macOS it cannot tell the two apart.
 
 A running process keeps the `PATH` it started with, and so does everything it starts, so `! worker` fails in a session that was already open. In a plain terminal, open a new one and start Claude Code from it.
 
