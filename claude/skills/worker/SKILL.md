@@ -137,6 +137,9 @@ Run in the main session when the worker reports its branch ready.
    the rebased commits again, with whatever the main branch added. Say so in the report.
 4. Push it through `/wrap-up` or `/yolo` in the main session, which also commits the files the worker's message named
    in the main tree, such as a memory it saved.
+5. **Ask to remove the worker in the report of the merge**: run the checks of step 2 of **Removing a worker** and put
+   its step 3 question there, so a merged worker is not left open for the user to ask about. A worker with work still
+   ahead of it stays, and the report says so.
 
 The review bookmark, `refs/review/last`, is one ref every worktree of the repository shares, so the worker's
 `/wrap-up` moves it onto the worker's last commit. Until the merge, the main branch does not contain that commit: a
