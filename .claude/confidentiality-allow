@@ -9,3 +9,4 @@ c1b8ce8a37d1  # planted address in the scanner's added-lines self-test assertion
 c26b9f4079a4  # planted address in the commit.py test fixture
 7210d926b968  # planted address in the pre-push hook test
 4e6bd2a0c2b7  # planted address in the pre-push hook test
+7039b6db67a7  # Google Calendar's public reminder sender in the Gmail learning

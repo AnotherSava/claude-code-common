@@ -132,3 +132,16 @@ def thread_id(token: str) -> str:
 
 Measured 2026-12-28 on one received message, whose decoded ID `get_thread` accepted. A thread that starts with a sent
 message may carry a different prefix than `f:`; that was not tried.
+
+## Google Calendar notification subjects
+
+Event reminders come from `calendar-notification@google.com` with the subject
+`Notification: <title> @ <date and time> (<time zone>) (<calendar>)`. An all-day event has only the date and no time
+zone. The date makes every occurrence of a periodic event a different subject, so grouping them means comparing the
+part before the date. Cut at the last ` @ `, since a title can hold one of its own. A long title arrives cut short with
+`...`, so two events that differ only after that point look the same. Measured over the 50 newest reminders on
+2026-12-29: one event had 7 mails and 7 subjects.
+
+To fetch them, a `from:` on that address with `subject:"Notification: <title>"` found the expected mails for titles
+with an ampersand, Cyrillic, a trailing `...`, and quotation marks replaced by spaces. The phrase also matches longer
+subjects containing it, so compare the Subject header of each result.
