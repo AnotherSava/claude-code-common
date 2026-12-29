@@ -293,6 +293,7 @@
 - [Existing component first](feedback_existing_component_first.md) — survey existing components before hand-building a common widget; compose from the library already in use, with evidence
 - [claude-mermaid Windows bug](reference_mermaid_windows_bug.md) — plugin fails with "spawn npx ENOENT"; the fix and the plugin.json redirect workaround are in the learnings
 - [No project model pin](feedback_no_project_model_pin.md) — never pin a model in a project's .claude/settings.json; the user picks it per session, and ANTHROPIC_MODEL outranks it anyway
+- [Terminal setup](user_terminal_setup.md) — works in agterm on the Mac, Windows sessions as remote tabs on tmux; agwinterm is not daily; tab glyphs come from the dashboard
 - [Windows agents viewable on Windows](user_windows_agents_viewable_on_windows.md) — Windows-box agents must stay viewable from Windows Terminal; a Mac-only view (agterm-server) is a blocker
 - [agterm/agwinterm parity](feedback_agterm_agwinterm_parity.md) — before the dashboard adopts an agterm capability, check agwinterm has it; ask agwinterm for the same form
 - [A form asks only what the source lacks](feedback_form_asks_only_what_source_lacks.md) — derive and hide inputs the source supplies; a closed set is a preselected drop-down, not a text box
@@ -307,3 +308,4 @@
 - [Review before any push](feedback_review_before_any_push.md) — pull request branches for a third-party repo included: review-auto each branch, then push and open the PR
 - [Measure gaps as empty space](feedback_measure_gaps_as_empty_space.md) — a gap quoted from a screenshot is blank space between text pixels, not row pitch
 - [Memory over run time](feedback_memory_over_run_time.md) — on the Windows machine memory is scarcer than time: fewer processes, smaller caches, a slower run accepted
+- [No manual step for the reversible](feedback_no_manual_step_for_reversible.md) — in the user's own automation, an undoable action runs and reports; no approval step
