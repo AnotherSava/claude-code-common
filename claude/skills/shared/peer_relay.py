@@ -178,6 +178,39 @@ def local_session(project: str) -> tuple[str | None, str]:
 SESSIONS_DIR = os.path.join(os.path.expanduser("~"), ".claude", "sessions")
 
 
+def _session_records() -> list[dict]:
+    """Every readable record in Claude Code's session registry on this machine; an unreadable one is passed over."""
+    records = []
+    for entry in os.scandir(SESSIONS_DIR):
+        if not entry.name.endswith(".json"):
+            continue
+        try:
+            with open(entry.path, encoding="utf-8") as f:
+                records.append(json.load(f))
+        except (OSError, ValueError):
+            continue
+    return records
+
+
+def _own_session_dir() -> str | None:
+    """The folder of the Claude Code session this process runs under, or None outside one.
+
+    Read from the session's registry record, since the shell's own folder moves with a `cd`.
+    """
+    session_id = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    if not session_id:
+        return None
+    try:
+        folders = [r["cwd"] for r in _session_records() if r.get("sessionId") == session_id and r.get("cwd")]
+    except OSError:
+        folders = []
+    if len(folders) == 1:
+        return folders[0]
+    print(f"peer_relay: {len(folders)} session records carry this session's id, so the dashboard is not told who asked; "
+          "the new session's tab may open on this machine only", file=sys.stderr)
+    return None
+
+
 def _last_component(path: str) -> str:
     return path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
 
@@ -196,17 +229,7 @@ def _sender_is(from_attr: str, project: str) -> tuple[bool, str]:
     # Compared by the last path component, `cc-msg-<id>` on Windows: Git Bash hands a Windows program the argument
     # `uds:\\.\pipe\…` with its leading `\\` folded to one, so the whole path never matches the record's.
     name_part = _last_component(from_attr[len("uds:"):])
-    matches = []
-    for entry in os.scandir(SESSIONS_DIR):
-        if not entry.name.endswith(".json"):
-            continue
-        try:
-            with open(entry.path, encoding="utf-8") as f:
-                record = json.load(f)
-        except (OSError, ValueError):
-            continue
-        if _last_component(record.get("messagingSocketPath") or "") == name_part:
-            matches.append(record)
+    matches = [r for r in _session_records() if _last_component(r.get("messagingSocketPath") or "") == name_part]
     if len(matches) != 1:
         return False, f"{len(matches)} session records carry that socket path, so none binds it"
     record = matches[0]
@@ -273,8 +296,15 @@ def open_session(directory: str) -> dict:
     `started`, `running` or `refused` with a `reason`; a `started` whose session had not registered within the
     dashboard's start window carries reason `start_not_ready`. It opens a terminal window, so the caller asks the user
     first, unless their own message asked for the session.
+
+    `requester_dir`, the asking session's folder, lets the dashboard open the tab on the machine that session is
+    watched from (`place_started_tab` in the tauri-dashboard repo's `http_server.rs`). It is left out outside a session.
     """
-    return _local("/api/session/open", {"dir": os.path.abspath(directory)})[0]
+    body = {"dir": os.path.abspath(directory)}
+    requester = _own_session_dir()
+    if requester:
+        body["requester_dir"] = requester
+    return _local("/api/session/open", body)[0]
 
 
 def _type_command(project: str, command: str) -> dict:

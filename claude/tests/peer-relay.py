@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Cases for `peer_relay.py clear` and `exit`, which make the dashboard type into another session,
-`sender --relayed`, which decides whether a relayed brief carries the user's standing approval, and
-`notify_peer_pull.py`, whose line after a push depends on the repo's PEER_CLONE flag.
+`open`, which tells the dashboard which session's folder asked for the new one, `sender --relayed`, which decides
+whether a relayed brief carries the user's standing approval, and `notify_peer_pull.py`, whose line after a push
+depends on the repo's PEER_CLONE flag.
 
 A receipt that reads as success when nothing was typed leaves a peer believing a session was cleared or ended, so each
 case pins what the line says and what the exit code is: `typed` exits 0, a refusal with its reason exits 1, and a
-dashboard that does not answer prints UNMEASURED and exits 1. For `--relayed`, each condition of the ledger check is
-broken on its own, so a check that stopped testing one of them fails here. A stand-in dashboard on a loopback port
-answers the way the real routes do, and records the request it was sent, so the request shape is pinned too.
+dashboard that does not answer prints UNMEASURED and exits 1. For `open`, a session the registry does not hold still
+opens, with a line on stderr, and outside a session the folder is left out in silence. For
+`--relayed`, each condition of the ledger check is broken on its own, so a check that stopped testing one of them fails
+here. A stand-in dashboard on a loopback port answers the way the real routes do, and records the request it was sent,
+so the request shape is pinned too.
 For the notice, every flag value must still send the request, since a skipped one leaves a clone behind in silence.
 """
 
@@ -72,6 +75,33 @@ def clear(url: str, *extra: str, command: str = "clear") -> subprocess.Completed
 
 
 SESSION = "4c1d-this-session"
+
+
+def open_cases(url: str) -> None:
+    """`open` names the asking session's folder from the registry, whatever folder the shell is in."""
+    with tempfile.TemporaryDirectory() as home:
+        sessions = os.path.join(home, ".claude", "sessions")
+        os.makedirs(sessions)
+        asking = os.path.join(home, "asking")
+        for pid, session_id, cwd in ((1, SESSION, asking), (2, "another", os.path.join(home, "other"))):
+            with open(os.path.join(sessions, f"{pid}.json"), "w", encoding="utf-8", newline="\n") as f:
+                json.dump({"pid": pid, "sessionId": session_id, "cwd": cwd}, f)
+        base = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SESSION_ID"}
+        base.update(TAURI_DASHBOARD_URL=url, PYTHONIOENCODING="utf-8", HOME=home, USERPROFILE=home)
+
+        def sent(session_id: str | None) -> tuple[dict, subprocess.CompletedProcess[str]]:
+            env = base if session_id is None else dict(base, CLAUDE_CODE_SESSION_ID=session_id)
+            Dashboard.answer = (200, {"outcome": "started", "project": "new"})
+            done = subprocess.run([sys.executable, SCRIPT, "open", "--dir", home], capture_output=True, text=True, encoding="utf-8", env=env, cwd=ROOT)
+            return Dashboard.received[-1][1], done
+
+        target = os.path.abspath(home)
+        check("open names the asking session's folder", sent(SESSION)[0], {"dir": target, "requester_dir": asking})
+        body, done = sent(None)
+        check("open outside a session names no requester", (body, done.stderr), ({"dir": target}, ""))
+        body, done = sent("unregistered")
+        check("open from an unregistered session still opens", (body, done.returncode), ({"dir": target}, 0))
+        check("and says the requester is missing", "0 session records" in done.stderr, True)
 
 
 def relayed(url: str, message_id: str, session: str | None = SESSION) -> subprocess.CompletedProcess[str]:
@@ -213,6 +243,7 @@ def main() -> None:
         check("a refused exit carries its reason", done.stdout.strip(), "scheduler-worker: refused — busy")
         check("a refused exit exits 1", done.returncode, 1)
 
+        open_cases(url)
         relayed_cases(url)
         notice_cases(url)
     finally:
