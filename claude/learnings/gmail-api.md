@@ -1,4 +1,4 @@
-# Gmail API — labels, IDs, attachments, Spam and search
+# Gmail API — labels, IDs, attachments, Spam, search and web URLs
 
 Practical knowledge for any Gmail integration (extension, script, server). Not derivable from a repo — it's how the API itself behaves.
 
@@ -104,3 +104,31 @@ Google Groups can be about groups.io lists, and an empty `list:googlegroups.com`
   groups.io; `list:groups.io newer_than:6m` found it while `list:googlegroups.com newer_than:6m` was empty.
 - Not measured: whether a Google Group on a Workspace custom domain matches `list:googlegroups.com`. Its List-Id
   is expected to carry the custom domain instead, so search that domain too.
+
+## Opening a mail from its browser URL
+
+**Decode the token at the end of a Gmail web URL to get the thread ID the API takes.** The web UI writes
+`#inbox/Whct…`, while `get_thread` and `threads.get` take a hex ID. The token is a number written in a 40-character
+alphabet with no vowels. Rewritten in base 64 and decoded, it reads `f:<decimal>|msg-f:<decimal>`, and the decimal
+converted to hex is the ID:
+
+```python
+import base64
+SMALL = "BCDFGHJKLMNPQRSTVWXZbcdfghjklmnpqrstvwxz"
+FULL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+
+def thread_id(token: str) -> str:
+    n = 0
+    for c in token:
+        n = n * 40 + SMALL.index(c)
+    b64 = ""
+    while n:
+        n, r = divmod(n, 64)
+        b64 = FULL[r] + b64
+    text = base64.b64decode(b64 + "=" * (-len(b64) % 4)).decode()
+    return format(int(text.split("|")[0].split(":")[1]), "x")
+```
+
+Measured 2026-12-28 on one received message, whose decoded ID `get_thread` accepted. A thread that starts with a sent
+message may carry a different prefix than `f:`; that was not tried.
