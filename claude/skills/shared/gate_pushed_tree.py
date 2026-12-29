@@ -108,13 +108,22 @@ def _record(root: str, bash: str) -> None:
     """
     if os.path.exists(_record_path(root)):
         os.remove(_record_path(root))
-    before = worktree_tree(root)
+    try:
+        before = worktree_tree(root)
+    except RuntimeError as error:
+        print(f"gate-pushed-tree: NOT RUN — {error}, so nothing was checked")
+        sys.exit(1)
     print(f"gate-pushed-tree: running {GATE} over the working tree")
     code = _run_gate(root, bash)
     if code != 0:
         print(f"gate-pushed-tree: FAILED (exit {code}) — the change set does not pass this repo's own gate")
         sys.exit(code)
-    if worktree_tree(root) != before:
+    try:
+        after = worktree_tree(root)
+    except RuntimeError as error:
+        print(f"gate-pushed-tree: PASSED, but {error}, so nothing is recorded and the pre-push run will gate again")
+        return
+    if after != before:
         print("gate-pushed-tree: PASSED, but the gate changed the working tree, so nothing is recorded and the pre-push run will gate again")
         return
     with open(_record_path(root), "w", encoding="utf-8") as handle:

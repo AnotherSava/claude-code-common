@@ -91,6 +91,27 @@ def main() -> int:
         os.utime(index, ns=(past, past))
         check("a same-size edit in the index's own tick enters the reviewed tree", sh(racy, "rev-parse", f"{review_scope.worktree_tree(racy)}:app.txt"), sh(racy, "hash-object", "app.txt"))
 
+        # A git killed mid-`add` leaves its lock, which must not reach a later snapshot. The sleeping clean filter stands
+        # in for transcrypt's over many files.
+        slow = os.path.join(scratch, "slow")
+        subprocess.run(["git", "init", "-q", slow], check=True)
+        commit(slow, "app.txt", "one\n")
+        write(slow, ".gitattributes", "*.log filter=slow\n")
+        write(slow, "a.log", "line\n")
+        sh(slow, "config", "filter.slow.clean", "sleep 4; cat")
+        try:
+            outcome = review_scope.worktree_tree(slow, 1)
+        except RuntimeError as error:
+            outcome = str(error)
+        check("a snapshot past its limit says so", outcome, "the snapshot of the working tree did not finish within 1 s")
+        sh(slow, "config", "filter.slow.clean", "cat")
+        write(slow, ".git/review-scope-index.lock", "")
+        check("and the next one works, a lock on the old shared path included", sh(slow, "show", f"{review_scope.worktree_tree(slow)}:a.log"), "line")
+        budget = re.search(r"^BUDGET = (\d+)$", open(HOOK, encoding="utf-8").read(), re.MULTILINE)
+        with open(os.path.join(ROOT, "claude", "settings.json"), encoding="utf-8") as handle:
+            limits = [h["timeout"] for group in json.load(handle)["hooks"]["PreToolUse"] for h in group["hooks"] if "review-scope.py" in h["command"]]
+        check("the hook stops its snapshot before settings.json kills it", len(limits) == 1 and int(budget.group(1)) < limits[0], True)
+
         write(a, "app.txt", "two\n")
         write(a, "new.txt", "untracked\n")
         review(a)

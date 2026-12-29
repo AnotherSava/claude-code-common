@@ -140,6 +140,12 @@ def main() -> int:
         code, out = gate(repo)
         check("with no pre-commit run at all, the pre-push run gates", (code, "SKIPPED" in out, runs()), (0, False, 1))
 
+        repo = fresh(scratch, "unreadable")
+        os.remove(os.environ["GATE_COUNT"])
+        write(repo, ".git/index", "not an index")
+        code, out = gate(repo, "--record")
+        check("a tree that cannot be snapshotted reports the gate as not run", (code, "NOT RUN" in out, runs()), (1, True, 0))
+
     return report("gate-pushed-tree tests")
 
 

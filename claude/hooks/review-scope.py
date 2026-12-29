@@ -19,13 +19,19 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
 import review_scope  # noqa: E402 — needs the sys.path line above
 
+# Seconds from the start of the run by which the snapshot has to end. Below this hook's `timeout` in
+# claude/settings.json, since a hook killed there says nothing and the review starts unrecorded without a word.
+BUDGET = 50
+
 
 def main() -> int:
+    started = time.monotonic()
     try:
         payload = json.load(sys.stdin)
     except Exception:
@@ -50,7 +56,7 @@ def main() -> int:
     # A failure here must not pass silently: the review would run on the model's scope alone and look widened.
     try:
         found = review_scope.plan(repo)
-        tree = review_scope.worktree_tree(repo) if found["base"] else None
+        tree = review_scope.worktree_tree(repo, max(BUDGET - (time.monotonic() - started), 1)) if found["base"] else None
     except Exception as error:
         # The rewrite still goes back, without a bookmark: one the caller wrote would let this unwidened review be recorded.
         unrecorded = {key: value for key, value in args.items() if key != "review_bookmark"}

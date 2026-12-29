@@ -41,6 +41,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 # The saved workflow whose runs this bookmark tracks. Both the review-scope.py and workflow-realism.py hooks match
@@ -56,9 +57,11 @@ PACK_DIR = "review-pack"
 PACK_MAX_AGE = 86400
 REMOTE = "origin"
 NETWORK_TIMEOUT = 20
+# Enough for a few hundred changed files behind a clean filter such as transcrypt's, which starts processes per file.
+SNAPSHOT_TIMEOUT = 300
 
 
-def _git(repo: str, *args: str, env: dict | None = None, timeout: int = 10) -> subprocess.CompletedProcess:
+def _git(repo: str, *args: str, env: dict | None = None, timeout: float = 10) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=timeout, env=env)
 
 
@@ -139,23 +142,35 @@ def fix_modes(repo: str, paths: list[str], env: dict | None = None, keep_exec: s
     return fixed
 
 
-def worktree_tree(repo: str) -> str:
+def worktree_tree(repo: str, timeout: float = SNAPSHOT_TIMEOUT) -> str:
     """The tree of every file git does not ignore, tracked or not, written through a scratch index so the real one is
     untouched. Seeded from the real index, or a tracked file under an ignored directory would be left out, and copied
     with its mtime, or a same-size edit made in the real index's own tick enters the tree as its old content
     (learnings/git-snapshot-dirty-tree.md). Every path that differs from HEAD gets the execute bit shared/commit.py
-    would give it (`fix_modes`), or the commit of this tree would carry a mode the tree does not."""
-    scratch = _git_path(repo, SCRATCH_INDEX)
+    would give it (`fix_modes`), or the commit of this tree would carry a mode the tree does not.
+
+    The scratch index sits in a folder of its own per call, because a git killed mid-`add` leaves its lock beside the
+    index, where a shared path would fail every later snapshot. `timeout` bounds the slow steps together, in seconds."""
     real = _git_path(repo, "index")
+    deadline = time.monotonic() + timeout
+
+    def left() -> float:
+        return max(deadline - time.monotonic(), 0)
+
+    folder = tempfile.mkdtemp(prefix=f"{SCRATCH_INDEX}-", dir=os.path.dirname(real))
+    scratch = os.path.join(folder, "index")
     try:
+        # Writes the real index's stat cache back, as any `git status` does, so files touched but not changed skip the
+        # clean filter in this snapshot and the next ones. A failure costs only that.
+        _git(repo, "status", "--porcelain", "--untracked-files=no", timeout=left())
         if os.path.exists(real):
             shutil.copy2(real, scratch)
         env = {**os.environ, "GIT_INDEX_FILE": scratch}
-        added = _git(repo, "add", "-A", env=env, timeout=60)
+        added = _git(repo, "add", "-A", env=env, timeout=left())
         if added.returncode != 0:
             raise RuntimeError(f"git add -A into the scratch index failed: {added.stderr.strip()}")
         has_head = _resolve(repo, "HEAD") is not None
-        changed = _git(repo, *(("diff", "--cached", "--name-only", "-z", "--no-renames", "HEAD") if has_head else ("ls-files", "-z")), env=env, timeout=60)
+        changed = _git(repo, *(("diff", "--cached", "--name-only", "-z", "--no-renames", "HEAD") if has_head else ("ls-files", "-z")), env=env, timeout=left())
         if changed.returncode != 0:
             raise RuntimeError(f"listing the scratch index's changes failed: {changed.stderr.strip()}")
         fix_modes(repo, [p for p in changed.stdout.split("\0") if p], env)
@@ -163,9 +178,11 @@ def worktree_tree(repo: str) -> str:
         if written.returncode != 0:
             raise RuntimeError(f"git write-tree failed: {written.stderr.strip()}")
         return written.stdout.strip()
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(f"the snapshot of the working tree did not finish within {timeout:.0f} s") from error
     finally:
-        if os.path.exists(scratch):
-            os.remove(scratch)
+        # On Windows a filter that outlives its killed git can still hold a file here, so a leftover is let be.
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def _has_remote(repo: str) -> bool:
