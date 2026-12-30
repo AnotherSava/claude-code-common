@@ -309,3 +309,4 @@
 - [Measure gaps as empty space](feedback_measure_gaps_as_empty_space.md) — a gap quoted from a screenshot is blank space between text pixels, not row pitch
 - [Memory over run time](feedback_memory_over_run_time.md) — on the Windows machine memory is scarcer than time: fewer processes, smaller caches, a slower run accepted
 - [No manual step for the reversible](feedback_no_manual_step_for_reversible.md) — in the user's own automation, an undoable action runs and reports; no approval step
+- [Clients own their config](feedback_clients_own_their_config.md) — a shared service keeps no list of its clients; each brings its own settings and credentials
