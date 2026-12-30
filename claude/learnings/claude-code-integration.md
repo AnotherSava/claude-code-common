@@ -405,6 +405,18 @@ Reading "what both sides actually said" is not the same as reading every `type: 
 
 Thinking arrives as `thinking` content blocks whose text is empty (same seven sessions), so reasoning that was never said out loud is not recoverable from a transcript.
 
+### An automatic reminder reads like a user request
+
+Claude Code adds its own instructions to a turn, worded in the imperative and addressed to the session. One opens "One
+of your commands was slow. From now on, make slow commands finish sooner." and follows a slow Bash call. It is recorded
+as an `attachment` entry whose `attachment.type` is `critical_system_reminder`, with `slowTurn: true`; the model
+receives it as a system message. Version 2.1.358 had written it 309 times across the 17 projects searched on
+2026-12-30.
+
+A session that summarizes itself, or drafts what to remember, can credit such a line to the user. That happened on
+2026-12-29: a memory recorded the slow-command wording as something the user had asked for. Before writing "the user
+asked", find the words in a `user` entry that a person typed.
+
 ## Sidechain and synthetic assistant entries
 
 Not every `type: "assistant"` entry represents the main session's model. Two flavors are dangerous because they look real at a glance but will clobber any "find the most recent assistant and read its model/usage" lookup:
