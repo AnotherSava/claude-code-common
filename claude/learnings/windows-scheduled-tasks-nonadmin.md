@@ -247,6 +247,12 @@ A task registered for the current user can be started and ended from that user's
 with `MSYS_NO_PATHCONV=1` so `/Run` and `/TN` are not rewritten as paths). Changing the task's definition still
 needs an Administrator prompt, as above.
 
+**Ending a task leaves what its launcher started running.** Measured 2026-12-29 with a task whose action was a
+`pythonw` launcher that ran `doppler run -- python -m <service>`: `/End` reported success and the task went to
+`Ready`, while the service kept answering on its port. The next `/Run` then started a second copy beside it. A
+launcher for a long-lived service therefore checks that the service's port is free before it starts one, and
+restarting the service means ending the service's own process, not the task.
+
 The process `/Run` starts belongs to Task Scheduler (its parent is the scheduler's `svchost`). It runs at the
 task's priority, not the caller's: `Normal` for a task registered with `-Priority 4`, below normal for one left
 at the default `7`. It inherits none of the caller's environment. That makes `/Run` on a `-Priority 4` task the

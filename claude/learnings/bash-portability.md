@@ -499,6 +499,22 @@ Python.
 Fix: keep every command under about 6,500 characters, heredoc or not, and hand a longer script or long data over in
 a file the Write tool wrote.
 
+## `set -e` does nothing in a Bash tool command
+
+Put a multi-step command that writes files in a script and run that, or start it as `bash <<'EOF'` with `set -e`
+inside. Typed straight into the Bash tool, `set -e` never stops anything, so every line after a failed one still runs:
+
+```
+set -e
+false
+echo "still running"     # prints
+```
+
+The tool runs the command as `eval '…' && pwd -P …`, and bash ignores errexit in every part of an `&&` list but the
+last. A `( set -e; … )` subshell inside the command inherits that and ignores it too, while a child `bash` does stop.
+Measured 2026-12-29 in Git Bash. That day a staging step failed under a leading `set -e`, and the copy step after it
+replaced two installed files with empty ones.
+
 ## Spawning `bash` from a Windows program gets WSL's bash, not Git Bash
 
 Never spawn the bare name `bash` from a Windows-native process — resolve an absolute path and spawn
