@@ -28,9 +28,9 @@ call — so the record is consumed by the next plain run and expires after RECOR
 keeps the skip inside one skill run rather than letting a stale pass stand for a later push.
 
 Called by every skill that pushes. Exits non-zero when the gate fails, when the unpushed range
-cannot be read at all, and when no bash is on PATH to run the gate — an unmeasured range is not a
-pass. A repo with no gate, and a directory that is not a repo, are reported as NOT COVERED and
-block nothing.
+cannot be read at all, when --record cannot snapshot the working tree before the gate, and when no
+bash is on PATH to run the gate — an unmeasured range is not a pass. A repo with
+no gate, and a directory that is not a repo, are reported as NOT COVERED and block nothing.
 """
 
 from __future__ import annotations

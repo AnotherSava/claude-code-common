@@ -2,8 +2,8 @@
 
 A tool that runs something in a user's repo (a build, a formatter, a generator) and must report or undo what it
 wrote cannot assume a clean tree. The user's own uncommitted edits are already there, and the obvious
-comparisons miss exactly the files that are. Everything in this file was reproduced in scratch repos on 2026-09-26
-with git 2.39 in Git Bash on Windows.
+comparisons miss exactly the files that are. Unless a line gives its own date, everything here was reproduced in
+scratch repos on 2026-09-26 with git 2.39 in Git Bash on Windows.
 
 ## What does not work
 
@@ -18,8 +18,8 @@ with git 2.39 in Git Bash on Windows.
 ## What does: a tree written through a scratch index
 
 ```sh
-GIT_INDEX_FILE=/tmp/snapshot-myrepo git add -A
-GIT_INDEX_FILE=/tmp/snapshot-myrepo git write-tree
+GIT_INDEX_FILE=/tmp/snapshot-myrepo-run1 git add -A
+GIT_INDEX_FILE=/tmp/snapshot-myrepo-run1 git write-tree
 ```
 
 The second command prints a tree id covering every file git does not ignore, tracked or not, and the real
@@ -31,12 +31,12 @@ index is untouched. Take one before the command and one after, and then:
   including the user's own pending edit, and including a file that was untracked. A file absent from
   `<before>` was created by the command and is deleted instead.
 
-The traps in it, each reproduced:
+The traps in it:
 
 - **Seed the scratch index, or a tracked file that matches an ignore pattern is invisible.** An empty index
   applies the ignore rules to every path, so a force-added file under an ignored directory never enters
   either tree. Its rewrite then goes unreported, although `git status` shows it modified. Copy the real index
-  first, once: `cp -p "$(git rev-parse --git-path index)" /tmp/snapshot-myrepo`.
+  first, once: `cp -p "$(git rev-parse --git-path index)" /tmp/snapshot-myrepo-run1`.
 - **Keep the copy's modification time.** Git re-hashes a file only when its mtime is not older than the
   index's, so a plain `cp` (or Python's `shutil.copyfile`) stamps the copy "now" and hides any edit made in
   the same tick as the last real index write. A same-size edit then enters the snapshot as its old content.
@@ -44,7 +44,9 @@ The traps in it, each reproduced:
   recorded the stale blob in 5 of 20 runs with `copyfile` and 0 of 20 with `copy2`. To make the race fire on
   every run, backdate the file before committing it (otherwise the commit marks the entry racy and git
   re-hashes it anyway), then after the same-size edit set the file's and the index's mtime to that one instant.
-- **Name the scratch index per repo.** Two runs sharing one path race. A second repo's `add -A` between the
+- **Name the scratch index per repo and per run.** A git killed mid-`add`, by a timeout for example, leaves
+  `<index>.lock` beside the index, and every later snapshot through that path fails until the lock is deleted
+  (seen November 2026). Two runs sharing one path also race. A second repo's `add -A` between the
   first repo's `add -A` and `write-tree` makes `write-tree` fail with `invalid object`. A second repo's
   cleanup in that gap makes `write-tree` silently print the empty tree `4b825dc6`, and every file then reads
   as deleted.

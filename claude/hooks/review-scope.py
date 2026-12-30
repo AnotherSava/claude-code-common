@@ -11,7 +11,8 @@ leave the range out.
 The repo is `args.repo` when the call names one, else the project directory. A non-git directory, an unreadable
 args object, any other workflow, and a call already carrying this hook's rewrite, with args as an object, pass through
 untouched. When no base can be trusted (origin unreadable, history rewritten past the bookmark) the scope says so
-and no `review_bookmark` is passed, so that review can never be recorded as covering a range it did not see. The
+and no `review_bookmark` is passed, so that review can never be recorded as covering a range it did not see. A
+snapshot of the working tree that fails or outlasts `BUDGET` passes none either, and leaves the scope as called. The
 script never raises and exits 0 on every path.
 """
 from __future__ import annotations
