@@ -439,6 +439,26 @@ def main() -> int:
         check("advance drops the spent record", review_scope.advance(h), f"not advanced: the bookmark already stands at {again[:12]}, and a commit after it holds content the review did not see; the record is dropped, and the reviewed path(s) left out of the bookmarked commit go to the next review")
         check("and it stays dropped", review_scope.advance(h), "not advanced: no completed review is recorded")
 
+        # An index file changed by a commit in the reviewed range, then held back: the bookmark moves when the reviewed
+        # tree only adds lines to it, and stays when the reviewed tree rewrote a line, which may be a fix left out.
+        for name, reviewed_index, moves in (("i", "one\ntwo\nthree\n", True), ("j", "one\nfixed\n", False)):
+            i = os.path.join(scratch, name)
+            subprocess.run(["git", "init", "-q", i], check=True)
+            commit(i, "index.txt", "one\n")
+            start = sh(i, "rev-parse", "HEAD")
+            commit(i, "index.txt", "one\ntwo\n")
+            write(i, "index.txt", reviewed_index)
+            write(i, "app.txt", "reviewed\n")
+            review_scope.mark(i, start, None, False)
+            review_scope.stage_reviewed(i, ["app.txt"])
+            sh(i, "commit", "-qm", "reviewed, index held")
+            reviewed = sh(i, "rev-parse", "HEAD")
+            write(i, "index.txt", "one\ntwo\nanother\n")
+            sh(i, "add", "index.txt")
+            sh(i, "commit", "-qm", "index, not as reviewed")
+            wanted = f"advanced: {review_scope.REF} -> {reviewed[:12]}, with 1 follow-up" if moves else "not advanced: no commit since the review's base holds only reviewed content"
+            check(f"a held file an earlier commit in the range changed, with the reviewed tree {'adding to' if moves else 'rewriting'} it", review_scope.advance(i).startswith(wanted), True)
+
         # The pack a review round reads holds the untracked file as well as the edit, and an old pack is cleared.
         base = sh(r, "rev-parse", "HEAD")
         write(r, "app.txt", "edited for the pack\n")

@@ -72,7 +72,9 @@ completed `review-auto` run covered exactly that tree, and the commits split in 
   bookmark back: `advance` moves it to the newest commit holding only reviewed content. When no commit follows that
   one, it keeps the record, so committing the held path's reviewed content next carries the bookmark further. Any
   other commit after it, a follow-up or the held path with new content, ends that: `advance` drops the record, and
-  the held path goes to the next review.
+  the held path goes to the next review. One held path does stop `advance`: a file that a commit since the last
+  bookmark already changed, and in which the reviewed tree removed or rewrote a line, since that line may be what the
+  review fixed. Commit such a file's reviewed content first, then the newer content as a follow-up.
 - **Nothing is committed between the review and the reviewed commits.** A peer's handoff that arrives while a review
   is running or its summary is open goes into this plan where `layout` puts it, never through a `/yolo` of its own:
   under `reviewed` when a later round or a kept polish's review read it, since the recorded tree holds a write made

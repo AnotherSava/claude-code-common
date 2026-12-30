@@ -20,7 +20,7 @@ Several moments act on it, and each belongs to a different caller:
 - `advance`, run by `/yolo`, `/wrap-up` and `/review-manual` after their commits, moves the bookmark to the newest
   commit since the review's base that holds only reviewed content, so an edit made after the review and committed with
   it leaves the bookmark where it was, one committed after it does not hold it back, and neither does a reviewed file
-  held out of the commits. `push` then publishes it.
+  held out of the commits, with the one exception `_holds_only_reviewed` describes. `push` then publishes it.
 
 `forecast`, run just before every push, says where the bookmark will stand once the push is done, and `status`,
 run after it and at the end of every skill that pushes, reports where it stands. Neither changes anything.
@@ -399,15 +399,31 @@ def _first_parent_since_base(repo: str, record: dict, head: str) -> list[str]:
     return listed.stdout.split()
 
 
-def _holds_only_reviewed(repo: str, base: str, commit: str, tree: str) -> bool:
-    """Whether `commit` changes something since `base` and every path it changes holds the reviewed tree's content.
-    A reviewed path it leaves at the base's content is allowed: that is a file held back from the commits, such as a
-    peer's file still being written, and holding it back leaves nothing unreviewed in the commit."""
+def _only_adds_lines(repo: str, old: str, new: str, path: str) -> bool:
+    """Whether `path` is in both trees as text and `new` keeps every line `old` has. Git reports a binary file's counts
+    as `-`, which is no answer, so it is False."""
+    counted = _git(repo, "diff", "--numstat", "--no-renames", "--diff-filter=M", old, new, "--", f":(literal){path}")
+    fields = counted.stdout.split()
+    return counted.returncode == 0 and len(fields) > 1 and fields[1] == "0"
+
+
+def _holds_only_reviewed(repo: str, record: dict, commit: str) -> bool:
+    """Whether `commit` changes something since the review's base and every path it changes holds reviewed content.
+    A reviewed path held back from the commits, such as a peer's file still being written, is allowed where that leaves
+    nothing unreviewed in the commit: at the base's content, or, where a commit in the reviewed range had already changed
+    it, at the content the review's HEAD had, as long as the reviewed tree only adds lines to that. A line the reviewed
+    tree removed or rewrote may be one the review objected to, and moving past it would hide it from the next review."""
+    base, head, tree = record["base"], record.get("head"), record["tree"]
     changed = {path for _, path in _changes(repo, base, commit)}
     if not changed:
         return False
-    differs = {path for _, path in _changes(repo, commit, tree)}
-    return not changed & differs
+    unlike = changed & {path for _, path in _changes(repo, commit, tree)}
+    if not unlike:
+        return True
+    if head is None or _resolve(repo, head) is None:
+        return False
+    since_head = {path for _, path in _changes(repo, head, commit)}
+    return all(path not in since_head and _only_adds_lines(repo, head, tree, path) for path in unlike)
 
 
 def _exact_tree_commit(repo: str, record: dict, head: str) -> str | None:
@@ -424,7 +440,7 @@ def _reviewed_commit(repo: str, record: dict, head: str) -> str | None:
     keep the bookmark from the ones that went in."""
     return _exact_tree_commit(repo, record, head) or next(
         (commit for commit in _first_parent_since_base(repo, record, head)
-         if _holds_only_reviewed(repo, record["base"], commit, record["tree"])), None)
+         if _holds_only_reviewed(repo, record, commit)), None)
 
 
 NO_REVIEWED_COMMIT = ("no commit since the review's base holds only reviewed content: the reviewed changes are still "
