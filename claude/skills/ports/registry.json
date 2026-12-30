@@ -195,7 +195,7 @@
       "owner": "claude-code-dashboard-integrations",
       "scope": "machine",
       "status": "assigned",
-      "notes": "duet-bridge MCP server (Streamable HTTP + OAuth AS), bound to 127.0.0.1; a Cloudflare Tunnel fronts it at duet-bridge.anothersava.com. Started by hand: python -m duet_bridge. Port read from duet-bridge config.toml listen_port; the tunnel's ingress names it too."
+      "notes": "duet-bridge MCP server (Streamable HTTP + OAuth AS), bound to 127.0.0.1; a Cloudflare Tunnel fronts it at duet-bridge.anothersava.com. Started at logon by the DuetBridge scheduled task (duet-bridge/scripts/). Port read from duet-bridge config.toml listen_port; the tunnel's ingress names it too."
     },
     {
       "port": 3939,
