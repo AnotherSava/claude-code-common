@@ -59,8 +59,8 @@ The last two rows come from one channel post, sent silently and then deleted. An
 Observed the same day:
 
 - A bot cannot create a group or a channel, change its own admin rights, or switch topics on in a group.
-- `createForumTopic` answers `Bad Request: the chat is not a forum` until a person switches topics on. The bot also
-  needs the "Manage topics" right.
+- Calling `createForumTopic` answers `Bad Request: the chat is not a forum` until a person switches topics on. The bot
+  also needs the "Manage topics" right.
 - A bot can find the id of a chat it was added to in the `my_chat_member` update. Calling `getUpdates` without an
   offset consumes nothing, so looking is safe.
 

@@ -31,14 +31,14 @@ A rate-limit rule accepted on the Free plan: `characteristics: ["ip.src", "cf.co
 
 ## The connector on Windows
 
-`winget install --id Cloudflare.cloudflared --scope machine`, then `cloudflared service install <token>`, both elevated.
-The program goes to `Program Files (x86)\cloudflared`, and the service starts automatically at boot.
+Run `winget install --id Cloudflare.cloudflared --scope machine`, then `cloudflared service install <token>`, both
+elevated. The program goes to `Program Files (x86)\cloudflared`, and the service starts automatically at boot.
 
 With `cloudflared` 2026.12.2 the install writes the token to `C:\ProgramData\cloudflared\token` and starts the service
 with `--token-file` and that path, so the service's command line shows no secret and the file is what needs protecting.
 A connector started by hand with `--token <token>` does carry the token on its command line.
 
-`cloudflared` logs to stderr. In Windows PowerShell with `$ErrorActionPreference = 'Stop'`, redirecting that stream
+The program logs to stderr. In Windows PowerShell with `$ErrorActionPreference = 'Stop'`, redirecting that stream
 turns its first `INF` line into a terminating error, so an install that worked reports failure. Read
 `Get-Service cloudflared` before running it again. The cause and the fix for a script are in
 `powershell-dot-sourced-library.md`, under "Native stderr becomes a terminating error under `Stop` on 5.1".

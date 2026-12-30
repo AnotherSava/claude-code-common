@@ -16,12 +16,12 @@ An import is resolved against the current directory, not against the folder `--c
 deleted from the scratch folder, the command run from the live folder still exited 0 with an empty diff, because it
 read the live folder's copy; run from the scratch folder it failed on the missing import.
 
-`diff` still needs Gmail credentials, so where they come from a folder-scoped source, name that source explicitly:
-the scratch folder has no binding of its own.
+The `diff` command still needs Gmail credentials, so where they come from a folder-scoped source, name that source
+explicitly: the scratch folder has no binding of its own.
 
 ## Seeing the Gmail query a rule becomes
 
-`gmailctl --config . debug` prints a `# Search:` line above each rule, the query Gmail would run. It needs no
+Running `gmailctl --config . debug` prints a `# Search:` line above each rule, the query Gmail would run. It needs no
 credentials and no network, so it works on a scratch config with only the rule in question, and the printed query can
 be pasted into Gmail's search to count what the rule would have matched.
 
