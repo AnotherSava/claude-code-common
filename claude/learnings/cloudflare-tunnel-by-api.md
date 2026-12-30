@@ -34,9 +34,9 @@ A rate-limit rule accepted on the Free plan: `characteristics: ["ip.src", "cf.co
 `winget install --id Cloudflare.cloudflared --scope machine`, then `cloudflared service install <token>`, both elevated.
 The program goes to `Program Files (x86)\cloudflared`, and the service starts automatically at boot.
 
-The service's command line holds the connector token in plain text (`cloudflared.exe tunnel run --token <token>`), so
-anything that prints it, such as `sc qc cloudflared` or the `PathName` of `Win32_Service`, prints a secret. Mask what
-follows `--token` before the output reaches a transcript.
+With `cloudflared` 2026.12.2 the install writes the token to `C:\ProgramData\cloudflared\token` and starts the service
+with `--token-file` and that path, so the service's command line shows no secret and the file is what needs protecting.
+A connector started by hand with `--token <token>` does carry the token on its command line.
 
 `cloudflared` logs to stderr. In Windows PowerShell with `$ErrorActionPreference = 'Stop'`, redirecting that stream
 turns its first `INF` line into a terminating error, so an install that worked reports failure. Read
