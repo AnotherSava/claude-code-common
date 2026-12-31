@@ -623,6 +623,14 @@ APIPermissionInfo::kFlagRequiresManagementUIWarning}`, with no `kFlagCannotBeOpt
 be optional include `debugger`, `mdns`, `tts`, `ttsEngine`, `wallpaper`, `fontSettings`,
 `fileBrowserHandler`, `homepage`, `searchProvider`, `startupPages` and the `*Private` APIs.
 
+**An optional origin cannot be on by default, so a feature that starts enabled in the unpacked build needs the
+origin required there.** `permissions.request()` needs a click, and an unpacked extension gets no exemption.
+Keep the origin in `host_permissions` in the repo's manifest and have the packaging script move it to
+`optional_host_permissions` in the store ZIP: loaded unpacked in Chrome for Testing 157, `permissions.contains()`
+answered `true` with no prompt. Default the setting from `management.getSelf().installType`, store only the user's
+own choice, and make the script fail when the origin is missing from the manifest, since a silent miss would ship
+it as required.
+
 ## Calling your own server without a host permission
 
 An extension page can call a server the manifest grants no host for: the request then runs under ordinary
