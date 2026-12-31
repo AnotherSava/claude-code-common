@@ -437,7 +437,7 @@ def _reviewed_commit(repo: str, record: dict, head: str) -> str | None:
     """The commit the reviewed change set ended at, with any follow-up commits after it: the one with exactly the
     reviewed tree, or failing that the newest commit on HEAD's first-parent line since the review's base that holds
     only reviewed content. That one need not hold the whole reviewed tree, so a file held back from the commits does not
-    keep the bookmark from the ones that went in."""
+    keep the bookmark from the ones that went in, with the one exception `_holds_only_reviewed` describes."""
     return _exact_tree_commit(repo, record, head) or next(
         (commit for commit in _first_parent_since_base(repo, record, head)
          if _holds_only_reviewed(repo, record, commit)), None)
