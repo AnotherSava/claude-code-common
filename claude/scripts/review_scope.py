@@ -444,7 +444,9 @@ def _reviewed_commit(repo: str, record: dict, head: str) -> str | None:
 
 
 NO_REVIEWED_COMMIT = ("no commit since the review's base holds only reviewed content: the reviewed changes are still "
-                      "uncommitted, or every commit holding them also holds a change the review did not see")
+                      "uncommitted, every commit holding them also holds a change the review did not see, or a file "
+                      "held back from them had reviewed edits that remove or rewrite lines, which is settled by committing "
+                      "that file's reviewed content before any follow-up commit")
 
 
 def _ancestry_refusal(repo: str, record: dict, head: str | None, reviewed: str | None) -> str | None:
