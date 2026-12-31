@@ -113,6 +113,24 @@ Do not count on `-RestartCount` to bring back a process that something else kill
 
 A restart of the service by other means therefore needs no step that stops the task first.
 
+### A repeating trigger restarts it
+
+Give a task that must stay up a second trigger that fires every few minutes, and `-MultipleInstances IgnoreNew`. A
+firing does nothing while the process runs and starts it when it does not:
+
+```powershell
+$triggers = @(
+    (New-ScheduledTaskTrigger -AtLogOn -User $identity),
+    (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5))
+)
+New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
+```
+
+Measured 2026-12-31 with a `pythonw` watcher: killed with `taskkill /F`, it was running again at the next 5-minute
+firing. Without a `-RepetitionDuration` the trigger registers with an empty duration, which repeats without end. The
+process has to be the task's own action: a launcher that starts a service and exits leaves the task `Ready`, and every
+firing then starts another copy.
+
 ## Bash-to-PowerShell quoting
 
 Invoking a non-trivial PowerShell snippet from Git Bash via `powershell -Command "..."` mangles
