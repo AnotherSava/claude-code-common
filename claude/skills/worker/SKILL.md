@@ -185,7 +185,9 @@ shepherd's own folder.
    into a tab someone may be using: ask the user to switch to another tab, and run `exit` once more on their word.
    Any other refusal, such as a `typing_refused` over a draft in its composer or a `leftovers_unruled` for
    processes it started with no rule for them, is reported with its reason and detail and stops the removal. After `typed`, re-run the step 2 `session` lookup through a Monitor until-loop every 3 seconds,
-   for up to a minute, until it prints `none`; still open after that, report it and stop.
+   for up to a minute, until it prints `none`; still open after that, report it and stop. The report names the likely
+   cause: with background work running, Claude Code asks before it exits, and only the user can answer that prompt, in
+   the worker's tab (`~/.claude/learnings/claude-code-integration.md`).
 5. **Remove it** from the main checkout, never from inside the worktree: Windows will not delete a folder a process
    stands in (`~/.claude/learnings/windows-delete-a-working-directory.md`).
    ```
