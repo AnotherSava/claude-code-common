@@ -145,5 +145,9 @@ prefix (`npm root -g`), which no `which claude` resolves to. Read it with a Pyth
 `open(path, "rb").read()`, then `re.finditer` over the bytes and print a window decoded as `latin1`
 around each match. Searching for `function <name>\(` then follows a minified call to its definition.
 
+On the Windows 2.1.358 build these searches find no settings schema, so an empty result does not mean a key
+or value is absent: see the 2.1.358 note under "Subagent permission prompts" in
+[claude-code-integration.md](claude-code-integration.md).
+
 The same schema is also printed in full by the `update-config` skill, which is the cheaper first stop
 when the key is a documented one.

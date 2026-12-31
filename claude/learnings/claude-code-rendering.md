@@ -61,8 +61,11 @@ Hooks that can mutate what the user sees: `MessageDisplay` (`displayContent`,
 per-delta, display-only), `PreToolUse` (`updatedInput`), `PostToolUse`
 (`updatedToolOutput`), `PermissionRequest` (`updatedInput`). None can
 rewrite a whole assistant message after the fact. When the docs are thin on
-a hook's payload/behavior, the installed `claude.exe` embeds the
-authoritative Zod schemas — grep the binary for the field name.
+a hook's payload/behavior, grep the installed `claude.exe` for the field
+name to find its Zod schema. The Windows 2.1.358 build shows only
+description strings, so there log the hook's input instead (see the
+2.1.358 note under "Subagent permission prompts" in
+[claude-code-integration.md](claude-code-integration.md)).
 
 # Copying a long line out of the terminal breaks it
 

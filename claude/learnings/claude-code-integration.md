@@ -278,6 +278,8 @@ Reference implementation: the Tauri dashboard's `subagent_gate.rs`, which overla
 
 To settle a hook schema question yourself, read it out of the binary: `grep -a -o 'hook_event_name:A("PermissionRequest").\{0,300\}' claude.exe` prints the event's input schema, and grepping for the event name with `hook_event_name:"` shows which call sites build it. The same works for any behaviour, but search for the code's shape, not a bare message: the first hits for a log string such as `Restarting sleep inhibitor` sit in the binary's string table, surrounded by other constants and no code, which is easy to misread as a binary with no readable source. Matching the call, `("Restarting sleep inhibitor` with the paren, or a method call such as `this.spawnInhibitor()`, lands in the class itself (measured 2026-09-26 on the Windows npm build, 2.1.283).
 
+**On 2.1.358 these code-shape searches match nothing.** Checked 2026-12-30 on the Windows npm build: `hook_event_name:A("PermissionRequest")`, `hook_event_name:"`, `("Restarting sleep inhibitor` and `this.spawnInhibitor()` each return zero matches, while the bare string `Restarting sleep inhibitor` is still there once. On that build an empty result is no evidence that a behaviour is absent. The description strings of hook fields are still readable, such as the one saying `MessageDisplay` output replaces the delta on screen, but not the code or schema around them. Settle the question by observing it, such as with a hook that logs its input.
+
 Three things make a reading from one binary a claim about only that binary, and each is silent:
 
 - **Count the call sites; do not stop at the first.** A `find`-style search returns one offset, and a schema is routinely built in more than one place. `UserPromptSubmit` has exactly two builders that differ only in their bindings — `prompt:r` with the session's own id, `prompt:e` with `r.session.id` — so a fix or a defect found at one says nothing about the other. Loop the search to exhaustion and report the count.
@@ -589,6 +591,24 @@ Run a bounded job that would otherwise go to the background, such as a test gate
 the 600000 ms timeout. A foreground call keeps the session busy, so the reap never reaches it. Measured
 2026-12-18: a project's 6-minute gate was killed twice in the background in one afternoon, then passed in
 the foreground at the same free memory, about 4 GB of 32 GB.
+
+## A session with background work running asks before it exits
+
+After typing `/exit` into a session from outside, check that its process is gone before relying on it, for example
+before removing its folder. With background work running, Claude Code opens a prompt and the process stays alive until
+someone answers. Measured 2026-12-30 on Windows with Claude Code 2.1.358: a session with four background shells was
+sent `/exit` through `peer_relay.py exit`, which answered `typed and submitted`. The process stayed alive, and the
+session registry showed it waiting with a dialog open. It ended once the user confirmed the dialog in the tab.
+
+The relay's answer covers the keystrokes only. Read the outcome from the process, or from
+`~/.claude/sessions/<pid>.json`, where a session stopped at a dialog has `"status":"waiting"`. Do not
+expect a second `exit` to answer it: an attempt made while a different dialog was open in that session was refused with
+`typing_refused — no Claude Code composer is on screen` and typed nothing.
+
+The dialog's text was not read in that measurement. The report in
+[anthropics/claude-code issue 58852](https://github.com/anthropics/claude-code/issues/58852) quotes it for a session
+with an active plugin monitor: "Background work is running", "The following will stop when you exit:", then
+"1. Exit anyway" and "2. Stay". Whether `/clear` opens a prompt like it was not measured.
 
 ## MCP server conventions
 

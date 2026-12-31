@@ -2,7 +2,9 @@
 
 Verified against the official hooks reference on 2026-08-19. Where the docs are thin, the fallback
 that has worked is grepping `claude.exe` for the field name to find its schema — do that rather
-than guessing what a payload contains or what order events fire in.
+than guessing what a payload contains or what order events fire in. On the Windows 2.1.358 build that
+search finds no schema: log the hook's input instead (the 2.1.358 note under "Subagent permission
+prompts" in `~/.claude/learnings/claude-code-integration.md`).
 
 ## Events and cadence
 
