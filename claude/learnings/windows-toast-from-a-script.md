@@ -1,7 +1,7 @@
 # Showing a Windows notification from a background script
 
-A script with no window, such as a scheduled task under `pythonw`, has no other way to tell the user something at
-once. Windows 11 shows a toast from an unpackaged script when the notifier is created under an application id Windows
+A script with no window, such as a scheduled task under `pythonw`, can tell the user something at once with a
+toast. Windows 11 shows one from an unpackaged script when the notifier is created under an application id Windows
 already knows, and Windows PowerShell has one. The toast is then attributed to Windows PowerShell. Measured
 2026-12-31, unelevated:
 
