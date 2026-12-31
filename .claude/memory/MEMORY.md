@@ -25,3 +25,4 @@
 - [/memo has no model line](memo-skill-no-model-line.md) — removed `model: haiku` 2026-12-18 so the page hands /refine and start a full model; do not re-add it to cut capture cost
 - [Worker brief arrives by hook](worker-brief-by-hook.md) — SessionStart hook injects the worktree's brief, decided 2026-12-26; a dashboard open-with-text route is the kept alternative
 - [Commands go on PATH, not in ~/.bashrc](commands-on-path-not-functions.md) — decided 2026-12-26 for `worker`; `build` and `deploy` stay functions
+- [No fleet cap on CLAUDE.md size](no-fleet-claude-md-size-rule.md) — decided 2026-12-31; reconsider when a second project passes 40,000 characters
