@@ -339,9 +339,16 @@ async function reviewRound({ round, tag, scope, pack, narrow, earlier, seen, rev
       const batches = [...byLens.values()]
       const batch = items => async () => {
         const answer = await readOnlyCall(verifyBatchPrompt(items.map(i => i.f), items[0].lens, scope, pack), { label: `verify-batch:${items[0].lens.key}:${tag}`, phase: verifyPhase, schema: VERDICTS })
-        // A finding the answer skips, or numbers twice, has no verdict of its own and goes unverified.
-        const ids = (answer?.verdicts || []).map(v => v.id)
-        return items.map((item, i) => row(item, ids.filter(id => id === i + 1).length === 1 ? answer.verdicts.find(v => v.id === i + 1) : null))
+        if (!answer) return items.map(item => row(item, null))
+        // A finding the answer skips, or numbers twice, has no verdict of its own, so it gets its own verifier here:
+        // the batch call succeeded, so a resume would replay the same incomplete answer from cache.
+        const own = items.map((_, i) => {
+          const matches = answer.verdicts.filter(v => v.id === i + 1)
+          return matches.length === 1 ? matches[0] : null
+        })
+        const missing = own.filter(v => !v).length
+        if (missing) log(`verify-batch:${items[0].lens.key}:${tag} gave no single verdict for ${missing} of ${items.length} findings; verifying each on its own`)
+        return parallel(items.map((item, i) => own[i] ? async () => row(item, own[i]) : single(item)))
       }
       const thunks = [...fresh.filter(item => !lowPrior(item)).map(single), ...batches.map(items => items.length === 1 ? single(items[0]) : batch(items))]
       return [...stray.map(item => row(item, null)), ...(await parallel(thunks)).flat()]

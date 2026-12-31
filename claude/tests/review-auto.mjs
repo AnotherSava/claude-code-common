@@ -86,7 +86,7 @@ async function run(args, reviews, verdicts, { fixer, reviewer, verifier, polish 
     }
     if ((opts.phase === 'Verify' || opts.phase === 'Polish review') && opts.label.startsWith('verify-batch:')) {
       const answers = [...prompt.matchAll(/^\[(\d+)\] Finding: (.*)$/gm)].map(([, id, summary]) => {
-        const answer = verifier ? verifier(summary, round) : undefined
+        const answer = verifier ? verifier(summary, round, opts.label) : undefined
         const v = answer !== undefined ? answer : verdicts[summary] || null
         return v && { id: Number(id), ...v }
       })
@@ -94,7 +94,7 @@ async function run(args, reviews, verdicts, { fixer, reviewer, verifier, polish 
     }
     if (opts.phase === 'Verify' || opts.phase === 'Polish review') {
       const summary = (prompt.match(/Finding: (.*)/) || [])[1]
-      if (verifier) { const answer = verifier(summary, round); if (answer !== undefined) return answer }
+      if (verifier) { const answer = verifier(summary, round, opts.label); if (answer !== undefined) return answer }
       return verdicts[summary] || null
     }
     // After each fixer the workflow snapshots the tree; the next round's diff runs from the tree before to this one.
@@ -517,10 +517,23 @@ async function lowPriorFindingsShareAVerifier() {
   const batch = verifiers.filter(c => c.label.startsWith('verify-batch:'))
   check('theoretical findings nobody was shown reaching share one verifier', [batch.length, ['t-crash', 't-cosmetic', 't-skipped'].every(id => batch[0]?.prompt.includes(`Finding: defect ${id}`))], [1, true])
   check('which is told to judge each one separately', batch[0]?.prompt.includes('let no verdict decide another'), true)
-  check('a theoretical finding with a reacher, and a rare one, keep a verifier each', verifiers.filter(c => c.label.startsWith('verify:')).length, 2)
+  check('a theoretical finding with a reacher, and a rare one, keep a verifier each', ['t-shown', 'rare-one'].map(id => verifiers.filter(c => c.label.startsWith('verify:') && c.prompt.includes(`Finding: defect ${id}`)).length), [1, 1])
   const disposition = Object.fromEntries(result.triage.filter(r => r.round === 1).map(r => [r.finding, r.disposition]))
   check('each batched finding is triaged on its own verdict', [disposition['defect t-crash'], disposition['defect t-cosmetic']], ['fix', 'drop'])
-  check('a finding the batch answer skips goes unverified', disposition['defect t-skipped'], 'unverified')
+  check('a finding neither the batch nor its own verifier judges goes unverified', disposition['defect t-skipped'], 'unverified')
+
+  // Each case scripts the batch's answer only, so the verdict a finding ends with can only come from its own verifier.
+  const pair = { 1: [low('t-first'), low('t-second')] }
+  const pairVerdicts = { 'defect t-first': verdict(true, false, 'theoretical', 'cosmetic'), 'defect t-second': verdict(true, true, 'theoretical', 'crash') }
+  const outcome = ({ result, calls }) => [
+    ['t-first', 't-second'].map(id => result.triage.find(r => r.round === 1 && r.finding === `defect ${id}`)?.disposition),
+    calls.filter(c => c.phase === 'Verify' && c.label === 'verify:bugs:r1').map(c => c.prompt.match(/Finding: defect (.*)/)[1]).sort(),
+  ]
+  const batchAnswers = answer => (summary, _round, label) => label.startsWith('verify-batch:') && summary === 'defect t-second' ? answer : undefined
+  const skipped = await run({ ...ARGS, fix: false }, pair, pairVerdicts, { verifier: batchAnswers(null) })
+  check('a finding the batch answer skips gets its own verifier, and only that one', outcome(skipped), [['drop', 'fix'], ['t-second']])
+  const twice = await run({ ...ARGS, fix: false }, pair, pairVerdicts, { verifier: batchAnswers({ ...pairVerdicts['defect t-second'], id: 1 }) })
+  check('findings the batch answer numbers ambiguously each get their own verifier', outcome(twice), [['drop', 'fix'], ['t-first', 't-second']])
 
   const one = await run(ARGS, { 1: [low('alone')] }, { 'defect alone': verdict(true, false, 'theoretical', 'cosmetic') })
   check('a lone low-prior finding gets an ordinary verifier', one.calls.filter(c => c.phase === 'Verify').map(c => c.label.split(':')[0]), ['verify'])
