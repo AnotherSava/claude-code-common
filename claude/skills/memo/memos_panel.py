@@ -41,6 +41,7 @@ memos = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(memos)
 sys.path.insert(0, os.path.join(os.path.dirname(_here), "shared"))
 from agterm_ctl import agtermctl_argv  # noqa: E402 — needs the sys.path line above
+from live_time import FORMAT_INTERVAL_JS  # noqa: E402 — needs the sys.path line above
 from remote_tab import remote_project  # noqa: E402 — needs the sys.path line above
 
 FAR_SESSION = os.path.join(os.path.dirname(os.path.dirname(_here)), "remote-session", "mac", "far-session.sh")
@@ -178,13 +179,8 @@ document.getElementById('heading').textContent = data.title;
 
 function say(text, error) {{ status.textContent = text; status.className = error ? 'error' : ''; }}
 
-function age(epoch) {{
-  if (!epoch) return '';
-  const minutes = Math.max(0, (Date.now() / 1000 - epoch) / 60);
-  if (minutes < 60) return `${{Math.floor(minutes)}}m`;
-  if (minutes < 60 * 24) return `${{Math.floor(minutes / 60)}}h`;
-  return `${{Math.floor(minutes / 60 / 24)}}d`;
-}}
+{format_interval}
+const age = (epoch) => epoch ? formatInterval(Date.now() - epoch * 1000) : '';
 
 // The page's own session, named explicitly: it is the one whose left pane the page sits beside.
 async function session() {{
@@ -306,7 +302,7 @@ def _render(view: dict, session: str, remote: bool, made: str | None) -> str:
             "restoreSplit": _restore(made) if made else None}
     # `</` is escaped so a memo title holding `</script>` cannot end the data block early.
     data = json.dumps(view, ensure_ascii=False).replace("</", "<\\/")
-    return PAGE.format(title=html.escape(view["title"]), data=data)
+    return PAGE.format(title=html.escape(view["title"]), data=data, format_interval=FORMAT_INTERVAL_JS)
 
 
 def _write(path: str, text: str) -> None:

@@ -1209,10 +1209,7 @@ def print_machine_summary(snapshots: list[MachineSnapshot]) -> None:
         if snap.status != "ok":
             print(f"{snap.name}: NOT REACHED — {snap.error}")
             continue
-        # Sub-minute rounds up to "1m" in the shared formatter, and this line is
-        # printed seconds after the scan it describes, so it would always say that.
-        elapsed = now - snap.scanned_at
-        when = f"{_live_time().compact_age(elapsed)} ago" if elapsed >= 60 else "just now"
+        when = f"{_live_time().compact_age(now - snap.scanned_at)} ago"
         print(f"{snap.name}: {snap.os_label} · {snap.projects_root} · {snap.scanned_count} repos · "
               f"{conventions_summary(snap)} · scanned {when}")
 

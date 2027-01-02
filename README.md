@@ -673,9 +673,11 @@ Cross-machine overview of all your GitHub-owned local clones — branch, behind/
 - Degrades loudly when the peer is unreachable: the SSH error is named once in the summary and the report header, and the table falls back to the single-machine shape rather than quietly dropping half the picture
 - Writes an HTML report to the repo's gitignored `tmp/` — one full-width block per project with the machines side by side in a column each, named once in a sticky header carrying their OS, projects root and scan age, so a column's position is what attributes its contents
 - **Publishes the report on the tailnet**, so the one link handed over opens on either machine and on the phone — the two machines' projects roots share no path, so a `file:///` link opens on only one of them. It publishes through the shared `skills/shared/tailnet_publish.py`, the same path every file handed to the user takes; the URL names whichever machine ran the scan and answers while that machine is awake, and any failure falls back to the local path with its reason on stderr
-- Recomputes every interval in the page rather than baking it in, so a report left open or reopened tomorrow still reads correctly; exact timestamps sit on hover
+- Recomputes every interval in the page rather than baking it in, so a report left open or reopened tomorrow still reads correctly; exact timestamps sit on hover. An interval is one rounded unit from seconds to years, written by the shared `claude/skills/shared/live_time.py`, which the [Memo](#memo) page, the review picker and the remote-session picker use too
 - Reports uncommitted-file lists and unpushed-commit subjects for the clones still awaiting a description, so Claude reads only the work that actually moved
 - **Scopes to one repo with `--repo`**, which is what [`/repo-status`](#repo-status) invokes — the peer is told the slug too, so both ends scan one repo; the scoped run renders a block per machine instead of this table, writes no HTML, and merges the description cache rather than rebuilding it
+
+**Tests:** `python claude/tests/live-time.py` — exit 0 when every interval reads as expected, 1 otherwise. It runs `live_time.py`'s Python and JavaScript formatters over the same cases, each unit's last value and the next step among them, so a boundary where the two disagree fails the commit gate. It needs node.
 
 ---
 

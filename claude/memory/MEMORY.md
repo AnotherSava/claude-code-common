@@ -70,7 +70,6 @@
 - [No retry-poll for init races](feedback_avoid_poll_for_init_races.md) — don't mask a startup race with a poll; init producer first + one authoritative sequenced read (or a readiness barrier if wide/high-stakes)
 - [Microcopy names user-facing state](feedback_microcopy_user_facing_state.md) — tooltips/labels describe the state the user sees, not the internal/API condition ("No usage yet", not "No active window" mirroring resets_at:null)
 - [Understated UI affordances](feedback_understated_affordances.md) — small neutral icon over a bold colored pill; keep resting state muted, reserve brand color for hover/active
-- [Compact interval format](feedback_compact_interval_format.md) — elapsed time as largest unit only ("5m"/"3h"/"12d"), min "1m", no seconds, unbounded days; full spec + code
 - [Overlay legibility on artwork](feedback_overlay_legibility_on_art.md) — affordance over posters/photos: flat dark scrim + solid mark, not a spotlight gradient + translucent mark
 - [Confirm state ≠ completion glyph](feedback_confirm_state_not_completion_glyph.md) — a two-step confirm's armed state is a labeled CTA ("＋ Add" pill), not a ✓ that reads as already-done
 - [Never blind-splice a file region](feedback_no_blind_splice.md) {always} — read what lies between the anchors first; marker/index splices silently delete unrelated code with no error at edit time
@@ -249,7 +248,7 @@
 - [No per-prompt hooks](feedback_no_per_prompt_hooks.md) — never a hook on every prompt (worse if blocking); use an observable guideline or an on-demand check
 - [Fields earn their place, both ways](feedback_extend_schema_not_freetext.md) — data that doesn't fit gets a new field, priced honestly, not stuffed in a comment; a field no step reads yet doesn't get one
 - [Compound label hierarchy](feedback_compound_label_hierarchy.md) — a label made of several kinds of information gets a colour+weight per part, never one uniform run; a separator inside a part sits tighter than the gaps between parts
-- [Relative timestamps](feedback_relative_timestamps.md) — "3h ago" visible, stamp on hover; absolute when the ask names a precision; port `formatInterval`
+- [Relative timestamps and intervals](feedback_relative_timestamps.md) {always} — code showing an elapsed time, age or short duration: one rounded unit, 45s/45m/18h/5d/3w/9mo then years; port `formatInterval`, exact stamp on hover
 - [Report timestamps in local time](feedback_local_time_timestamps.md) — logs store UTC and these machines run hours behind it; convert before showing, or the quoted moment can't be matched to what the user saw
 - [Never weaken permissions in a subagent prompt](feedback_no_subagent_permission_bypass.md) {always} — approval for a task is never approval to disable approval gates; no `--dangerously-skip-permissions` in a subagent's instructions, ask first
 - [Route the output, don't ask for a paste](feedback_route_output_not_paste.md) {always} — a command only the user can run goes on their clipboard as a script that logs to `tmp/`; I read the log, never ask for a paste or a "done"

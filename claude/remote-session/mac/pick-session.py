@@ -36,10 +36,12 @@ import tempfile
 import urllib.error
 
 # peer_relay.dashboard_open is the one definition of how the local dashboard is reached, agterm_ctl.agtermctl_argv of
-# how a keymap child addresses its own agterm instance, agterm_ctl.open_window_trees of the walk over every window, and
-# remote_tab.remote_project of which project a tab is attached to; all of them live in skills/shared.
+# how a keymap child addresses its own agterm instance, agterm_ctl.open_window_trees of the walk over every window,
+# live_time.compact_age of how an age is written, and remote_tab.remote_project of which project a tab is attached to;
+# all of them live in skills/shared.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))), "skills", "shared"))
 from agterm_ctl import agtermctl_argv, open_window_trees  # noqa: E402 — needs the sys.path line above
+from live_time import compact_age  # noqa: E402 — needs the sys.path line above
 from peer_relay import dashboard_open  # noqa: E402 — needs the sys.path line above
 from remote_tab import remote_project  # noqa: E402 — needs the sys.path line above
 
@@ -159,14 +161,7 @@ def roster_status(device: str) -> "dict[str, str]":
 def age(milliseconds: "int | None") -> str:
     if milliseconds is None:
         return ""
-    seconds = milliseconds // 1000
-    if seconds < 90:
-        return f"{seconds}s"
-    if seconds < 5400:
-        return f"{seconds // 60}m"
-    if seconds < 172800:
-        return f"{seconds // 3600}h"
-    return f"{seconds // 86400}d"
+    return compact_age(milliseconds / 1000)
 
 
 def pick(rows: "list[dict]", prompt: str) -> "str | None":

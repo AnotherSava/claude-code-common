@@ -4,49 +4,64 @@
 A page written to disk renders once, so an interval baked in when the file is written goes on asserting the age it
 had at that moment: a report generated eight minutes ago went on claiming "8 mins ago" indefinitely. `rel_time`
 therefore puts the epoch on the element, and `LIVE_TIME_SCRIPT`, placed once at the foot of the page, recomputes
-every such element on load, every thirty seconds, and whenever the tab comes back into view. The text `rel_time`
-writes is the fallback for a page whose script does not run, correct at the instant of writing.
+every such element on load, every thirty seconds (every second while one still counts seconds), and whenever the tab
+comes back into view. The text `rel_time` writes is the fallback for a page whose script does not run, correct at the
+instant of writing.
 
-`compact_age` and the script's `formatInterval` are one function in two languages, ported from `formatInterval` in
-the What's Next repo (web/src/lib/format.ts) rather than rewritten, so every surface that shows an interval agrees
-on where the boundaries fall. A change to one is a change to both.
+`compact_age` and `formatInterval` in `FORMAT_INTERVAL_JS` are one function in two languages, and the reference every
+project's own copy is ported from. Both read their units from `INTERVAL_UNITS` and `YEAR_SECONDS`. The rules are in the
+`feedback_relative_timestamps` memory, whose line in the memory index repeats the last values: a change here is a change
+to both.
 """
 
 from __future__ import annotations
 
 import html
+import json
 import time
 from datetime import datetime
+
+# Each unit's length in seconds, and the last value shown in it: 45s is followed by 1m, 18h by 1d. Years have no last.
+INTERVAL_UNITS = [("s", 1, 45), ("m", 60, 45), ("h", 3600, 18), ("d", 86400, 5), ("w", 604800, 3), ("mo", 2592000, 9)]
+YEAR_SECONDS = 31536000
+
+# The JavaScript half on its own, for a page with a script of its own.
+FORMAT_INTERVAL_JS = """const formatInterval = (ms) => {
+  const sec = ms > 0 ? ms / 1000 : 0;
+  // Each unit's length in seconds, and the last value shown in it.
+  const units = __INTERVAL_UNITS__;
+  for (const [unit, length, last] of units) {
+    const value = Math.max(1, Math.round(sec / length));
+    if (value <= last) return `${value}${unit}`;
+  }
+  return `${Math.round(sec / __YEAR_SECONDS__)}y`;
+};""".replace("__INTERVAL_UNITS__", json.dumps(INTERVAL_UNITS)).replace("__YEAR_SECONDS__", str(YEAR_SECONDS))
 
 # A page built with str.format must take this through a slot rather than inline it: format reads every brace in a
 # script as a field and fails on the first one.
 LIVE_TIME_SCRIPT = """<script>
 (() => {
-  const formatInterval = (ms) => {
-    const min = Math.floor((ms > 0 ? ms : 0) / 60000);
-    if (min < 60) return `${Math.max(1, min)}m`;
-    const hrs = Math.floor(min / 60);
-    if (hrs < 24) return `${hrs}h`;
-    const days = Math.floor(hrs / 24);
-    if (days < 30) return `${days}d`;
-    if (days < 365) return `${Math.floor(days / 30)}mo`;
-    return `${Math.floor(days / 365)}y`;
-  };
+__FORMAT_INTERVAL__
+  let timer;
   const tick = () => {
+    clearTimeout(timer);
     const now = Date.now();
+    let countsSeconds = false;
     for (const el of document.querySelectorAll('.rel[data-ts]')) {
       const ts = Number(el.dataset.ts);
       if (!Number.isFinite(ts)) continue;
-      el.textContent = formatInterval(now - ts) + (el.dataset.suffix || '');
+      const interval = formatInterval(now - ts);
+      el.textContent = interval + (el.dataset.suffix || '');
+      if (interval.endsWith('s')) countsSeconds = true;
     }
+    timer = setTimeout(tick, countsSeconds ? 1000 : 30000);
   };
   tick();
-  setInterval(tick, 30000);
   // A backgrounded tab throttles timers hard, so a page returned to after hours
   // would show whatever it last managed to render. Recompute on the way back in.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 })();
-</script>"""
+</script>""".replace("__FORMAT_INTERVAL__", FORMAT_INTERVAL_JS)
 
 
 def local_stamp(epoch: float) -> str:
@@ -59,24 +74,14 @@ def local_stamp(epoch: float) -> str:
 
 
 def compact_age(seconds: float) -> str:
-    """Format a delta as 5m / 3h / 2d / 4mo / 1y.
-
-    A delta at or below zero returns empty, which callers read as "just now".
-    """
-    if seconds <= 0:
-        return ""
-    minutes = int(seconds // 60)
-    if minutes < 60:
-        return f"{max(1, minutes)}m"
-    hours = minutes // 60
-    if hours < 24:
-        return f"{hours}h"
-    days = hours // 24
-    if days < 30:
-        return f"{days}d"
-    if days < 365:
-        return f"{days // 30}mo"
-    return f"{days // 365}y"
+    """Format a delta as 20s / 5m / 3h / 2d / 1w / 4mo / 1y; a delta at or below zero reads 1s."""
+    seconds = max(0.0, seconds)
+    for unit, length, last in INTERVAL_UNITS:
+        # Python's round() takes a half to the even number, where the script's Math.round takes it up.
+        value = max(1, int(seconds / length + 0.5))
+        if value <= last:
+            return f"{value}{unit}"
+    return f"{int(seconds / YEAR_SECONDS + 0.5)}y"
 
 
 def rel_time(epoch: float, suffix: str = " ago") -> str:

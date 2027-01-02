@@ -183,6 +183,11 @@ run "review-auto workflow" node claude/tests/review-auto.mjs
 # The table /review-manual shows so the user picks what gets fixed. Its exit status is the whole answer: a closed page
 # read as "fix nothing" would drop every finding the user meant to keep.
 run "review picker" python3 claude/tests/review-picker.py
+
+# The interval formatter in both its languages, the reference every project ports. A page writes the Python text and
+# its script replaces it on load, so a boundary where the two disagree changes what the reader sees without an error.
+run "live_time.py" python3 claude/tests/live-time.py
+
 # Where /wrap-up's transcript review starts: a window clipped in the wrong place re-raises settled items or misses
 # new ones, and nothing else reads it.
 run "session scan" python3 claude/tests/session-scan.py

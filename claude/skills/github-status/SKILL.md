@@ -92,7 +92,7 @@ Output has three parts:
      `+A/-D` is omitted when 0; a change set with no line diff at all (an untracked dir of binaries)
      shows just `N`.
    - **AGE** — age of the oldest pending work on that machine, as the older of (oldest uncommitted
-     file mtime, oldest unpushed commit date), in the compact form `5m` / `3h` / `2d` / `4mo` / `1y`.
+     file mtime, oldest unpushed commit date), in the compact form `20s` / `5m` / `3h` / `2d` / `1w` / `4mo` / `1y`.
      A deletion leaves no mtime behind, so a clone with only deletions falls back to whatever commits
      exist and can show a blank AGE against a filled LOCAL.
    - **CONV** — convention versions that clone has not adopted: the same number `/adopt` and the
