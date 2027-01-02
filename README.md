@@ -329,6 +329,12 @@ Shipping outward is a different verb: a versioned artifact goes through the `rel
 - A successful start also reports the port, the repo path, the agterm session id, the Claude Code session id and the published tailnet URL to the tauri-dashboard (`TAURI_DASHBOARD_URL`, default `http://127.0.0.1:9077`), so the agterm session that started the server shows it, and so does the other machine's ⇄ tab onto that session's row. Either session id and the URL go out as null when absent. The dashboard picks the row from the Claude Code session's anchor, else from the repo path; a deploy from outside agterm shows nothing on this machine, but the other machine's ⇄ tab for that row still shows it. The report is best-effort and silent
 - After first `/deploy`, use `! deploy` for instant deploys without LLM overhead
 
+**Tests:** each exits 0 when every case behaves, 1 otherwise.
+
+- `python claude/tests/deploy-config.py` — how every target and the cleanup script read their settings, and which target `deploy` reaches
+- `python claude/tests/deploy-dev-server.py` — a real dev-server deploy against a stand-in server: the script returns its caller's output stream, and a server that fails to start fails the run
+- `python claude/tests/repo-root.py` — the shared resolver that finds the project's root from any subdirectory, for every deploy and publish target
+
 ---
 
 ### Cleanup
@@ -1003,6 +1009,16 @@ Every session on the machine runs it, so it starts no git process. It reads `.gi
 
 ---
 
+### Plan Archive
+
+**File:** `claude/hooks/plan-archive.py`
+
+A hook that copies an approved plan into the repo's `docs/plans/`, naming the file after the plan's `# H1`. It files nothing in a fork or in someone else's clone.
+
+**Tests:** `python claude/tests/plan-archive.py` — exit 0 when every case behaves, 1 otherwise. It runs the real hook against scratch repos.
+
+---
+
 ### Doppler Guard
 
 **File:** `claude/hooks/doppler-guard.py`
@@ -1334,6 +1350,8 @@ Because the symlink lives outside the repo, no `git clone` restores it. A machin
 Every invocation also passes `-S`, which skips `site` — the single largest slice of interpreter startup. **The cost is that `site-packages` is off `sys.path`, so every hook must stay stdlib-only.** All of them currently are. A hook needing a third-party package must drop `-S` on its own command line rather than for all of them.
 
 The `/memo` skill and the memo commands inside `/yolo` and `/wrap-up` use the bare `python` too, allowlist strings included — an allowlist that names a different interpreter than its command makes every call prompt for permission.
+
+**Tests:** `python claude/tests/python-baseline.py` — exit 0 when every Python file a commit here can hold loads on Python 3.9, 1 otherwise. A non-interactive `ssh` to a Mac still reaches that version. It cannot see a `X | None` outside an annotation.
 
 ### Image tool packages
 
